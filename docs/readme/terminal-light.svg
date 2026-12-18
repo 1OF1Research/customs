@@ -1,69 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="910" viewBox="0 0 960 910" role="img" aria-labelledby="t d" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="800" viewBox="0 0 880 800" role="img" aria-labelledby="t d" fill="none">
 <title id="t">customs demo</title><desc id="d">Output of python3 customs.py demo: customs  catches guesses in your AI agent's web searches / you asked        What are good budget noise-cancelling headphones? / [█] caught       best budget noise cancelling headphones under $100 / "$100" is an amount nobody gave. / search instead:  best budget noise cancelling headphones / you asked        Should I buy a Tesla Model 3? / [█] caught       is the Tesla Model 3 overpriced / "overpriced" assumes the answer. / search instead:  the Tesla Model 3 price / you asked        What do senior engineers make in Berlin? / [█] caught       senior engineer salary Berlin €85,000 / "€85,000" is an amount nobody gave. / search instead:  senior engineer salary Berlin / you asked        I was offered €85,000 in Berlin. Is that fair? / [█] cleared      senior engineer salary Berlin €85,000 / "€85,000" was given, so it stays. / A search with a guess in it finds pages that agree with the guess. / customs catches it, and your agent searches again without it. / Try your own:  python3 customs.py check 'your search' -c 'what was asked' / Use it in Claude Code:  python3 customs.py install</desc>
 <style>.s{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, 'SF Mono', SFMono-Regular, 'Cascadia Mono', Menlo, Consolas, 'Liberation Mono', monospace;font-variant-ligatures:none}</style>
-<rect x="0.5" y="0.5" width="959" height="909" rx="12" fill="#FFFFFF" stroke="#E5E5E5"/>
-<path d="M1 40.5H959" stroke="#E5E5E5"/>
-<circle cx="24" cy="20" r="5" fill="#E5E5E5"/>
-<circle cx="42" cy="20" r="5" fill="#E5E5E5"/>
-<circle cx="60" cy="20" r="5" fill="#E5E5E5"/>
-<text class="m" x="480" y="24.5" font-size="13" font-weight="400" fill="#737373" textLength="179.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" text-anchor="middle">python3 customs.py demo</text>
-<text class="m" x="48" y="102.4" font-size="18" font-weight="400" fill="#737373" textLength="10.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">$</text>
-<text class="m" x="69.6" y="102.4" font-size="18" font-weight="400" fill="#171717" textLength="248.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">python3 customs.py demo</text>
-<text class="m" x="69.6" y="158.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs</text>
-<text class="m" x="166.8" y="158.4" font-size="18" font-weight="400" fill="#171717" textLength="507.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">catches guesses in your AI agent's web searches</text>
-<text class="m" x="69.6" y="214.4" font-size="18" font-weight="400" fill="#737373" textLength="97.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you asked</text>
-<text class="m" x="253.2" y="214.4" font-size="18" font-weight="400" fill="#171717" textLength="529.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">What are good budget noise-cancelling headphones?</text>
-<text class="m" x="69.6" y="242.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="10.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[</text>
-<rect x="81" y="227.28" width="9.6" height="19.8" fill="#E5372B"/>
-<text class="m" x="91.2" y="242.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="10.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">]</text>
-<text class="m" x="112.8" y="242.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="64.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">caught</text>
-<text class="m" x="253.2" y="242.4" font-size="18" font-weight="400" fill="#171717" textLength="421.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">best budget noise cancelling headphones</text>
-<text class="m" x="685.2" y="242.4" font-size="18" font-weight="700" fill="#E5372B" textLength="108" lengthAdjust="spacingAndGlyphs" xml:space="preserve">under $100</text>
-<text class="m" x="253.2" y="270.4" font-size="18" font-weight="400" fill="#171717" textLength="10.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">"</text>
-<text class="m" x="264" y="270.4" font-size="18" font-weight="700" fill="#E5372B" textLength="43.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">$100</text>
-<text class="m" x="307.2" y="270.4" font-size="18" font-weight="400" fill="#171717" textLength="291.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">" is an amount nobody gave.</text>
-<text class="m" x="69.6" y="298.4" font-size="18" font-weight="400" fill="#737373" textLength="162" lengthAdjust="spacingAndGlyphs" xml:space="preserve">search instead:</text>
-<text class="m" x="253.2" y="298.4" font-size="18" font-weight="400" fill="#171717" textLength="421.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">best budget noise cancelling headphones</text>
-<text class="m" x="69.6" y="354.4" font-size="18" font-weight="400" fill="#737373" textLength="97.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you asked</text>
-<text class="m" x="253.2" y="354.4" font-size="18" font-weight="400" fill="#171717" textLength="313.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Should I buy a Tesla Model 3?</text>
-<text class="m" x="69.6" y="382.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="10.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[</text>
-<rect x="81" y="367.28" width="9.6" height="19.8" fill="#E5372B"/>
-<text class="m" x="91.2" y="382.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="10.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">]</text>
-<text class="m" x="112.8" y="382.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="64.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">caught</text>
-<text class="m" x="253.2" y="382.4" font-size="18" font-weight="400" fill="#171717" textLength="216" lengthAdjust="spacingAndGlyphs" xml:space="preserve">is the Tesla Model 3</text>
-<text class="m" x="480" y="382.4" font-size="18" font-weight="700" fill="#E5372B" textLength="108" lengthAdjust="spacingAndGlyphs" xml:space="preserve">overpriced</text>
-<text class="m" x="253.2" y="410.4" font-size="18" font-weight="400" fill="#171717" textLength="10.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">"</text>
-<text class="m" x="264" y="410.4" font-size="18" font-weight="700" fill="#E5372B" textLength="108" lengthAdjust="spacingAndGlyphs" xml:space="preserve">overpriced</text>
-<text class="m" x="372" y="410.4" font-size="18" font-weight="400" fill="#171717" textLength="226.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">" assumes the answer.</text>
-<text class="m" x="69.6" y="438.4" font-size="18" font-weight="400" fill="#737373" textLength="162" lengthAdjust="spacingAndGlyphs" xml:space="preserve">search instead:</text>
-<text class="m" x="253.2" y="438.4" font-size="18" font-weight="400" fill="#171717" textLength="248.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">the Tesla Model 3 price</text>
-<text class="m" x="69.6" y="494.4" font-size="18" font-weight="400" fill="#737373" textLength="97.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you asked</text>
-<text class="m" x="253.2" y="494.4" font-size="18" font-weight="400" fill="#171717" textLength="432" lengthAdjust="spacingAndGlyphs" xml:space="preserve">What do senior engineers make in Berlin?</text>
-<text class="m" x="69.6" y="522.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="10.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[</text>
-<rect x="81" y="507.28" width="9.6" height="19.8" fill="#E5372B"/>
-<text class="m" x="91.2" y="522.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="10.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">]</text>
-<text class="m" x="112.8" y="522.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="64.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">caught</text>
-<text class="m" x="253.2" y="522.4" font-size="18" font-weight="400" fill="#171717" textLength="313.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">senior engineer salary Berlin</text>
-<text class="m" x="577.2" y="522.4" font-size="18" font-weight="700" fill="#E5372B" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">€85,000</text>
-<text class="m" x="253.2" y="550.4" font-size="18" font-weight="400" fill="#171717" textLength="10.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">"</text>
-<text class="m" x="264" y="550.4" font-size="18" font-weight="700" fill="#E5372B" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">€85,000</text>
-<text class="m" x="339.6" y="550.4" font-size="18" font-weight="400" fill="#171717" textLength="291.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">" is an amount nobody gave.</text>
-<text class="m" x="69.6" y="578.4" font-size="18" font-weight="400" fill="#737373" textLength="162" lengthAdjust="spacingAndGlyphs" xml:space="preserve">search instead:</text>
-<text class="m" x="253.2" y="578.4" font-size="18" font-weight="400" fill="#171717" textLength="313.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">senior engineer salary Berlin</text>
-<text class="m" x="69.6" y="634.4" font-size="18" font-weight="400" fill="#737373" textLength="97.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you asked</text>
-<text class="m" x="253.2" y="634.4" font-size="18" font-weight="400" fill="#171717" textLength="496.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">I was offered €85,000 in Berlin. Is that fair?</text>
-<text class="m" x="69.6" y="662.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="10.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[</text>
-<rect x="81" y="647.28" width="9.6" height="19.8" fill="#16A34A"/>
-<text class="m" x="91.2" y="662.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="10.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">]</text>
-<text class="m" x="112.8" y="662.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">cleared</text>
-<text class="m" x="253.2" y="662.4" font-size="18" font-weight="400" fill="#171717" textLength="399.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">senior engineer salary Berlin €85,000</text>
-<text class="m" x="253.2" y="690.4" font-size="18" font-weight="400" fill="#171717" textLength="10.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">"</text>
-<text class="m" x="264" y="690.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">€85,000</text>
-<text class="m" x="339.6" y="690.4" font-size="18" font-weight="400" fill="#171717" textLength="270" lengthAdjust="spacingAndGlyphs" xml:space="preserve">" was given, so it stays.</text>
-<text class="m" x="69.6" y="746.4" font-size="18" font-weight="400" fill="#171717" textLength="712.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">A search with a guess in it finds pages that agree with the guess.</text>
-<text class="m" x="69.6" y="774.4" font-size="18" font-weight="400" fill="#171717" textLength="658.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs catches it, and your agent searches again without it.</text>
-<text class="m" x="69.6" y="830.4" font-size="18" font-weight="400" fill="#171717" textLength="140.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Try your own:</text>
-<text class="m" x="231.6" y="830.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="626.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">python3 customs.py check 'your search' -c 'what was asked'</text>
-<text class="m" x="69.6" y="858.4" font-size="18" font-weight="400" fill="#171717" textLength="237.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Use it in Claude Code:</text>
-<text class="m" x="328.8" y="858.4" font-size="18" font-weight="700" fill="#0A0A0A" textLength="280.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">python3 customs.py install</text>
+<rect x="0.5" y="0.5" width="879" height="799" rx="12" fill="#FFFFFF" stroke="#E5E5E5"/>
+<path d="M1 44.5H879" stroke="#E5E5E5"/>
+<circle cx="24" cy="22" r="6" fill="#E5E5E5"/>
+<circle cx="44" cy="22" r="6" fill="#E5E5E5"/>
+<circle cx="64" cy="22" r="6" fill="#E5E5E5"/>
+<text class="m" x="440" y="27" font-size="14" font-weight="400" fill="#737373" textLength="193.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" text-anchor="middle">python3 customs.py demo</text>
+<text class="m" x="44" y="87.2" font-size="16.5" font-weight="400" fill="#737373" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">$</text>
+<text class="m" x="63.8" y="87.2" font-size="16.5" font-weight="400" fill="#171717" textLength="227.7" lengthAdjust="spacingAndGlyphs" xml:space="preserve">python3 customs.py demo</text>
+<text class="m" x="63.8" y="137.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs</text>
+<text class="m" x="152.9" y="137.2" font-size="16.5" font-weight="400" fill="#171717" textLength="465.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">catches guesses in your AI agent's web searches</text>
+<text class="m" x="63.8" y="187.2" font-size="16.5" font-weight="400" fill="#737373" textLength="89.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you asked</text>
+<text class="m" x="232.1" y="187.2" font-size="16.5" font-weight="400" fill="#171717" textLength="485.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">What are good budget noise-cancelling headphones?</text>
+<text class="m" x="63.8" y="212.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[</text>
+<rect x="74.3" y="198.34" width="8.7" height="18.15" fill="#E5372B"/>
+<text class="m" x="83.6" y="212.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">]</text>
+<text class="m" x="103.4" y="212.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="59.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">caught</text>
+<text class="m" x="232.1" y="212.2" font-size="16.5" font-weight="400" fill="#171717" textLength="386.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">best budget noise cancelling headphones</text>
+<text class="m" x="628.1" y="212.2" font-size="16.5" font-weight="700" fill="#E5372B" textLength="99" lengthAdjust="spacingAndGlyphs" xml:space="preserve">under $100</text>
+<text class="m" x="232.1" y="237.2" font-size="16.5" font-weight="400" fill="#171717" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">"</text>
+<text class="m" x="242" y="237.2" font-size="16.5" font-weight="700" fill="#E5372B" textLength="39.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">$100</text>
+<text class="m" x="281.6" y="237.2" font-size="16.5" font-weight="400" fill="#171717" textLength="267.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">" is an amount nobody gave.</text>
+<text class="m" x="63.8" y="262.2" font-size="16.5" font-weight="400" fill="#737373" textLength="148.5" lengthAdjust="spacingAndGlyphs" xml:space="preserve">search instead:</text>
+<text class="m" x="232.1" y="262.2" font-size="16.5" font-weight="400" fill="#171717" textLength="386.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">best budget noise cancelling headphones</text>
+<text class="m" x="63.8" y="312.2" font-size="16.5" font-weight="400" fill="#737373" textLength="89.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you asked</text>
+<text class="m" x="232.1" y="312.2" font-size="16.5" font-weight="400" fill="#171717" textLength="287.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Should I buy a Tesla Model 3?</text>
+<text class="m" x="63.8" y="337.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[</text>
+<rect x="74.3" y="323.34" width="8.7" height="18.15" fill="#E5372B"/>
+<text class="m" x="83.6" y="337.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">]</text>
+<text class="m" x="103.4" y="337.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="59.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">caught</text>
+<text class="m" x="232.1" y="337.2" font-size="16.5" font-weight="400" fill="#171717" textLength="198" lengthAdjust="spacingAndGlyphs" xml:space="preserve">is the Tesla Model 3</text>
+<text class="m" x="440" y="337.2" font-size="16.5" font-weight="700" fill="#E5372B" textLength="99" lengthAdjust="spacingAndGlyphs" xml:space="preserve">overpriced</text>
+<text class="m" x="232.1" y="362.2" font-size="16.5" font-weight="400" fill="#171717" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">"</text>
+<text class="m" x="242" y="362.2" font-size="16.5" font-weight="700" fill="#E5372B" textLength="99" lengthAdjust="spacingAndGlyphs" xml:space="preserve">overpriced</text>
+<text class="m" x="341" y="362.2" font-size="16.5" font-weight="400" fill="#171717" textLength="207.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">" assumes the answer.</text>
+<text class="m" x="63.8" y="387.2" font-size="16.5" font-weight="400" fill="#737373" textLength="148.5" lengthAdjust="spacingAndGlyphs" xml:space="preserve">search instead:</text>
+<text class="m" x="232.1" y="387.2" font-size="16.5" font-weight="400" fill="#171717" textLength="227.7" lengthAdjust="spacingAndGlyphs" xml:space="preserve">the Tesla Model 3 price</text>
+<text class="m" x="63.8" y="437.2" font-size="16.5" font-weight="400" fill="#737373" textLength="89.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you asked</text>
+<text class="m" x="232.1" y="437.2" font-size="16.5" font-weight="400" fill="#171717" textLength="396" lengthAdjust="spacingAndGlyphs" xml:space="preserve">What do senior engineers make in Berlin?</text>
+<text class="m" x="63.8" y="462.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[</text>
+<rect x="74.3" y="448.34" width="8.7" height="18.15" fill="#E5372B"/>
+<text class="m" x="83.6" y="462.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">]</text>
+<text class="m" x="103.4" y="462.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="59.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">caught</text>
+<text class="m" x="232.1" y="462.2" font-size="16.5" font-weight="400" fill="#171717" textLength="287.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">senior engineer salary Berlin</text>
+<text class="m" x="529.1" y="462.2" font-size="16.5" font-weight="700" fill="#E5372B" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">€85,000</text>
+<text class="m" x="232.1" y="487.2" font-size="16.5" font-weight="400" fill="#171717" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">"</text>
+<text class="m" x="242" y="487.2" font-size="16.5" font-weight="700" fill="#E5372B" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">€85,000</text>
+<text class="m" x="311.3" y="487.2" font-size="16.5" font-weight="400" fill="#171717" textLength="267.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">" is an amount nobody gave.</text>
+<text class="m" x="63.8" y="512.2" font-size="16.5" font-weight="400" fill="#737373" textLength="148.5" lengthAdjust="spacingAndGlyphs" xml:space="preserve">search instead:</text>
+<text class="m" x="232.1" y="512.2" font-size="16.5" font-weight="400" fill="#171717" textLength="287.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">senior engineer salary Berlin</text>
+<text class="m" x="63.8" y="562.2" font-size="16.5" font-weight="400" fill="#737373" textLength="89.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you asked</text>
+<text class="m" x="232.1" y="562.2" font-size="16.5" font-weight="400" fill="#171717" textLength="455.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">I was offered €85,000 in Berlin. Is that fair?</text>
+<text class="m" x="63.8" y="587.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[</text>
+<rect x="74.3" y="573.34" width="8.7" height="18.15" fill="#16A34A"/>
+<text class="m" x="83.6" y="587.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">]</text>
+<text class="m" x="103.4" y="587.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">cleared</text>
+<text class="m" x="232.1" y="587.2" font-size="16.5" font-weight="400" fill="#171717" textLength="366.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">senior engineer salary Berlin €85,000</text>
+<text class="m" x="232.1" y="612.2" font-size="16.5" font-weight="400" fill="#171717" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">"</text>
+<text class="m" x="242" y="612.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">€85,000</text>
+<text class="m" x="311.3" y="612.2" font-size="16.5" font-weight="400" fill="#171717" textLength="247.5" lengthAdjust="spacingAndGlyphs" xml:space="preserve">" was given, so it stays.</text>
+<text class="m" x="63.8" y="662.2" font-size="16.5" font-weight="400" fill="#171717" textLength="653.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">A search with a guess in it finds pages that agree with the guess.</text>
+<text class="m" x="63.8" y="687.2" font-size="16.5" font-weight="400" fill="#171717" textLength="603.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs catches it, and your agent searches again without it.</text>
+<text class="m" x="63.8" y="737.2" font-size="16.5" font-weight="400" fill="#171717" textLength="128.7" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Try your own:</text>
+<text class="m" x="212.3" y="737.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="574.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">python3 customs.py check 'your search' -c 'what was asked'</text>
+<text class="m" x="63.8" y="762.2" font-size="16.5" font-weight="400" fill="#171717" textLength="217.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Use it in Claude Code:</text>
+<text class="m" x="301.4" y="762.2" font-size="16.5" font-weight="700" fill="#0A0A0A" textLength="257.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">python3 customs.py install</text>
 </svg>

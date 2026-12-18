@@ -1,12 +1,12 @@
 {
   "name": "customs",
-  "description": "customs: checks your AI agent's web searches for smuggled guesses.",
+  "description": "customs: catches guesses in your AI agent's web searches.",
   "owner": { "name": "Hedayat Farahi" },
   "plugins": [
     {
       "name": "customs",
       "source": "./",
-      "description": "Catches search smuggling: AI research agents putting their own guessed answer into web search queries."
+      "description": "Catches guesses in your AI agent's web searches: an amount nobody gave, or wording that assumes the answer. Checked before each search goes out."
     }
   ]
 }

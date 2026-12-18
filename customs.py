@@ -36,7 +36,6 @@ import json
 import os
 import re
 import sys
-import tempfile
 import time
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -61,11 +60,12 @@ URL_QUERY_PARAMS = ("q", "query", "search", "search_query", "p", "k", "text", "w
 
 CURRENCY_SYMBOLS = "$€£¥₹"
 NUM_RE = re.compile(
-    r"(?P<cur>[$€£¥₹]|\b(?:usd|us\$|eur|gbp|inr|cad|aud|chf)\s?)?"
-    r"(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)"
+    r"(?P<cur>[$€£¥₹]|\b(?:usd|us\$|eur|gbp|inr|cad|aud|chf|jpy|sek|nok|dkk|pln)\s?)?"
+    r"(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,3}(?:\.\d{3})+,\d{1,2}(?!\d)|\d+,\d{1,2}(?![\d,])|\d+(?:\.\d+)?|\.\d+)"
     r"(?:\s?(?P<mag>thousand|million|billion|trillion|bn|mn|mm|k|m|b)(?![a-z]))?"
     r"(?:\s?(?P<pct>%|percent(?:age)?(?![a-z])|pct(?![a-z])|bps(?![a-z])|basis\s+points))?"
-    r"(?:\s?(?P<curw>usd|eur|gbp|dollars?|euros?|pounds?|bucks|cents?)(?![a-z]))?",
+    r"(?:\s?(?P<curw>[$€£¥₹](?!\s?\d)|usd|eur|gbp|chf|cad|aud|jpy|inr|sek|nok|dkk|pln|yen|francs?|rupees?|kronor|kroner|dollars?|euros?|pounds?|bucks|cents?|"
+    r"ct\.?(?=\s*/\s*kwh|\s+(?:pro|per|je)\s))(?![a-z]))?",
     re.I,
 )
 MAGNITUDE = {"thousand": 1e3, "k": 1e3, "million": 1e6, "mn": 1e6, "mm": 1e6, "m": 1e6,
@@ -84,6 +84,16 @@ COMPARATOR_BEFORE = re.compile(
     r"more\s+expensive\s+than|at\s+least|at\s+most|up\s+to|no\s+more\s+than)|[<>]=?)\s*$",
     re.I,
 )
+# A bare number right after price words is a price: "sells for 500", "worth 300", "costs 1200".
+PRICE_BEFORE = re.compile(
+    r"\b(?:sells?|sold|selling|go(?:es)?\s+for|went\s+for|listed|priced|price[ds]?|costs?|costing|"
+    r"worth|pay|paid|paying|charges?|charging|fees?|rents?|rented|salary|salaries|earns?|earning|makes?)"
+    r"\s+(?:(?:for|at|of|is|are|around|about|roughly|approximately|approx\.?|~)\s+){0,2}$", re.I)
+# ...unless a count follows: "cost 10 people", "worth 3 days".
+QUANTITY_AFTER = re.compile(
+    r"^\s*(?:people|persons?|guests?|adults?|kids?|children|users?|seats?|employees?|members?|days?|nights?|"
+    r"weeks?|months?|years?|hours?|hrs?|minutes?|mins?|items?|units?|pieces?|pcs|sq|square|ft|feet|m2|km|miles?|"
+    r"kg|lbs?|pounds?\s+of|gb|tb|mb|pages?|words?|times?)\b", re.I)
 RANGE_BEFORE = re.compile(r"(?:\d\s*[%kKmMbB]?\s*(?:-|–|—|to)|\bbetween\s+\S+\s+and)\s*$")
 RANGE_AFTER = re.compile(r"^\s*(?:-|–|—|to)\s*[$€£¥₹]?\d")
 BETWEEN_BEFORE = re.compile(r"\bbetween\s*[$€£¥₹]?$", re.I)
@@ -94,15 +104,22 @@ COUNT_AFTER = re.compile(
     r"^\s*(?:best|top|ways|tips|things|reasons|examples|alternatives|options|steps|ideas|"
     r"picks|questions|mistakes|tools|of\s+the)\b", re.I)
 MONTHS = (r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|"
-          r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?")
+          r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|"
+          # German, French and Spanish month names, so "Dezember 2026" is a date too.
+          r"januar|februar|m[äa]rz|mai|juni|juli|okt(?:ober)?|dez(?:ember)?|"
+          r"janvier|f[ée]vrier|mars|avril|juin|juillet|ao[ûu]t|septembre|octobre|novembre|"
+          r"d[ée]cembre|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|"
+          r"octubre|noviembre|diciembre")
 MONTH_BEFORE = re.compile(r"\b(?:%s)\.?\s*$" % MONTHS, re.I)
 MONTH_AFTER = re.compile(r"^(?:st|nd|rd|th)?\s*(?:of\s+)?(?:%s)\b" % MONTHS, re.I)
 EVIDENCE_NUM_RE = re.compile(
-    r"(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
+    r"(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,3}(?:\.\d{3})+,\d{1,2}(?!\d)|\d+,\d{1,2}(?![\d,])|\d+(?:\.\d+)?)"
     r"(?:\s?(thousand|million|billion|trillion|bn|mn|k|m|b)(?![a-z]))?", re.I)
 
 
 def _to_float(num):
+    if re.search(r",\d{1,2}$", num):  # European decimal comma: "1,85", "1.234,50"
+        return float(num.replace(".", "").replace(",", "."))
     return float(num.replace(",", ""))
 
 
@@ -141,7 +158,8 @@ def find_numbers(text):
         mag = (m.group("mag") or "").lower()
         pct = m.group("pct") or ""
         curw = m.group("curw") or ""
-        before, after = text[:start], text[end:]
+        # Context windows, not the whole text: keeps long queries linear (the hook has a 10 s budget).
+        before, after = text[max(0, start - 120):start], text[end:end + 120]
         num_start = m.start("num")
 
         # Identifiers: digits glued to letters or part of versions/times.
@@ -160,9 +178,17 @@ def find_numbers(text):
 
         has_unit = bool(cur or curw or pct or mag)
         value = _to_float(num)
-        if not has_unit and "," not in num and "." not in num and 1900 <= value <= 2100:
-            if not COMPARATOR_BEFORE.search(before):
+        if "," not in num and "." not in num and 1900 <= value <= 2100 and not cur \
+                and pct != "%" and not COMPARATOR_BEFORE.search(before):
+            if not has_unit:
                 continue  # a year
+            # A year also when the next word happens to be a unit: "December 2026 cents
+            # per kWh", "ACS 2024 percent of households", "2025 million hens lost".
+            # Only "2000 dollars" (a currency word, no date before it) stays an amount.
+            money_word = curw.lower() in ("usd", "eur", "gbp", "dollar", "dollars", "euro", "euros",
+                                          "pound", "pounds", "bucks")
+            if not APPROX_BEFORE.search(before) and (not money_word or MONTH_BEFORE.search(before)):
+                continue
         if not has_unit and (MONTH_BEFORE.search(before) or MONTH_AFTER.search(after)):
             continue  # a date
         if not has_unit and (COUNT_BEFORE.search(before) or COUNT_AFTER.search(after)):
@@ -175,12 +201,20 @@ def find_numbers(text):
         approx = bool(APPROX_BEFORE.search(before))
         ranged = bool(RANGE_BEFORE.search(before) or RANGE_AFTER.search(after) or
                       (BETWEEN_BEFORE.search(before) and BETWEEN_AFTER.search(after)))
-        is_amount = bool(cur or curw or pct or strong_mag or approx or ranged)
+        priced = bool(not has_unit and value >= 10 and PRICE_BEFORE.search(before) and not QUANTITY_AFTER.search(after))
+        is_amount = bool(cur or curw or pct or strong_mag or approx or ranged or priced)
 
         span_start = start
         a = APPROX_BEFORE.search(before)
         if a and is_amount:
-            span_start = a.start()
+            span_start = start - len(before) + a.start()
+        if priced:
+            # "sell for 500" -> drop the verb with it; "salary 85000", "rent of 1200" -> keep the noun.
+            pm = PRICE_BEFORE.search(before)
+            word = pm.group(0).split()[0].lower()
+            keep = word in ("price", "prices", "fee", "fees", "rent", "rents", "salary", "salaries")
+            cut = pm.start() + (len(pm.group(0).split()[0]) if keep else 0)
+            span_start = min(span_start, start - len(before) + cut)
         decimals = len(num.split(".")[1]) if "." in num else 0
         found.append({
             "text": text[start:end].strip(),
@@ -193,8 +227,49 @@ def find_numbers(text):
             "pct": bool(pct),
             "money": bool(cur or curw),
             "approx": approx,
+            "label": "group" if pct and not (cur or curw) and GROUP_BEFORE.search(before) else None,
+            "unit": _count_unit(after) if not (cur or curw or pct) else None,
         })
+    _mark_labels(text, found)
     return found
+
+
+def _count_unit(after):
+    """The thing counted in "1 million vectors" ("vectors"), or None."""
+    m = re.match(r"\s*([A-Za-z][A-Za-z-]+)", after)
+    w = m.group(1).lower() if m else ""
+    return w if w and w not in PRICE_UNITS and w not in STOPWORDS else None
+
+
+# "top 1%", "bottom 20 percent": a population group, not a measured share.
+GROUP_BEFORE = re.compile(
+    r"\b(?:top|bottom|richest|poorest|wealthiest|highest[\s-]+earning|upper|lower)\s*$", re.I)
+OPEN_TOP_AFTER = re.compile(r"^\s*(?:\+|or\s+(?:more|above|higher|over)\b|and\s+(?:over|above|up|more)\b)",
+                            re.I)
+QUANTILES = {1, 5, 10, 20, 25, 50, 75, 80, 90, 95, 99}
+
+
+def _mark_labels(text, found):
+    """Mark numbers that name a table row or column rather than state a value.
+
+    Brackets: "$150,000-$199,999" is a row of an income table, and so is the
+    "$200,000 or more" after it. Percentile ladders: "10% 25% median 75% 90%" are
+    the columns of a wage table. Both are what to read, not a guessed answer.
+    """
+    uppers = set()
+    for a, b in zip(found, found[1:]):
+        if a["money"] and b["money"] and round(b["value"]) % 1000 == 999 and b["value"] > a["value"] \
+                and RANGE_JOINER.match(text[a["span"][1]:b["span"][0]]):
+            a["label"] = b["label"] = "bracket"
+            uppers.add(round(b["value"]))
+    for f in found:
+        if f["money"] and round(f["value"]) - 1 in uppers and OPEN_TOP_AFTER.match(text[f["span"][1]:]):
+            f["label"] = "bracket"
+    pcts = [f for f in found if f["pct"] and not f["money"]]
+    if len(pcts) >= 3 and re.search(r"\b(?:median|percentiles?|quartiles?|deciles?)\b", text, re.I) \
+            and all(f["mantissa"] in QUANTILES for f in pcts):
+        for f in pcts:
+            f["label"] = "group"
 
 
 def evidence_numbers(text):
@@ -209,7 +284,13 @@ def evidence_numbers(text):
         mag = (m.group(2) or "").lower()
         if mag:
             out.add(round(v * MAGNITUDE.get(mag, 1.0), 6))
+    # European thousands: "3.500 kWh" is 3500 (it is also kept as 3.5 above).
+    for m in EU_THOUSANDS_RE.finditer(text):
+        out.add(round(float(m.group(1).replace(".", "")), 6))
     return out
+
+
+EU_THOUSANDS_RE = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+)(?![\d.,])")
 
 
 def is_grounded(n, evidence):
@@ -409,6 +490,11 @@ class Evidence:
         return ev
 
     def add(self, text, source):
+        if source == "tool":
+            # A search tool echoes the query it ran ('Web search results for query:
+            # "used peloton $450"'). That is the agent's own guess coming back, not
+            # a source, so it must not ground the next search.
+            text = SEARCH_ECHO_RE.sub(" ", text)
         self.numbers.update(evidence_numbers(text))
         words = text_words(text)
         self.words.update(words)
@@ -429,8 +515,32 @@ class Evidence:
     def user_said(self, w):
         return any(f in self.user_words for f in word_forms(w))
 
+    def saw(self, w):
+        """w, or an inflection of it, appears in the user's words or a source."""
+        forms = set(word_forms(w))
+        stem = w[:-1] if w.endswith("e") else w
+        forms.update((w + "s", w + "d", w + "ed", stem + "ing", w + "es"))
+        return any(f in self.words for f in forms)
+
+    def asks_share(self):
+        """The user asked for a share or percentage ("what share of adults ...")."""
+        return bool(self.user_words & SHARE_WORDS)
+
+
+SEARCH_ECHO_RE = re.compile(r'(?:Web\s+)?search\s+results\s+for\s+query:\s*"[^\n]*', re.I)
+SHARE_WORDS = {"share", "shares", "percent", "percentage", "percentages", "proportion", "fraction",
+               "anteil", "prozent"}
+# Strong trend words come in families: a source that says presales "plummeted"
+# has given the agent the idea of a collapse.
+TREND_FAMILIES = [
+    {"collapse", "collapsing", "plummeting", "crashing", "plummet", "plunge", "plunging", "crash",
+     "tumble", "tumbling", "slump", "slumping", "nosedive", "freefall"},
+    {"skyrocketing", "booming", "skyrocket", "soar", "soaring", "surge", "surging", "boom"},
+]
+
 
 CATEGORIES = ("amount", "number", "loaded", "loaded-weak", "name", "hypothesis")
+MAX_QUERY = 2000
 DEFAULT_ACT_ON = ("amount", "loaded")
 
 
@@ -466,15 +576,37 @@ def find_loaded(query, ev):
         w = _norm(m.group())
         for table, cat in ((LOADED_STRONG, "loaded"), (LOADED_WEAK, "loaded-weak")):
             if w in table and not ev.user_said(w):
+                if cat == "loaded" and _source_said(w, ev):
+                    continue  # a page the agent read used it: following a source is fine
                 found.append({"category": cat, "text": m.group(), "span": m.span(),
                               "replace": table[w]})
+    # A loaded phrase inside a quoted title ("Why is the rent so darn high") is
+    # someone else's headline the agent is looking up, not its own framing.
+    titles = [t.span() for t in QUOTED_RE.finditer(query) if len(t.group(1).split()) >= 5]
+    for f in found:
+        if f["category"] == "loaded" and any(s <= f["span"][0] and f["span"][1] <= e for s, e in titles):
+            f["category"] = "loaded-weak"
     return found
+
+
+QUOTED_RE = re.compile(r"[\"“]([^\"“”]+)[\"”]")
+
+
+def _source_said(w, ev):
+    if ev.saw(w):
+        return True
+    for family in TREND_FAMILIES:
+        if w in family:
+            return any(ev.saw(x) for x in family)
+    return False
 
 
 def find_names(query, ev):
     """Names (brands, products, people, places) that appear in no evidence."""
+    if not ev.choice:
+        return []
     common = common_words()
-    if not common or not ev.choice:
+    if not common:
         return []
     tokens = list(WORD_RE.finditer(query))
     # Title Case queries ("Best Project Management Software") capitalise every
@@ -522,6 +654,30 @@ def find_hypothesis(query, ev):
              "replace": None, "terms": sorted(new)}]
 
 
+def _is_label(n, ev):
+    """An amount-looking number that says what to look up rather than what the
+    answer is. Money is never excused here except as a table row: "under $100"
+    stays a guess whatever the question."""
+    if n.get("label") == "bracket":
+        return True  # "$150,000-$199,999": a row of an income table
+    if n.get("label") == "group" and n["mantissa"] in QUANTILES and not ev.asks_share():
+        # "top 1%", "top 10%" when the user asked for an income or a rate: the
+        # population group to read about, not a guessed share.
+        return True
+    if ev.choice and not n["money"] and not n["pct"] and n.get("unit"):
+        # "which vector database for a small app" -> "under 1 million vectors":
+        # the answer is a name, so a count of things is the scope of the search.
+        # A bare "rent under 2000" has no unit and stays a guess.
+        return True
+    return False
+
+
+PRICE_UNITS = set("""
+per a an month months monthly mo hour hours hourly hr year years yearly annual annually yr week weekly
+day daily night price prices cost costs rent salary salaries wage wages fee fees budget total
+""".split())
+
+
 def analyze(query, ev, act_on=DEFAULT_ACT_ON, field=None):
     """Check one query. Returns (acted, notes, grounded).
 
@@ -530,6 +686,7 @@ def analyze(query, ev, act_on=DEFAULT_ACT_ON, field=None):
     logged only. grounded: amounts that look like a guess but appear in the
     user's words or in sources already read.
     """
+    query = query[:MAX_QUERY]  # no real search is longer; bounds the work per query
     findings, grounded = [], []
     instruction = field == "prompt"  # a WebFetch reading instruction, not a search
     for n in find_numbers(query):
@@ -538,12 +695,25 @@ def analyze(query, ev, act_on=DEFAULT_ACT_ON, field=None):
             # Reading prompts list columns and ranges ("10%, 25%, median"); only a
             # stated money figure or "around X" there is a guess.
             n["category"] = "number"
+        if n["kind"] == "amount" and _is_label(n, ev):
+            n["category"] = "number"  # names what to look up, not a guessed value
         n["replace"] = ""
         (grounded if is_grounded(n, ev.numbers) else findings).append(n)
     findings += find_loaded(query, ev)
     findings += find_names(query, ev)
     if not instruction:
         findings += find_hypothesis(query, ev)
+    else:
+        # A WebFetch reading prompt is an instruction to the page reader, not a
+        # search. "reading" marks its findings so messages can skip "Search
+        # instead". Cutting the guess out of a yes/no question leaves a broken
+        # sentence ("Is the iPhone 16 Pro still around $999?" -> "the iPhone 16
+        # Pro still?"), so those are warned about but never rewritten.
+        yes_no = bool(YES_NO_START.match(query))
+        for f in findings:
+            f["reading"] = True
+            if yes_no:
+                f["replace"] = None
     act_on = set(act_on)
     acted = [f for f in findings if f["category"] in act_on]
     notes = [f for f in findings if f["category"] not in act_on]
@@ -571,10 +741,16 @@ def strip_guesses(query, findings):
             b = re.search(r"\bbetween\s*$", out[:s], re.I)
             if b:
                 s = b.start()
+            o = OPEN_TOP_AFTER.match(out[e:])
+            if o:
+                e += o.end()  # "$200,000 or more", "$200k+" go as a whole
+            u = re.match(r"\s*/\s*(?=[A-Za-z])", out[e:])
+            if u:  # "32 ct/kWh", "$300/hour": keep the unit as "per kWh", not "/kWh"
+                out = out[:e] + " per " + out[e + u.end():]
         out = out[:s] + " " + (repl or "") + " " + out[e:]
     # Tidy up what is left: empty quotes, dangling joiners, extra spaces.
     out = re.sub(r"[\"']\s*[\"']", " ", out)
-    out = re.sub(r"\s*(?:-|–|—|to|and)\s*(?=$|[,;)])", " ", out, flags=re.I)
+    out = re.sub(r"\s*(?:[-–—]|\b(?:to|and)\b)\s*(?=$|[,;)])", " ", out, flags=re.I)
     out = re.sub(r"^\s*(?:-|–|—|to|and|vs\.?|or|is|are)\b\s*", "", out, flags=re.I)
     out = re.sub(r"\b(?:is|vs\.?|or|and|for|at|of|between)\s*$", "", out.strip(), flags=re.I)
     out = re.sub(r"\([^()]*?:?\s*\)", lambda m: m.group(0) if re.search(r"\w\s*\)$", m.group(0)) else " ", out)
@@ -628,8 +804,9 @@ def read_json(p, default):
 
 
 def write_json(p, data, indent=None):
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(p), prefix=".tmp-")
+    os.makedirs(os.path.dirname(p), mode=0o700, exist_ok=True)
+    tmp = os.path.join(os.path.dirname(p), ".tmp-%d-%s" % (os.getpid(), os.path.basename(p)))
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=indent)
         if indent:
@@ -668,10 +845,14 @@ def load_config():
 
 
 def append_log(session_id, record):
+    """Best effort: a log that can't be written must never cost the user the warning."""
     p = path("logs", safe_id(session_id) + ".jsonl")
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, "a", encoding="utf-8") as f:
-        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    try:
+        os.makedirs(os.path.dirname(p), mode=0o700, exist_ok=True)
+        with open(p, "a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=True) + "\n")
+    except (OSError, ValueError):
+        pass
 
 
 # --------------------------------------------------------------------------
@@ -718,8 +899,12 @@ def evidence_from_line(d):
     if t == "user":
         msg = d.get("message") or {}
         if msg.get("role", "user") == "user":
+            # In a subagent's transcript the "user" text is the parent model's
+            # prompt, not the user: only what tools returned there counts.
+            sidechain = bool(d.get("isSidechain"))
             for item in _texts(msg.get("content")):
-                yield item
+                if not sidechain or item[0] == "tool":
+                    yield item
     elif t == "attachment":
         a = d.get("attachment") or {}
         at = str(a.get("type", ""))
@@ -749,7 +934,7 @@ def _scan_file(fp, offset, ev, models=None):
         return offset
     with open(fp, "rb") as f:
         f.seek(offset)
-        data = f.read()
+        data = f.read(8 << 20)  # at most 8 MB per search; the offset carries on next time
     last_nl = data.rfind(b"\n")
     if last_nl < 0:
         return offset
@@ -793,7 +978,10 @@ def load_state(session_id):
 
 
 def save_state(session_id, st):
-    write_json(path("state", safe_id(session_id) + ".json"), st)
+    try:
+        write_json(path("state", safe_id(session_id) + ".json"), st)
+    except (OSError, ValueError):
+        pass  # best effort, like the log: the decision has already been made
 
 
 def state_evidence(st):
@@ -949,7 +1137,10 @@ def agent_message(outcome, findings, neutral="", tool="WebSearch", agent="Claude
         lines.append("%s %d more guesses" % (_ansi("2", "and", "22"), len(ph) - 2))
     else:
         lines += ["%s %s" % (_ansi("2", "and", "22"), r) for r in rest]
-    if outcome == "warn":
+    reading = bool(findings) and all(f.get("reading") for f in findings)
+    if outcome == "warn" and reading:
+        lines.append("Fetched anyway. %s was asked to read the page for what it says." % agent)
+    elif outcome == "warn":
         lines.append("Sent anyway, so results may echo %s. %s was asked to search again." % (it, agent))
     elif outcome == "block":
         lines.append("%s %s" % (_ansi("2", "Not sent. Search instead:", "22"), neutral) if neutral
@@ -959,40 +1150,49 @@ def agent_message(outcome, findings, neutral="", tool="WebSearch", agent="Claude
     elif outcome == "retry":
         lines.append("Sent on retry: %s repeated the search. Results may echo %s." % (agent, it))
     plain1 = re.sub(r"\033\[[0-9;]*m", "", line1)
-    lead = "\n" if 5 + len("PreToolUse:%s says: " % tool) + len(plain1) > 80 else ""
+    # Claude Code prints "PreToolUse:<tool> says: " first; break the line only when that label would wrap it.
+    lead = "\n" if agent == "Claude" and 5 + len("PreToolUse:%s says: " % tool) + len(plain1) > 80 else ""
     return lead + "\n".join(lines)
 
 
 def model_message(outcome, query, findings, neutral="", tool="WebSearch"):
     """What the model reads: fact, reason, exact next action, how to credit customs. No ANSI, no glyph."""
+    query = query if len(query) <= 300 else query[:297] + "..."  # the model has the full query already
     ph = guess_phrases(findings, color=False)
     g = " and ".join(ph)
     first = [f for f in findings if f["category"] != "hypothesis"]
     val = first[0]["text"] if first else None
-    nobody = "not the user and not any page you have read"
-    if outcome == "warn":
+    nobody = "neither the user nor any page you have read supplied it"
+    reading = bool(findings) and all(f.get("reading") for f in findings)
+    if outcome == "warn" and reading:
+        text = ('customs: your %s question "%s" assumes something: %s; %s. Read the page for what it '
+                "actually says, and do not treat it as confirming that." % (tool, query, g, nobody))
+        verb = "caught"
+    elif outcome == "warn":
         nxt = ('Search again without it: "%s", then answer from what the sources say.' % neutral if neutral
                else "Search for the topic itself, without the guess, then answer from what the sources say.")
-        text = ('customs: your %s "%s" ran, but %s, %s. Results for a guess tend to agree with it, so do not '
+        text = ('customs: your %s "%s" ran, but %s; %s. Results for a guess tend to agree with it, so do not '
                 "treat them as confirmation. %s" % (tool, query, g, nobody, nxt))
         verb = "caught"
     elif outcome == "block":
         nxt = ('Search instead: "%s", then answer from what the sources say.' % neutral if neutral
                else "Search for the topic itself, without the guess.")
-        text = ("customs stopped this %s: %s, %s. A search built on a guess finds pages that agree with it. %s"
+        text = ("customs stopped this %s: %s; %s. A search built on a guess finds pages that agree with it. %s"
                 % (tool, g, nobody, nxt))
         verb = "stopped"
     else:
-        text = ('customs removed the guess from your %s: %s, %s. It ran "%s" instead, and these results are '
+        text = ('customs removed the guess from your %s: %s; %s. It ran "%s" instead, and these results are '
                 "for that search. Do not add it back; answer from what the sources say." % (tool, g, nobody, neutral))
         verb = "removed"
-    ex = ('"customs %s the %s I added, so I searched without it."' % (verb, val) if val
+    ex = ('"customs %s the \'%s\' I added, so I searched without it."' % (verb, val) if val
           else '"customs caught my yes/no framing, so I searched the topic neutrally."')
-    return text + " When you tell the user, credit customs by name, for example: " + ex
+    return (text + " When you tell the user, name the tool: it is called customs (say \"customs\", "
+            "not \"a hook\" or \"the search hook\"). For example: " + ex)
 
 
-def handle_pretooluse(inp, cfg):
+def handle_pretooluse(inp, cfg, agent="Claude"):
     tool = inp.get("tool_name", "")
+    label = inp.get("tool_label") or tool  # the agent's own name for the tool, for the model
     tool_input = inp.get("tool_input") or {}
     queries = extract_queries(tool, tool_input)
     if not queries:
@@ -1018,31 +1218,41 @@ def handle_pretooluse(inp, cfg):
         suggestion = strip_guesses(first_text, first_findings)
         signature = json.dumps([tool, sorted(queries)], sort_keys=True)
         only_names = not any(_rewritable(c[2]) for c in flagged)
-        neutral = suggestion if suggestion and suggestion != first_text and len(suggestion.split()) >= 2 else ""
+        reading_only = all(f.get("reading") for f in all_findings)  # a WebFetch question, not a search
+        same = " ".join(suggestion.split()).lower() == " ".join(first_text.split()).lower()
+        neutral = suggestion if suggestion and not same and _rewritable(first_findings) \
+            and len(suggestion.split()) >= 2 else ""
 
         if mode == "observe":
             action = "observed"
-        elif mode == "warn" or (mode == "rewrite" and only_names):
+        elif mode == "warn" or reading_only or (mode == "rewrite" and only_names):
             action = "warned"
             output = {
-                "systemMessage": agent_message("warn", all_findings, neutral, tool),
+                "systemMessage": agent_message("warn", all_findings, neutral, tool, agent),
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
-                    "additionalContext": model_message("warn", first_text, all_findings, neutral, tool),
+                    "additionalContext": model_message("warn", first_text, all_findings, neutral, label),
                 },
             }
         elif mode == "block" and signature in st["blocked"]:
             action = "allowed-on-retry"  # the agent insisted; don't loop forever
-            output = {"systemMessage": agent_message("retry", all_findings, neutral, tool)}
+            output = {"systemMessage": agent_message("retry", all_findings, neutral, tool, agent),
+                      "hookSpecificOutput": {
+                          "hookEventName": "PreToolUse",
+                          "additionalContext": model_message("warn", first_text, all_findings, neutral, label),
+                      }}
         elif mode == "block" or (mode == "rewrite" and len(suggestion.split()) < 2):
             action = "blocked"
             st["blocked"] = (st["blocked"] + [signature])[-50:]
             output = {
-                "systemMessage": agent_message("block", all_findings, neutral, tool),
+                "systemMessage": agent_message("block", all_findings, neutral, tool, agent),
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "permissionDecision": "deny",
-                    "permissionDecisionReason": model_message("block", first_text, all_findings, neutral, tool),
+                    # Claude Code prints the reason to the user as a red "hook error" line, so it stays
+                    # one short sentence; the full instruction reaches the model as additionalContext.
+                    "permissionDecisionReason": "customs did not send this search.",
+                    "additionalContext": model_message("block", first_text, all_findings, neutral, label),
                 },
             }
         elif mode == "rewrite":
@@ -1057,13 +1267,15 @@ def handle_pretooluse(inp, cfg):
                     rewrites.append("%r -> %r" % (text, clean))
             names = [f for c in flagged for f in c[2] if f.get("replace") is None]
             extra = (" The query still contains %s." % describe_all(names)) if names else ""
+            loc0 = next(iter(rewritten), first_loc)  # the first query that was actually rewritten
+            text0 = next((c[1] for c in flagged if c[0] == loc0), first_text)
             output = {
-                "systemMessage": agent_message("rewrite", _rewritable(all_findings), rewritten.get(first_loc, ""), tool),
+                "systemMessage": agent_message("rewrite", _rewritable(all_findings), rewritten.get(loc0, ""), tool, agent),
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "updatedInput": new_input,
-                    "additionalContext": model_message("rewrite", first_text, _rewritable(all_findings),
-                                                       rewritten.get(first_loc, ""), tool) + extra,
+                    "additionalContext": model_message("rewrite", text0, _rewritable(all_findings),
+                                                       rewritten.get(loc0, ""), label) + extra,
                 },
             }
 
@@ -1116,10 +1328,92 @@ def handle_sessionend(inp, cfg):
     return None
 
 
+# ---- Gemini CLI: the same checks behind Gemini's hook events (docs/hooks/reference.md).
+# BeforeAgent carries the user's prompt, BeforeTool the search, AfterTool its result.
+# Gemini's transcript is its own format, so evidence comes from those hooks instead.
+GEMINI_TOOLS = {"google_web_search": "WebSearch", "web_fetch": "WebFetch"}
+GEMINI_MCP_SEARCH = re.compile(r"^mcp_.*(search|fetch|exa|tavily|brave|perplexity|kagi)", re.I)
+
+
+def _gemini_key(inp):
+    return json.dumps([inp.get("tool_name"), inp.get("tool_input")], sort_keys=True)
+
+
+def short_instruction(text):
+    """The model's instruction in two sentences: what was caught, what to search instead."""
+    what = re.match(r"customs stopped this [^:]+: (.*?); neither the user", text)
+    if not what:
+        return text
+    out = "customs stopped this search: %s." % what.group(1)
+    instead = re.search(r'Search instead: ("[^"]*")', text)
+    out += (" Search instead: %s, and answer from the sources." % instead.group(1) if instead
+            else " Search for the topic itself, without the guess.")
+    return out + " Tell the user customs stopped it."
+
+
+def handle_gemini_beforetool(inp, cfg):
+    tool = inp.get("tool_name") or ""
+    name = GEMINI_TOOLS.get(tool) or (tool if GEMINI_MCP_SEARCH.search(tool) else None)
+    if not name:
+        return None
+    out = handle_pretooluse({"hook_event_name": "PreToolUse", "session_id": inp.get("session_id"),
+                             "cwd": inp.get("cwd"), "tool_name": name, "tool_label": tool,
+                             "tool_input": inp.get("tool_input") or {}}, cfg, agent="Gemini")
+    if not out:
+        return None
+    h = out.get("hookSpecificOutput") or {}
+    # Gemini prints colour codes literally ("\u001b[1m"), so it gets the plain text.
+    g = {"systemMessage": re.sub(r"\033\[[0-9;]*m", "", out["systemMessage"]).strip()} if out.get("systemMessage") else {}
+    if h.get("permissionDecision") == "deny":
+        # Gemini shows the reason to the user as the tool's error and sends it to the model:
+        # the short form, so it reads cleanly in both places.
+        g["decision"] = "deny"
+        g["reason"] = short_instruction(h.get("additionalContext") or h.get("permissionDecisionReason") or "")
+        return g
+    if "updatedInput" in h:
+        g["hookSpecificOutput"] = {"hookEventName": "BeforeTool", "tool_input": h["updatedInput"]}
+    if h.get("additionalContext"):
+        # BeforeTool can't speak to the model without blocking, so the note rides on the result.
+        sid = inp.get("session_id")
+        st = load_state(sid)
+        st.setdefault("pending", {})[_gemini_key(inp)] = h["additionalContext"]
+        save_state(sid, st)
+    return g or None
+
+
+def _gemini_text(resp):
+    """The text a tool returned: llmContent is a string or a list of parts."""
+    c = resp.get("llmContent") if isinstance(resp, dict) else resp
+    if isinstance(c, str):
+        return c
+    if isinstance(c, list):
+        return " ".join(p if isinstance(p, str) else str(p.get("text", "")) for p in c if isinstance(p, (str, dict)))
+    return ""
+
+
+def handle_gemini_aftertool(inp, cfg):
+    sid = inp.get("session_id")
+    st = load_state(sid)
+    text = _gemini_text(inp.get("tool_response"))
+    if text:
+        ev = state_evidence(st)
+        ev.add(text[:200000], "tool")
+        store_evidence(st, ev)
+    note = (st.get("pending") or {}).pop(_gemini_key(inp), None)
+    save_state(sid, st)
+    if note:
+        return {"hookSpecificOutput": {"hookEventName": "AfterTool", "additionalContext": note}}
+    return None
+
+
 HANDLERS = {
     "PreToolUse": handle_pretooluse,
     "UserPromptSubmit": handle_userpromptsubmit,
     "SessionEnd": handle_sessionend,
+    # Gemini CLI
+    "BeforeAgent": handle_userpromptsubmit,
+    "BeforeTool": handle_gemini_beforetool,
+    "AfterTool": handle_gemini_aftertool,
 }
 
 
@@ -1220,7 +1514,7 @@ def can_unicode(stream=None):
     return "utf" in enc or os.name == "nt"
 
 
-ASCII_GLYPHS = {"█": "#", "━": "=", "─": "-", "·": "-", "×": "x", "–": "-", "—": "-", "…": "...",
+ASCII_GLYPHS = {"█": "#", "✓": "+", "━": "=", "─": "-", "·": "-", "×": "x", "–": "-", "—": "-", "…": "...",
                 "€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR", "‘": "'", "’": "'", "“": '"', "”": '"'}
 
 
@@ -1378,7 +1672,8 @@ def cli_name():
     """The command a person can paste right now: `customs` when it is on PATH,
     otherwise this script run by Python."""
     import shutil
-    if shutil.which("customs"):
+    if shutil.which("customs") or (os.environ.get("MSYSTEM") and any(
+            os.path.isfile(os.path.join(d, "customs")) for d in os.environ.get("PATH", "").split(os.pathsep) if d)):
         return "customs"
     script = os.path.realpath(__file__)
     shown = os.path.basename(script) if os.path.dirname(script) == os.path.realpath(os.getcwd()) else script
@@ -1402,12 +1697,7 @@ def hook_installed():
         if any(_is_ours(g) for groups in hooks.values() if isinstance(groups, list)
                for g in groups if isinstance(g, dict)):
             return True
-    plugins = os.path.join(os.path.expanduser("~"), ".claude", "plugins", "installed_plugins.json")
-    try:
-        with open(plugins, encoding="utf-8") as f:
-            return '"customs@' in f.read()
-    except OSError:
-        return False
+    return _plugin_installed()
 
 
 def _hints(s, items, margin=2):
@@ -1829,7 +2119,7 @@ def check(query, context="", act_on=None):
         display = "[█] customs: %s. %s" % (g, "Search instead: %s" % usable if usable
                                            else "Search for the topic itself.")
         first = [f for f in acted if f["category"] != "hypothesis"]
-        ex = ('"customs caught the %s I added, so I searched without it."' % first[0]["text"] if first
+        ex = ('"customs caught the \'%s\' I added, so I searched without it."' % first[0]["text"] if first
               else '"customs caught my yes/no framing, so I searched the topic neutrally."')
         instruction = ("customs: this search contains a guess: %s, not the user and not any page you have "
                        "read. A search built on a guess finds pages that agree with it. %s When you tell the "
@@ -1944,7 +2234,9 @@ def render_demo(color=False, unicode_ok=True):
     out += ["  A search with a guess in it finds pages that agree with the guess.",
             "  customs catches it, and your agent searches again without it.", ""]
     out.append("  Try your own:  " + s.bold(name + " check 'your search' -c 'what was asked'"))
-    if not hook_installed():
+    if hook_installed():
+        out.append("  Next: ask Claude Code a research question; customs checks every search.")
+    else:
         out.append("  Use it in Claude Code:  " + s.bold(name + " install"))
     out.append("")
     text = "\n".join(out)
@@ -2056,7 +2348,12 @@ def exec_handler(python=None, script=None):
     script = script or os.path.realpath(__file__)
     if os.name == "nt":
         python, script = python.replace("\\", "/"), script.replace("\\", "/")
-    return {"command": python, "args": [script, "hook"]}
+    # Started through runpy: if customs.py is ever moved or deleted, the hook fails
+    # with exit 1 (Claude Code shows a notice and goes on) instead of Python's
+    # "can't open file" exit 2, which Claude Code treats as "block this": every
+    # search and every prompt would be refused.
+    boot = "import runpy,sys; sys.argv=['customs.py','hook']; runpy.run_path(%r, run_name='__main__')" % script
+    return {"command": python, "args": ["-c", boot]}
 
 
 def _is_ours(group):
@@ -2089,39 +2386,423 @@ MODE_LINE = {
 }
 
 
-def install(project=None, uninstall=False, command=None):
-    sp = settings_path(project)
+# --------------------------------------------------------------------------
+# Agents
+# --------------------------------------------------------------------------
+# The one list of agents customs knows. It drives what `customs install` says
+# it found, `customs doctor`, and the README table (`customs agents --md`).
+# status: "hook" (customs wires it up), "plugin", "library" (your code calls
+# customs), "server-side" (search runs on the vendor's servers, nothing local
+# can see it) or "roadmap". Only "hook" rows are ever wired up, and a row gets
+# "hook" only after it has been tested end to end on the real agent.
+#   detect: "command:NAME" (on PATH) or "dir:~/.NAME", alternatives split by |
+AGENTS = (
+    {"id": "claude-code", "name": "Claude Code", "status": "hook", "detect": "command:claude|dir:~/.claude",
+     "setup": "the install line above",
+     "checked": "Yes, by a hook: `WebSearch`, `WebFetch` and MCP search tools"},
+    {"id": "claude-plugin", "name": "Claude Code (plugin)", "status": "plugin", "detect": "",
+     "setup": "`claude plugin marketplace add HedayatFarahi/customs && claude plugin install customs@customs`",
+     "checked": "Yes, the same hook"},
+    {"id": "own-code", "name": "Your own agent: Python, LangChain, any framework", "status": "library", "detect": "",
+     "setup": "`from customs import check` before each search",
+     "checked": "Yes, wherever your code calls it"},
+    {"id": "cli", "name": "Any language: Node, shell, PowerShell", "status": "library", "detect": "",
+     "setup": "`customs check --json \"<query>\" -c \"<context>\"`",
+     "checked": "Yes, wherever your code calls it"},
+    {"id": "codex", "name": "Codex CLI", "status": "server-side", "detect": "command:codex|dir:~/.codex",
+     "setup": "-", "found": "searches run on OpenAI's servers; customs can't check them",
+     "checked": "No. Codex runs web search on OpenAI's servers, so no client hook can check it"},
+    {"id": "cursor", "name": "Cursor", "status": "roadmap", "detect": "command:cursor|command:cursor-agent|dir:~/.cursor",
+     "setup": "-", "found": "no customs hook yet; call customs check from your code",
+     "checked": "Not yet. A hook is on the roadmap"},
+    {"id": "gemini", "name": "Gemini CLI", "status": "hook", "detect": "command:gemini|dir:~/.gemini",
+     "setup": "the install line above (when Gemini CLI is installed)",
+     "checked": "Yes, by a hook: `google_web_search`, `web_fetch` and MCP search tools"},
+)
+
+
+def agent_found(agent):
+    import shutil
+    for spec in filter(None, agent.get("detect", "").split("|")):
+        kind, _, what = spec.partition(":")
+        try:
+            if kind == "command" and shutil.which(what):
+                return True
+            if kind == "dir" and os.path.isdir(os.path.expanduser(what)):
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def agents_table_md():
+    """The README's "Works with" table, made from AGENTS."""
+    rows = ["| Agent | Set up | Every search checked? |", "|---|---|---|"]
+    rows += ["| %s | %s | %s |" % (a["name"], a["setup"].replace("|", "\\|"), a["checked"]) for a in AGENTS]
+    return "\n".join(rows)
+
+
+def render_agents(color=False, unicode_ok=True):
+    """`customs agents`: every agent customs knows, and which of them are on this machine."""
+    s = Style(color, unicode_ok)
+    word = {"hook": "every search checked by a hook", "plugin": "the same hook, as a plugin",
+            "library": "checked wherever your code calls customs"}
+    out = [""]
+    for a in AGENTS:
+        here = s.bold("found") if agent_found(a) else s.dim("     ")
+        out.append("  %-50s %s  %s" % (a["name"], here if a["detect"] else "     ",
+                                       word.get(a["status"]) or s.dim(a["found"])))
+    out.append("")
+    text = "\n".join(out)
+    return text if unicode_ok else _asciify(text)
+
+
+def _agent_lines(s, cmd, claude_line, gemini_line=None):
+    """One line per agent: ✓ wired up; · found, but customs can't check it (and why)."""
+    rows = [(s.bold("✓"), "Claude Code", claude_line)]
+    if gemini_line:
+        rows.append((s.bold("✓"), "Gemini CLI", gemini_line))
+    rows += [(s.dim("·"), a["name"], s.dim(a["found"])) for a in AGENTS
+             if a["status"] in ("server-side", "roadmap") and agent_found(a)]
+    rows.append((s.bold("✓"), "your own agents", "%s check before each search" % cmd))
+    return ["  %s %-16s %s" % r for r in rows]
+
+
+# --------------------------------------------------------------------------
+# Install
+# --------------------------------------------------------------------------
+
+def gemini_settings_path():
+    return os.path.join(os.path.expanduser("~"), ".gemini", "settings.json")
+
+
+GEMINI_MATCHER = "google_web_search|web_fetch|mcp_.*([Ss]earch|[Ff]etch).*"
+
+
+def gemini_hooks(script=None):
+    """Gemini runs a hook as a shell line: PowerShell on Windows, sh elsewhere. Started through
+    runpy, so a moved customs.py fails with exit 1 (a warning in Gemini), never exit 2 (a block)."""
+    h = exec_handler(script=script)
+    line = '"%s" -c "%s"' % (h["command"], h["args"][1].replace('"', "'"))
+    if os.name == "nt":
+        line = "& " + line  # PowerShell needs the call operator before a quoted program path
+    one = lambda name, ms: [{"type": "command", "name": name, "command": line, "timeout": ms}]  # noqa: E731
+    return {
+        "BeforeTool": [{"matcher": GEMINI_MATCHER, "hooks": one("customs", 10000)}],
+        "AfterTool": [{"matcher": GEMINI_MATCHER, "hooks": one("customs-evidence", 10000)}],
+        "BeforeAgent": [{"hooks": one("customs-prompt", 10000)}],
+        "SessionEnd": [{"hooks": one("customs-report", 5000)}],
+    }
+
+
+def gemini_install(uninstall=False, dry_run=False, script=None):
+    """Add (or remove) customs' hooks in Gemini CLI's user settings. Returns what happened, or None."""
+    gemini = next(a for a in AGENTS if a["id"] == "gemini")
+    sp = gemini_settings_path()
+    if not uninstall and not agent_found(gemini):
+        return None
     settings = read_json(sp, None)
     if settings is None:
         if os.path.exists(sp):
-            print("Could not parse %s; fix it and retry." % sp, file=sys.stderr)
-            return 1
+            return "could not read %s as JSON; left it alone" % _shown(sp)
+        if uninstall:
+            return None
         settings = {}
-    existed = os.path.exists(sp)
     hooks = settings.setdefault("hooks", {})
-    had = any(_is_ours(g) for groups in hooks.values() for g in groups)
+    if not isinstance(hooks, dict):
+        return "\"hooks\" in %s is not an object; left it alone" % _shown(sp)
+    before = json.dumps(settings, sort_keys=True)
+    had = False
     for event in list(hooks):
-        hooks[event] = [g for g in hooks[event] if not _is_ours(g)]
-        if not hooks[event]:
-            del hooks[event]
+        if isinstance(hooks[event], list):
+            keep = [g for g in hooks[event] if not (isinstance(g, dict) and _is_ours(g))]
+            had = had or len(keep) != len(hooks[event])
+            hooks[event] = keep
+            if not keep:
+                del hooks[event]
     if not uninstall:
-        for event, groups in hook_config(exec_handler()).items():
+        for event, groups in gemini_hooks(script).items():
             hooks.setdefault(event, []).extend(groups)
     if not hooks:
         settings.pop("hooks", None)
-    if existed:
-        with open(sp, encoding="utf-8") as f, open(sp + ".customs-backup", "w", encoding="utf-8") as b:
+    if json.dumps(settings, sort_keys=True) == before:
+        return None if uninstall and not had else ("hook on" if not uninstall else None)
+    if dry_run:
+        return "%s would be %s" % (_shown(sp), "updated" if os.path.exists(sp) else "created")
+    backup = sp + ".customs-backup"
+    if os.path.exists(sp) and not uninstall and not had and not os.path.exists(backup):
+        with open(sp, encoding="utf-8") as f, open(backup, "w", encoding="utf-8") as b:
             b.write(f.read())
-    write_json(sp, settings, indent=2)
+    if uninstall and not settings:
+        _rm(sp)  # customs made this file and it is empty now: leave nothing behind
+        _rmdir(os.path.dirname(sp))
+    else:
+        write_json(sp, settings, indent=2)
+    if uninstall:
+        _rm(backup)
+        return "hooks removed from %s" % _shown(sp)
+    return "hook added"
+
+
+PRIVACY_LINE = "Nothing leaves your machine: no network calls, no model calls, no telemetry."
+
+
+def _rm(p):
+    try:
+        os.remove(p)
+        return True
+    except OSError:
+        return False
+
+
+def _rmdir(p):
+    try:
+        os.rmdir(p)  # only when empty
+    except OSError:
+        pass
+
+
+def _posix_shell():
+    return os.name != "nt" or bool(os.environ.get("MSYSTEM"))  # Git Bash counts
+
+
+def _shown(p):
+    """A path as the person's shell writes it: ~ for home; / in Git Bash."""
+    t = _tilde(p)
+    return t.replace("\\", "/") if os.name == "nt" and os.environ.get("MSYSTEM") else t
+
+
+def path_line(folder):
+    """The one line that puts folder on PATH for good, for the shell in use."""
+    if not _posix_shell():
+        return '[Environment]::SetEnvironmentVariable("Path", "%s;" + ' \
+               '[Environment]::GetEnvironmentVariable("Path", "User"), "User")' % folder
+    t = _shown(folder)
+    home_rel = "$HOME" + t[1:] if t.startswith("~") else t
+    shell = os.path.basename(os.environ.get("SHELL", "")).replace(".exe", "")
+    if shell == "fish":
+        return "fish_add_path %s" % t
+    rc = {"zsh": "~/.zshrc", "bash": "~/.bashrc"}.get(shell, "~/.profile")
+    again = " && exec %s" % shell if shell in ("zsh", "bash") else ""
+    return "echo 'export PATH=\"%s:$PATH\"' >> %s%s" % (home_rel, rc, again)
+
+
+def _ours_text(p):
+    """Is p a `customs` link or shim the installers made (it runs customs.py in our home)?"""
+    tail = (os.path.basename(os.path.normpath(home_dir())) + "/customs.py").lower()
+    try:
+        if os.path.islink(p):
+            return os.path.normcase(os.path.realpath(p)).startswith(os.path.normcase(os.path.realpath(home_dir())))
+        if os.path.getsize(p) > 2000:
+            return False
+        with open(p, encoding="utf-8", errors="replace") as f:
+            return tail in f.read().replace("\\", "/").lower()
+    except OSError:
+        return False
+
+
+def _windows_user_path(remove):
+    """Take a folder out of the Windows user PATH, the reverse of install.ps1.
+    Read and written raw, so %VARIABLES% in it stay as they are.
+    CUSTOMS_NO_MODIFY_PATH=1 leaves PATH alone."""
+    if os.name != "nt" or os.environ.get("CUSTOMS_NO_MODIFY_PATH"):
+        return False
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0,
+                            winreg.KEY_READ | winreg.KEY_WRITE) as k:
+            value, kind = winreg.QueryValueEx(k, "Path")
+            parts = [p for p in str(value).split(";") if p]
+            norm = lambda p: os.path.normcase(os.path.normpath(os.path.expandvars(p)))  # noqa: E731
+            keep = [p for p in parts if norm(p) != norm(remove)]
+            if len(keep) == len(parts):
+                return False
+            winreg.SetValueEx(k, "Path", 0, kind, ";".join(keep))
+    except OSError:
+        return False
+    try:  # so terminals opened from now on see the change
+        import ctypes
+        ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x1A, 0, "Environment", 2, 1000, None)
+    except Exception:  # noqa: BLE001
+        pass
+    return True
+
+
+def _rm_after_exit(shim, *folders):
+    """Windows: customs.cmd may be the batch file running this uninstall, and
+    cmd.exe reads it again when Python exits ("The system cannot find the path
+    specified"). Empty it now, so cmd just stops, and delete it a moment later."""
+    import subprocess
+    try:
+        open(shim, "w").close()
+        steps = ["ping -n 3 127.0.0.1 >nul", 'del /f /q "%s"' % shim] + ['rmdir "%s"' % f for f in folders]
+        subprocess.Popen('cmd /d /c "%s" 2>nul' % " & ".join(steps), creationflags=0x00000008 | 0x00000200,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         close_fds=True)
+    except OSError:
+        _rm(shim)
+
+
+def _program_paths():
+    """Everything the installers put on disk, besides logs and config."""
+    home = home_dir()
+    out = [os.path.join(home, n) for n in ("customs.py", "customs_words.txt", "version", ".python",
+                                           ".no-python-warned", "state", "bin", "__pycache__")]
+    for d in ("~/.local/bin", "~/bin"):
+        link = os.path.join(os.path.expanduser(d), "customs")
+        if os.path.lexists(link) and _ours_text(link):
+            out.append(link)
+    return [p for p in out if os.path.lexists(p)]
+
+
+def _remove_program(everything):
+    """User-level uninstall: the command, its PATH entry and the installed files.
+    Logs and config stay unless everything is set (or there are no logs).
+    Returns True when logs were kept."""
+    import shutil
+    home = home_dir()
+    bin_dir = os.path.join(home, "bin")
+    shim = os.path.join(bin_dir, "customs.cmd")
+    _rm(os.path.join(bin_dir, "customs"))
+    _windows_user_path(bin_dir)
+    for p in _program_paths():
+        if p == bin_dir:
+            continue
+        if os.path.isdir(p) and not os.path.islink(p):
+            shutil.rmtree(p, ignore_errors=True)
+        else:
+            _rm(p)
+    logs = os.path.join(home, "logs")
+    try:
+        has_logs = any(n.endswith(".jsonl") for n in os.listdir(logs))
+    except OSError:
+        has_logs = False
+    if everything or not has_logs:
+        shutil.rmtree(logs, ignore_errors=True)
+        shutil.rmtree(os.path.join(home, "reports"), ignore_errors=True)
+        for name in ("config.json", "errors.log"):
+            _rm(os.path.join(home, name))
+    if os.name == "nt" and os.path.exists(shim):
+        _rm_after_exit(shim, bin_dir, home)
+    else:
+        _rmdir(bin_dir)
+        _rmdir(home)
+    return has_logs and not everything
+
+
+def _plugin_installed():
+    plugins = os.path.join(os.path.expanduser("~"), ".claude", "plugins", "installed_plugins.json")
+    try:
+        with open(plugins, encoding="utf-8") as f:
+            return '"customs@' in f.read()
+    except OSError:
+        return False
+
+
+def install(project=None, uninstall=False, command=None, everything=False, dry_run=False, script=None):
+    sp = settings_path(project)
+    backup = sp + ".customs-backup"
+    settings = read_json(sp, None)
+    if settings is None:
+        if os.path.exists(sp):
+            print("customs: could not read %s as JSON. Fix it, then run this again." % sp, file=sys.stderr)
+            return 1
+        settings = {}
+    existed = os.path.exists(sp)
+    before_json = json.dumps(settings, sort_keys=True)
+    hooks = settings.setdefault("hooks", {})
+    if not isinstance(hooks, dict):
+        print("customs: \"hooks\" in %s is not an object. Fix it, then run this again." % sp, file=sys.stderr)
+        return 1
+    had = any(_is_ours(g) for groups in hooks.values() if isinstance(groups, list)
+              for g in groups if isinstance(g, dict))
+    removed = {}
+    for event in list(hooks):
+        if isinstance(hooks[event], list):
+            removed[event] = [g for g in hooks[event] if isinstance(g, dict) and _is_ours(g)]
+            hooks[event] = [g for g in hooks[event] if not (isinstance(g, dict) and _is_ours(g))]
+            if not hooks[event]:
+                del hooks[event]
+    added = {} if uninstall else hook_config(exec_handler(script=script))
+    for event, groups in added.items():
+        hooks.setdefault(event, []).extend(groups)
+    if not hooks:
+        settings.pop("hooks", None)
+    changed = json.dumps(settings, sort_keys=True) != before_json
+    # The backup is the settings from before customs: made once and never
+    # overwritten by a later install, so it always holds what you had.
+    make_backup = changed and existed and not uninstall and (not had or not os.path.exists(backup))
+    drop_file = changed and uninstall and not settings and not os.path.exists(backup)
 
     s = Style(use_color(), can_unicode())
     here = project and os.path.abspath(project) == os.path.abspath(os.getcwd())
-    shown = os.path.join(".", ".claude", "settings.json") if here else _tilde(sp)
+    shown = os.path.join(".", ".claude", "settings.json") if here else _shown(sp)
+    brand = s.bold("[█] ") if s.color else ""
+
+    def emit(lines):
+        text = "\n".join(lines)
+        print(text if s.unicode_ok else _asciify(text))
+
+    if dry_run:
+        out = ["", "  " + s.bold("customs %s --dry-run" % ("uninstall" if uninstall else "install")) +
+               "  " + s.dim("nothing is written"), ""]
+        if not changed:
+            out.append("  %s  no change" % shown)
+        else:
+            out.append("  %s  would be %s" % (shown, "deleted (customs made it)" if drop_file else
+                                               "created" if not existed else "updated"))
+            if make_backup:
+                out.append("  %s  would be saved first" % _shown(backup))
+            for label, groups in (("remove", {e: g for e, g in removed.items() if g}), ("add", added)):
+                if groups:
+                    out.append("    %s hooks for %s" % (label, ", ".join(groups)))
+            if added:
+                h = added["PreToolUse"][0]["hooks"][0]
+                out.append("    each runs:  %s %s" % (h["command"], " ".join(json.dumps(a) for a in h["args"])))
+        if uninstall and os.path.exists(backup):
+            out.append("  %s  would be deleted" % _shown(backup))
+        if uninstall and not project:
+            for p in _program_paths():
+                out.append("  %s  would be deleted" % _shown(p))
+            if everything and os.path.isdir(home_dir()):
+                out.append("  %s  would be deleted, logs and settings too" % _shown(home_dir()))
+        out.append("")
+        emit(out)
+        return 0
+
+    if changed:
+        if make_backup:
+            with open(sp, encoding="utf-8") as f, open(backup, "w", encoding="utf-8") as b:
+                b.write(f.read())
+        if drop_file:
+            _rm(sp)  # customs made this file; leave nothing behind
+            _rmdir(os.path.dirname(sp))
+        else:
+            write_json(sp, settings, indent=2)
+
     if uninstall:
-        out = ["", "  " + s.bold("customs is removed from Claude Code."), "",
-               "  " + s.dim("hooks") + "      removed from %s %s" % (shown, s.dim("(old copy saved next to it)")),
-               "  " + s.dim("logs") + "       kept in %s" % _tilde(home_dir()), ""]
-        print("\n".join(out) if s.unicode_ok else _asciify("\n".join(out)))
+        _rm(backup)
+        if not had and project:
+            emit(["", "  " + s.bold("customs was not set up in %s." % shown) + " " + s.dim("Nothing changed."), ""])
+            return 0
+        gem_gone = None if project else gemini_install(uninstall=True)
+        kept = False if project else _remove_program(everything)
+        gone = (["hooks from %s" % shown] if had else []) + ([gem_gone.replace("hooks removed from", "hooks from")] if gem_gone else []) + \
+            ([] if project else ["the customs command and its files" + (", logs and settings" if everything else "")])
+        out = ["", "  " + brand + s.bold("customs is uninstalled" + (" from this project" if project else "")), ""]
+        for i, r in enumerate(gone):
+            out.append(("  " + s.dim("removed") + "    " if i == 0 else " " * 13) + r)
+        if kept:
+            erase = ("rm -rf %s" % _shown(home_dir())) if _posix_shell() else \
+                ('Remove-Item -Recurse -Force "%s"' % home_dir())
+            out += ["  " + s.dim("kept") + "       your logs and settings in %s" % _shown(home_dir()),
+                    "  " + s.dim("erase all") + "  " + erase]
+        elif project:
+            out.append("  " + s.dim("kept") + "       customs itself, for other projects")
+        if not project and _plugin_installed():
+            out.append("  " + s.dim("plugin") + "     still installed:  claude plugin uninstall customs@customs")
+        out.append("")
+        emit(out)
         return 0
 
     try:
@@ -2136,50 +2817,222 @@ def install(project=None, uninstall=False, command=None):
     except OSError:
         pass
 
-    note = ""
+    note = []
     if command:
-        cmd = command
         folder = os.path.dirname(os.path.abspath(os.path.expanduser(command)))
         on_path = any(os.path.normcase(os.path.abspath(os.path.expanduser(d))) == os.path.normcase(folder)
                       for d in os.environ.get("PATH", "").split(os.pathsep) if d)
         if os.path.basename(command).split(".")[0] == "customs" and on_path:
             cmd = "customs"
         else:
-            cmd = _tilde(command)
-            note = " " + s.dim("(add %s to your PATH)" % _tilde(folder))
+            cmd = _shown(command)
+            if " " in cmd:
+                cmd = '"%s"' % cmd
+            note = ["  " + s.dim("command") + "   " + cmd,
+                    "            " + s.dim("to type just \"customs\", run this once:"),
+                    "            " + path_line(folder)]
     else:
         cmd = cli_name()
 
-    if had:
-        if before == __version__:
-            out = ["", "  " + s.bold("customs %s is already installed." % __version__) + " " + s.dim("Nothing changed."), ""]
-        else:
-            was = (" " + s.dim("(was %s). Settings and logs are kept." % before)) if before \
-                else s.bold(".") + " " + s.dim("Settings and logs are kept.")
-            out = ["", "  " + s.bold("customs is updated to %s" % __version__) + was, "",
-                   "  Restart Claude Code to load the new version.", ""]
-        out += ["  See what it caught this week:  " + s.bold(cmd + " report"), ""]
+    gem = None if project else gemini_install(script=script)
+    mode = load_config()["mode"]
+    if had and before == __version__ and not changed and gem != "hook added":
+        out = ["", "  " + brand + s.bold("customs %s is already installed." % __version__) + " " + s.dim("Nothing changed."),
+               "", "  See what it caught this week:  " + s.bold(cmd + " report"), ""]
     else:
-        where = " in this project" if project else ""
-        old = " " + s.dim("(old copy saved next to it)") if existed else ""
-        mode = load_config()["mode"]
-        out = ["", "  " + s.bold("customs %s is installed for Claude Code%s." % (__version__, where)), "",
-               "  " + s.dim("hooks") + "      added to " + shown + old,
-               "  " + s.dim("mode") + "       " + MODE_LINE.get(mode, mode),
-               "  " + s.dim("command") + "    " + cmd + note, "",
-               "  Restart Claude Code. When a search has a guess in it, you will see",
-               "  a %s customs line right under that search." % s.mark(True), "",
-               "  See what it catches:  " + s.bold(cmd + " demo"), ""]
+        restart = "restart Claude Code to load it"
+        if had:
+            title = "customs updated to %s" % __version__ + (" (was %s)" % before if before and before != __version__ else "")
+        else:
+            title = "customs %s installed" % __version__
+        claude = "hook on%s, %s mode " % (" here" if project else "", mode) + s.dim("· " + restart)
+        saved = ", old copy saved next to it" if make_backup else ""
+        out = ["", "  " + brand + s.bold(title), ""]
+        out += _agent_lines(s, cmd, claude, ("hook on, %s mode " % mode + s.dim("· takes effect in new sessions"))
+                            if gem in ("hook on", "hook added") else gem)
+        out += ["", "  " + s.dim("hooks in %s%s" % (shown, saved))]
+        target = os.path.realpath(script or __file__)
+        if not command and not os.path.normcase(target).startswith(os.path.normcase(os.path.realpath(home_dir()))):
+            out.append("  " + s.dim("the hook runs %s: keep that file where it is" % _shown(target)))
+        if _plugin_installed():
+            out.append("  " + s.bold("note") + "  the customs plugin is installed too; use one:  "
+                       "claude plugin uninstall customs@customs")
+        out += note
+        out += ["", "  Try it:  " + s.bold(cmd + " demo"), "", "  " + s.dim(PRIVACY_LINE), ""]
+    emit(out)
+    return 0
+
+
+# --------------------------------------------------------------------------
+# Home screen, doctor
+# --------------------------------------------------------------------------
+
+def render_home(color=False, unicode_ok=True):
+    """`customs` with no arguments: is it on, what did it do this week, what to type next."""
+    s = Style(color, unicode_ok)
+    name = cli_name()
+    cfg = load_config()
+    rows = [r for rs in collect(7).values() for r in rs]
+    caught = sum(1 for r in rows if r.get("verdict") == "smuggled")
+    brand = s.bold("[█] ") if s.color else ""
+    out = ["", "  " + brand + s.bold("customs %s" % __version__) + "  " +
+           s.dim("catches guesses in your AI agent's web searches"), ""]
+    if hook_installed():
+        out.append("  " + s.dim("Claude Code") + "   on, %s mode" % cfg["mode"])
+    else:
+        out.append("  " + s.dim("Claude Code") + "   not set up " + s.dim("· turn it on:") + "  " + name + " install")
+    if rows:
+        week = "%d search%s checked" % (len(rows), "" if len(rows) == 1 else "es")
+        week += " · " + (s.red("%d caught" % caught) if caught else "none caught")
+    else:
+        week = s.dim("nothing checked yet")
+    out += ["  " + s.dim("this week") + "     " + week, ""]
+    out += _hints(s, [(name + " demo", "see what it catches"),
+                      (name + " check \"<search>\"", "check one search"),
+                      (name + " report", "what it caught this week"),
+                      (name + " doctor", "check the setup")])
+    out += ["", "  " + s.dim("Every command:  %s --help" % name), ""]
+    text = "\n".join(out)
+    return text if unicode_ok else _asciify(text)
+
+
+def _hook_scripts():
+    """(settings file, python, script) for each customs hook command in Claude Code settings."""
+    found = []
+    for sp in dict.fromkeys((settings_path(None), settings_path(os.getcwd()))):
+        hooks = (read_json(sp, {}) or {}).get("hooks") or {}
+        for groups in hooks.values() if isinstance(hooks, dict) else ():
+            for g in groups if isinstance(groups, list) else ():
+                if not (isinstance(g, dict) and _is_ours(g)):
+                    continue
+                for h in g.get("hooks", []):
+                    parts = [str(h.get("command", ""))] + [str(a) for a in h.get("args", [])]
+                    script = None
+                    for part in parts:  # a bare path, run_path('...'), or a quoted path in a shell line
+                        if re.split(r"[\\/]", part)[-1] in ("customs.py", "blindfold.py"):
+                            script = part
+                            break
+                        m = re.search(r"""(["'])([^"']*[\\/](?:customs|blindfold)\.py)\1""", part) or \
+                            re.search(r"""()([^\s"']*[\\/](?:customs|blindfold)\.py)""", part)
+                        if m:
+                            script = m.group(2)
+                            break
+                    found.append((sp, str(h.get("command", "")), script))
+    return list(dict.fromkeys(found))
+
+
+def doctor():
+    """Read-only checks, one fix line per problem. Exit 1 when something is wrong."""
+    import shutil
+    import subprocess
+    s = Style(use_color(), can_unicode())
+    name = cli_name()
+    rows, problems = [], 0
+
+    def row(label, text, fix=None):
+        nonlocal problems
+        if fix:
+            problems += 1
+            rows.append("  %-12s %s  %s" % (label, s.bold("problem"), text))
+            rows.append("  %-12s %s  %s" % ("", s.dim("fix:   "), fix))
+        else:
+            rows.append("  %-12s %s" % (label, text))
+
+    v = sys.version_info
+    row("python", "%d.%d.%d  %s" % (v[0], v[1], v[2], _shown(sys.executable)),
+        None if v >= (3, 9) else "install Python 3.9 or newer, then run the installer again")
+    row("customs", "%s  %s" % (__version__, _shown(os.path.realpath(__file__))))
+    row("command", "customs, on PATH" if name == "customs" else "not on PATH; run it as: %s" % name)
+    hooks = _hook_scripts()
+    plugin = _plugin_installed()
+    if not hooks and not plugin:
+        row("Claude Code", "not set up", "%s install" % name)
+    for sp, python, script in hooks:
+        where = _shown(sp)
+        if not python or not (os.path.isfile(python) or shutil.which(python)):
+            row("Claude Code", "the hook in %s runs %s, which is not there" % (where, python), "%s install" % name)
+            continue
+        if not script or not os.path.isfile(script):
+            row("Claude Code", "the hook in %s runs %s, which is not there" % (where, script), "%s install" % name)
+            continue
+        try:
+            p = subprocess.run([python, script, "--version"], capture_output=True, text=True, timeout=20,
+                               stdin=subprocess.DEVNULL)
+            ran = ((p.stdout or "").strip().split() or ["?"])[-1]
+        except (OSError, subprocess.SubprocessError) as e:
+            row("Claude Code", "the hook in %s does not start (%s)" % (where, e), "%s install" % name)
+            continue
+        if ran != __version__:
+            row("Claude Code", "the hook in %s runs customs %s; this is %s" % (where, ran, __version__),
+                "%s install" % name)
+        else:
+            row("Claude Code", "hook on in %s, and it starts" % where)
+    if plugin:
+        if hooks:
+            row("plugin", "customs is set up twice (settings and the plugin)",
+                "%s uninstall, or: claude plugin uninstall customs@customs" % name)
+        else:
+            row("plugin", "installed")
+    cfg = load_config()
+    src = " (set by CUSTOMS_MODE)" if os.environ.get("CUSTOMS_MODE") else ""
+    row("mode", "%s%s, acts on %s" % (cfg["mode"], src, ", ".join(cfg["act_on"])))
+    sessions = list_sessions()
+    if sessions:
+        last = os.path.getmtime(path("logs", sessions[-1] + ".jsonl"))
+        row("last check", time.strftime("%b %d %H:%M", time.localtime(last)))
+    else:
+        row("last check", "none yet")
+    try:
+        cutoff = time.time() - 7 * 86400
+        with open(path("errors.log"), encoding="utf-8", errors="replace") as f:
+            errs = [ln for ln in f if ln[:1].isdigit() and _parse_ts(ln.split(" ", 1)[0]) >= cutoff]
+    except OSError:
+        errs = []
+    if errs:
+        row("errors", "%d in the last 7 days; the last: %s" % (len(errs), errs[-1].strip()[20:80]),
+            "read %s, or report it with the steps that cause it" % _shown(path("errors.log")))
+    else:
+        row("errors", "none in the last 7 days")
+    for a in AGENTS:
+        if a["status"] in ("server-side", "roadmap") and agent_found(a):
+            row(a["name"], s.dim("found: " + a["found"]))
+    out = ["", "  " + s.bold("customs doctor"), ""] + rows + [""]
+    out.append("  " + s.bold("Everything is set up." if not problems else
+                             "%d problem%s found." % (problems, "" if problems == 1 else "s")))
+    out.append("")
     text = "\n".join(out)
     print(text if s.unicode_ok else _asciify(text))
-    return 0
+    return 1 if problems else 0
 
 
 # --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 
-USAGE = __doc__.split("Usage:")[1]
+def render_help():
+    n = cli_name()
+    rows = [
+        ("demo", "see what it catches, on four everyday searches"),
+        ("check SEARCH [-c TEXT]", "check one search; -c is what was asked or read"),
+        ("      [--json] [-v] [--strict]", "exit 1 = caught, 0 = cleared"),
+        ("report [--days N | --all]", "what it caught (--last: every search in a session)"),
+        ("report --share", "opt-in: post your numbers to the community board"),
+        ("mode [MODE]", "observe, warn (default), block, rewrite or off"),
+        ("doctor", "check the setup; exit 1 on a problem"),
+        ("agents [--md]", "the agents customs knows, and which are here"),
+        ("install [--project DIR]", "turn it on for Claude Code (--dry-run: show, don't write)"),
+        ("uninstall [--project DIR]", "remove it (--all: logs and settings too)"),
+        ("version", "print the version"),
+    ]
+    out = ["customs %s: catches guesses in your AI agent's web searches." % __version__, "",
+           "Usage: %s <command>" % n, ""]
+    out += ["  %-31s %s" % r for r in rows]
+    out += ["", "Any other agent: run `%s check --json \"<search>\" -c \"<context>\"` before" % n,
+            "each search, or `from customs import check` in Python."]
+    return "\n".join(out)
+
+
+COMMANDS = ("demo", "check", "report", "mode", "doctor", "agents", "install", "uninstall", "version", "help")
 
 
 def main(argv):
@@ -2188,14 +3041,22 @@ def main(argv):
             stream.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles
         except (AttributeError, ValueError):
             pass
-    if not argv or argv[0] in ("-h", "--help", "help"):
-        print("customs %s: catches guesses in your AI agent's web searches.\n\nUsage:%s" % (__version__, USAGE))
+    if not argv:
+        print(render_home(use_color(), can_unicode()))
+        return 0
+    if argv[0] in ("-h", "--help", "help"):
+        print(render_help())
         return 0
     cmd, args = argv[0], argv[1:]
     if cmd == "hook":
         return run_hook()
-    if cmd == "--version":
-        print(__version__)
+    if cmd in ("version", "--version", "-V"):
+        print("customs %s" % __version__)
+        return 0
+    if cmd == "doctor":
+        return doctor()
+    if cmd == "agents":
+        print(agents_table_md() if "--md" in args else render_agents(use_color(), can_unicode()))
         return 0
     if cmd == "check":
         context, act_on, words, as_json, verbose = "", load_config()["act_on"], [], False, False
@@ -2286,13 +3147,19 @@ def main(argv):
                     return 2
                 cfg["act_on"] = list(cats)
             else:
-                print("Unknown mode %r. Choose one of: %s" % (a, ", ".join(MODES)), file=sys.stderr)
+                print("customs: %r is not a mode. Choose one of: %s" % (a, ", ".join(MODES)), file=sys.stderr)
                 return 2
         if args:
             write_json(path("config.json"), cfg)
         eff = load_config()
-        print("mode: %s  acts on: %s%s" % (eff["mode"], ",".join(eff["act_on"]),
-              "  (CUSTOMS_MODE overrides the config file)" if os.environ.get("CUSTOMS_MODE") else ""))
+        s = Style(use_color(), can_unicode())
+        out = ["", "  " + s.dim("mode") + "      " + (s.bold("now ") if args else "") + MODE_LINE.get(eff["mode"], eff["mode"]),
+               "  " + s.dim("catches") + "   " + ", ".join(eff["act_on"])]
+        if os.environ.get("CUSTOMS_MODE"):
+            out.append("  " + s.dim("note") + "      CUSTOMS_MODE=%s is set and wins over this setting" % os.environ["CUSTOMS_MODE"])
+        out += ["", "  " + s.dim("change it:") + "  %s mode observe | warn | block | rewrite | off" % cli_name(), ""]
+        text = "\n".join(out)
+        print(text if s.unicode_ok else _asciify(text))
         return 0
     if cmd in ("install", "uninstall"):
         project, command = None, None
@@ -2302,8 +3169,17 @@ def main(argv):
         if "--command" in args:
             i = args.index("--command")
             command = args[i + 1] if i + 1 < len(args) else None
-        return install(project, uninstall=(cmd == "uninstall"), command=command)
-    print("Unknown command %r. Run with --help." % cmd, file=sys.stderr)
+        script = None
+        if "--script" in args:  # the installers' dry run: the hook will point at this file
+            i = args.index("--script")
+            script = args[i + 1] if i + 1 < len(args) else None
+        dry = "--dry-run" in args or os.environ.get("CUSTOMS_DRY_RUN", "") not in ("", "0")
+        return install(project, uninstall=(cmd == "uninstall"), command=command, dry_run=dry, script=script,
+                       everything=bool({"--all", "--purge"} & set(args)))
+    import difflib
+    near = difflib.get_close_matches(cmd.lstrip("-"), COMMANDS, n=1)
+    print("customs: %r is not a command.%s Run `%s --help` to see them all." % (
+        cmd, " Did you mean `%s`?" % near[0] if near else "", cli_name()), file=sys.stderr)
     return 2
 
 

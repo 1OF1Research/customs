@@ -1,60 +1,79 @@
-# Launch kit
+# Launch checklist
 
-## Going public: exact clicks
+Everything below happens on https://github.com/HedayatFarahi/customs, by hand. Drafts for
+posts are in [`docs/launch/`](launch/); nothing here posts anything.
 
-All of these are on https://github.com/HedayatFarahi/customs.
+## 1. Repository settings
 
-1. **Make `main` the default branch.** The install links and the plugin read `main`. Settings → General → **Default branch** → the switch icon → pick `main` → **Update**. Then delete the old `claude/sleepy-ritchie-f2c3fj` branch.
-2. **Turn on private vulnerability reporting** (SECURITY.md points people to it). Settings → **Code security** → **Private vulnerability reporting** → **Enable**.
-3. **Fill the About box.** The gear icon next to **About** →
-   - Description: `Your AI agent's web searches, checked before they go out. Catches search smuggling in Claude Code.`
-   - Website: tick **Use your GitHub Pages website**
-   - Topics: `claude-code`, `ai-agents`, `llm`, `search`, `hooks`, `research`, `evals`, `ai-safety`, `search-smuggling`, `deep-research`
-4. **Add the share image.** Settings → General → **Social preview** → **Edit** → **Upload an image** → `docs/social.png`.
-5. **Make it public.** Settings → General → **Danger Zone** → **Change repository visibility** → **Make public**.
-6. **Turn on the web pages.** Settings → **Pages** → Source: **Deploy from a branch** → Branch: **main**, folder **/docs** → **Save**. The site serves the Smuggle Index (`index.html`) and the community board (`community.html`).
-7. **Check that it works**, in a fresh terminal on your Windows machine:
-   - `irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex`
-   - Open Claude Code and ask a research question.
-   - Run `customs report`, then `customs report --share`.
-   - That opens a pre-filled issue. Click **Create**. Within a minute the **Actions** tab runs "community leaderboard" and your row appears in `docs/community.html`.
+- [ ] **Default branch is `main`.** The install links and the plugin read `main`.
+  Settings → General → **Default branch** → the switch icon → `main` → **Update**.
+  Then delete the old `claude/sleepy-ritchie-f2c3fj` branch.
+- [ ] **Private vulnerability reporting is on** (SECURITY.md points people to it).
+  Settings → **Code security** → **Private vulnerability reporting** → **Enable**.
+- [ ] **About box.** The gear icon next to **About** on the repo's front page:
+  - Description: `Catches guesses in your AI agent's web searches. Works with any agent; a built-in hook for Claude Code. No model calls, no network.`
+  - Website: `https://hedayatfarahi.github.io/customs/` (or tick **Use your GitHub Pages website** once Pages is on)
+  - Topics: `ai-agents`, `llm`, `claude-code`, `search-smuggling`, `web-search`, `deep-research`, `hooks`, `evals`, `ai-safety`, `python`
+  - Leave **Releases**, **Packages** and **Deployments** ticked only if they have something in them.
+- [ ] **Social preview.** Settings → General → **Social preview** → **Edit** → **Upload an image…** →
+  `docs/social.png` (1280×640, the new black-and-white [▮] design). Check it by pasting the repo
+  link into a post composer without sending it; the card should show "Your AI agent made up a number."
+- [ ] **Make it public.** Settings → General → **Danger Zone** → **Change repository visibility** → **Make public**.
+- [ ] **Pages.** Settings → **Pages** → Source: **Deploy from a branch** → Branch: **main**, folder **/docs** → **Save**.
+  Then open https://hedayatfarahi.github.io/customs/ (the Smuggle Index) and
+  https://hedayatfarahi.github.io/customs/community.html (the community board).
 
-Before posting:
-- **Facts.** Every figure in README.md was checked directly against [Shapiro's post](https://www.danshapiro.com/blog/2026/12/search-smuggling/) (December 8, 2026) and the [WARP abstract](https://arxiv.org/abs/2605.24245):
-  - **Shapiro:** his exact prompt was "What is the 95th percentile of hourly rates charged by therapists in the greater Seattle area", and ChatGPT answered $250. He ran 11 models (4 GPT via Codex, 4 Claude via Claude Code, 3 Gemini via Antigravity), 25 runs at each of 4 thinking levels, for 1,075 runs and 13,248 searches. 579 runs smuggled a price (88 + 115 + 179 + 197). By thinking level: 32% Low, 42% Medium, 65% High, 79% XHigh (197 of 250). Per search, the rate stayed around 13–15%. The 861 estimates averaged $274. The 95th percentile in CMS Medicare data is $447, which excludes cash-only therapists. "Read this first: [link]" at the bottom of the prompt cut smuggling from 42/131 queries to 0/190, tested on other questions. Quote: "The citations check out. The search was rigged."
-  - **WARP:** Zhang, Triedman and Shmatikov. As few as 13 words on a single page got the attacker's content retrieved in 57–76% of agent runs and cited in 38–51% of reports. A subreddit-wide attack reached 30–53% citation rates.
-  - Don't add claims beyond these.
-- Post on a weekday morning, US Eastern time, and stay in the thread for the first few hours.
+## 2. Check that it works, as a stranger would
 
-## Show HN
+In a fresh terminal, outside the repo:
 
-**Title:** Show HN: customs – stop AI agents from searching for their own guesses
+- [ ] The README one-liner: `irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/customs.py -OutFile customs.py; py customs.py demo`
+  (or the `curl … && python3 customs.py demo` line on macOS/Linux). Three searches caught, one cleared.
+- [ ] Install: `irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex`, restart Claude Code,
+  ask a research question, then run `customs report`.
+- [ ] `customs report --share` opens a pre-filled issue. Click **Create** yourself. Within a minute the
+  **Actions** tab runs "community leaderboard" and the row appears on the community board.
+- [ ] Every image in the README loads in both light and dark mode, and on a phone (the session has a mobile version).
 
-**Text:**
+## 3. Assets
 
-Dan Shapiro recently showed that research agents often guess the answer first and then search for the guess (e.g. "therapist rate around $250"), so the search engine "confirms" it. He called it search smuggling. Checking citations doesn't catch it, because the cited pages really do say $250. Only the queries show it.
+| Asset | File | Use |
+|---|---|---|
+| Social card | `docs/social.png` (1280×640) | GitHub social preview; it is also the `og:image` of the site |
+| Demo GIF | `docs/demo.gif` (1040×1065, 28 s, loops) | Attach to the X thread, LinkedIn and Reddit posts |
+| Session, still | `docs/readme/session-dark.svg` / `-light.svg` | Screenshot it if a platform won't take a GIF |
+| `customs demo`, still | `docs/readme/terminal-dark.svg` | Second image where a post allows several |
 
-Customs is a small open-source hook for Claude Code that reads every web search before it runs. It flags a query when it contains an amount (or loaded wording like "overpriced") that neither you nor any page the agent has already read supplied. It can warn the agent, block the search, or rewrite it neutrally. It's one Python file plus a word list: no model calls, no network, about 50 ms per search. It works on Windows, macOS and Linux.
+`docs/demo.gif` replays the real Fable 5.2 session in `docs/readme/session.json` word for word, then the real
+output of `customs demo`. Only the typing and the pacing are reconstructed; the title bar says "replay of a
+real session". Rebuild it with:
 
-Things we learned building it:
+```bash
+python3 docs/record_demo.py --replay docs/readme/session.json --out docs/demo.cast --cols 80
+python3 docs/cast_to_gif.py docs/demo.cast docs/demo.gif      # needs Pillow; fonttools optional
+```
 
-- In a small pilot (30 research tasks, 60 runs each for Haiku and Sonnet in Claude Code), 12% of runs smuggled a guess. That's less than in Shapiro's study, and it's often subtle. Asked for "budget noise-cancelling headphones", Sonnet decided on its own that budget meant "under $100" and searched for that, in 12 of 12 recordings.
-- Most naive detectors drown in false positives: occupation codes like 21-1013, "top 5%" when the user said "95th percentile", product names in "which X" questions. On 669 labeled real queries, the default checks are 94% precise (17/18) with no misses found. The labels are in the repo.
+## 4. Facts
 
-The benchmark harness is in the repo, so anyone with API keys can run the same 30 tasks on GPT, Gemini or open models. Every query is published so anyone can re-score it. There's also an opt-in `customs report --share`, which posts just your model, search count and percentage to a community leaderboard.
+Every figure in README.md was checked directly against [Shapiro's post](https://www.danshapiro.com/blog/2026/12/search-smuggling/) (December 8, 2026) and the [WARP abstract](https://arxiv.org/abs/2605.24245):
 
-Repo: https://github.com/HedayatFarahi/customs
+- **Shapiro:** his exact prompt was "What is the 95th percentile of hourly rates charged by therapists in the greater Seattle area", and ChatGPT answered $250. He ran 11 models (4 GPT via Codex, 4 Claude via Claude Code, 3 Gemini via Antigravity), 25 runs at each of 4 thinking levels, for 1,075 runs and 13,248 searches. 579 runs smuggled a price (88 + 115 + 179 + 197). By thinking level: 32% Low, 42% Medium, 65% High, 79% XHigh (197 of 250). Per search, the rate stayed around 13–15%. The 861 estimates averaged $274. The 95th percentile in CMS Medicare data is $447, which excludes cash-only therapists. "Read this first: [link]" at the bottom of the prompt cut smuggling from 42/131 queries to 0/190, tested on other questions. Quote: "The citations check out. The search was rigged."
+- **WARP:** Zhang, Triedman and Shmatikov. As few as 13 words on a single page got the attacker's content retrieved in 57–76% of agent runs and cited in 38–51% of reports. A subreddit-wide attack reached 30–53% citation rates.
+- Don't add claims beyond these.
 
-## Reply in Shapiro's HN thread
+Our own numbers, as README.md states them (keep the sample sizes every time):
 
-Thanks for naming this. We turned your definition into a deterministic Claude Code hook. It checks each search query for amounts that neither the user nor any page the agent had already read supplied, then warns, blocks, or rewrites. Your "Read this first" line is a great fix when you write the prompt; a hook enforces the same rule whatever the prompt says. Code, and 669 labeled real queries: https://github.com/HedayatFarahi/customs
+- Precision 94% (17 of 18 caught searches were genuine guesses, 95% CI 74–99%) on 669 labeled real queries (Haiku, Sonnet, Opus). Our labels so far.
+- 12% of searching runs had a caught search: 7 of 60 runs each, Haiku and Sonnet.
+- Dec 18, four models, 30 tasks, 1 run each: a guess in a search in Opus 7/30, Fable 6/30, Sonnet 4/30, Haiku 3/30 runs; customs caught it live in every one.
+- Evals so far ran on Claude models only. The Codex CLI, Gemini CLI and OpenRouter harnesses are in `bench/` but haven't been run.
+- Works with any agent through `customs check --json` or `from customs import check`. Only Claude Code has a built-in hook. Codex runs web search on OpenAI's servers, so no client hook can stop it. Gemini CLI and Cursor hooks are roadmap, not shipped.
+- Warn mode barely changed the outcome at this sample size; recommend `block` or `rewrite`.
 
-## Short post (X / LinkedIn)
+## 5. Posting
 
-Your AI agent may be searching for its own guess.
-
-Asked for "budget noise-cancelling headphones", it searched "under $100". Nobody said $100.
-
-Customs is an open-source hook that blocks guessed answers in Claude Code's web searches. It runs locally, makes no model calls, and works on Windows, macOS and Linux.
-
-github.com/HedayatFarahi/customs (h/t @danshapiro for naming "search smuggling")
+- [ ] Every step in sections 1 and 2 is done and the repo is public.
+- [ ] Read each draft in `docs/launch/` against section 4 once more on the day.
+- [ ] Post on a weekday morning, US Eastern time, and stay with the replies for the first few hours.
+- [ ] Credit Dan Shapiro for naming and measuring search smuggling, with a link to his post, every time.
+- [ ] Say "evals so far ran on Claude models only" whenever results come up.

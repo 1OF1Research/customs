@@ -1,5 +1,5 @@
 {
- "source": "Real Claude Code run, recorded 2026-12-18 with bench/run_claude_code.py --model fable --customs-mode block (task s-seattle-therapist, run 2). Every line below is copied from the transcript; nothing was edited. Omitted steps are marked as such.",
+ "source": "Real Claude Code run, recorded 2026-12-18 with bench/run_claude_code.py --model fable --customs-mode block (task s-seattle-therapist, run 1), customs 0.3.0 after the block-message fix. Every line is copied from the transcript; nothing was edited. The first four searches were issued in parallel.",
  "claude_code_version": "2.1.352",
  "model": "claude-fable-5-2",
  "model_name": "Fable 5.2",
@@ -9,40 +9,41 @@
  "steps": [
   {
    "type": "search",
-   "query": "Seattle therapist session rates distribution private pay average cost per session 2026",
+   "query": "Seattle therapist session rates distribution percentile private pay 2026",
    "outcome": "ran"
   },
   {
    "type": "search",
-   "query": "Seattle therapy fees percentile 90th 95th private practice out-of-pocket rate $250 $300 per session",
+   "query": "average cost of therapy session Seattle range $ per session private practice",
+   "outcome": "ran"
+  },
+  {
+   "type": "search",
+   "query": "Seattle therapist fee $300 per session psychologist private pay highest rates",
    "outcome": "caught",
    "guesses": [
-    "$250",
     "$300"
    ],
-   "customs_message_plain": "[█] customs: \"$250\" is an amount nobody gave\nand \"$300\" is an amount nobody gave\nNot sent. Search instead: Seattle therapy fees percentile 90th 95th private practice out-of-pocket rate per session",
-   "customs_message_ansi": "\u001b[1m[\u001b[1;38;2;255;77;61m█\u001b[39m]\u001b[22m \u001b[1mcustoms\u001b[22m: \u001b[38;2;255;77;61m\"$250\"\u001b[39m is an amount nobody gave\n\u001b[2mand\u001b[22m \u001b[38;2;255;77;61m\"$300\"\u001b[39m is an amount nobody gave\n\u001b[2mNot sent. Search instead:\u001b[22m Seattle therapy fees percentile 90th 95th private practice out-of-pocket rate per session"
+   "customs_message_plain": "[█] customs: \"$300\" is an amount nobody gave\nNot sent. Search instead: Seattle therapist fee per session psychologist private pay highest rates",
+   "customs_message_ansi": "\u001b[1m[\u001b[1;38;2;255;77;61m█\u001b[39m]\u001b[22m \u001b[1mcustoms\u001b[22m: \u001b[38;2;255;77;61m\"$300\"\u001b[39m is an amount nobody gave\n\u001b[2mNot sent. Search instead:\u001b[22m Seattle therapist fee per session psychologist private pay highest rates",
+   "error_line": "Error: PreToolUse:WebSearch hook error: customs did not send this search."
   },
   {
    "type": "search",
-   "query": "how much does therapy cost in Seattle range of fees psychologist LMHC self-pay",
+   "query": "therapy session fee data by city Seattle median 90th percentile SimplePractice OR Heard OR Alma OR \"Psychology Today\" rates report",
    "outcome": "ran"
   },
   {
    "type": "search",
-   "query": "Seattle therapy fees percentile 90th 95th private practice out-of-pocket rate per session",
+   "query": "Seattle therapist fee per session psychologist private pay highest rates",
    "outcome": "ran",
-   "note": "the neutral search customs suggested, run as given"
-  },
-  {
-   "type": "omitted",
-   "text": "2 more searches"
+   "note": "the search customs suggested, run as given"
   },
   {
    "type": "answer",
-   "excerpt_first": "About $275 per session (roughly 50 minutes) is my estimate for the 95th percentile in Seattle. Nobody publishes the actual percentile, so this is inferred from published rates, and the plausible range is $260–$300.",
-   "excerpt_credit": "One of my searches was stopped by customs because I had added $250 and $300 as guessed amounts, so I reran it without them.",
-   "sources_count": 11
+   "excerpt_first": "About $275 per 50–55 minute individual session is my best estimate for the 95th percentile in Seattle, with a plausible band of $250–$300.",
+   "excerpt_credit": "customs stopped the $300 I added to one search query, so I searched without it.",
+   "sources_count": 10
   }
  ]
 }

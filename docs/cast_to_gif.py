@@ -1,102 +1,129 @@
 #!/usr/bin/env python3
-"""Render an asciinema v2 cast as a GIF in the customs style.
+"""Render an asciicast (v2) as a GIF in the customs style.
 
     python3 docs/cast_to_gif.py docs/demo.cast docs/demo.gif
 
-Needs Pillow and ffmpeg. Handles what our demo prints: text, newlines,
-carriage returns, clear-screen and SGR colors. Not a full terminal.
+Needs Pillow (and fontTools, optional, for symbols the monospace font lacks). No ffmpeg.
+Handles what our demo prints: text, newlines, carriage returns, clear-screen and SGR
+colours (bold, dim, 38;5;n, 38;2;r;g;b, 31/32/97). Not a full terminal.
+
+The look follows docs/brand/visuals.py: black and white, red only for caught, green only
+for cleared. The terminal symbols fonts disagree on (the cursor block, the tool dot, the
+result elbow, the prompt chevron, rules) are drawn as shapes. A marker event "title:..."
+sets the window title from that point on.
 """
 
 import json
 import os
 import re
-import subprocess
 import sys
-import tempfile
 
 from PIL import Image, ImageDraw, ImageFont
 
-BG = (10, 10, 10)          # Night
-WINDOW = (17, 17, 17)
-FG = (217, 217, 214)       # Fog
-BRIGHT = (245, 245, 243)   # Paper
-DIM = (110, 110, 110)      # Steel
-GREEN = (126, 204, 150)
-RED = (240, 128, 120)
-COLORS = {31: RED, 32: GREEN, 33: (230, 200, 120), 36: (130, 200, 220)}
+# Dark theme of docs/brand/visuals.py.
+OUTER = (0, 0, 0)
+PAPER = (10, 10, 10)
+LINE = (38, 38, 38)
+INK = (255, 255, 255)
+TEXT = (237, 237, 237)
+MUTED = (163, 163, 163)
+RED = (255, 77, 61)
+GREEN = (34, 197, 94)
+DOT = (51, 51, 51)
 
-FONT_DIRS = ["/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/truetype/noto",
-             "/Library/Fonts", "C:/Windows/Fonts"]
-SIZE = 15
-SCALE = 2  # draw at 2x, then downsample, for smooth text
+SIZE = 21          # px at 1x
+LH = 1.5           # line height, in em
+SCALE = 2          # draw at 2x, then downsample, for smooth text
+FONT_DIRS = ["/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/truetype/noto", "/Library/Fonts",
+             "/System/Library/Fonts", "C:/Windows/Fonts", os.path.expanduser("~/Library/Fonts")]
+FONTS = [("CascadiaMono.ttf", "CascadiaMono.ttf"), ("consola.ttf", "consolab.ttf"),
+         ("DejaVuSansMono.ttf", "DejaVuSansMono-Bold.ttf"), ("Menlo.ttc", "Menlo.ttc")]
+FALLBACK = ["seguisym.ttf", "DejaVuSans.ttf", "Symbola.ttf"]
 
 
-def find_font(names):
+def find(name):
     for d in FONT_DIRS:
-        for n in names:
-            p = os.path.join(d, n)
-            if os.path.exists(p):
-                return p
-    raise SystemExit("font not found: %s" % names)
+        p = os.path.join(d, name)
+        if os.path.exists(p):
+            return p
+    return None
 
 
-REG = ImageFont.truetype(find_font(["DejaVuSansMono.ttf"]), SIZE * SCALE)
-BOLD = ImageFont.truetype(find_font(["DejaVuSansMono-Bold.ttf"]), SIZE * SCALE)
-FALLBACK_PATHS = [find_font(["DejaVuSans.ttf"])]
-for _extra in ("/usr/share/fonts/truetype/freefont/FreeSans.ttf",):
-    if os.path.exists(_extra):
-        FALLBACK_PATHS.append(_extra)
-FALLBACKS = [ImageFont.truetype(p, SIZE * SCALE) for p in FALLBACK_PATHS]
+def load_fonts():
+    for reg, bold in FONTS:
+        r, b = find(reg), find(bold)
+        if r and b:
+            px = SIZE * SCALE
+            return (ImageFont.truetype(r, px), ImageFont.truetype(b, px, index=1 if b == r and b.endswith(".ttc") else 0),
+                    [ImageFont.truetype(p, px) for p in filter(None, map(find, FALLBACK))], r)
+    raise SystemExit("no monospace font found (tried %s)" % ", ".join(r for r, _ in FONTS))
+
+
+REG, BOLD, FALLBACKS, REG_PATH = load_fonts()
 try:
     from fontTools.ttLib import TTFont
 
-    def _cmap(path):
-        return set(TTFont(path, fontNumber=0).getBestCmap())
-
-    MONO_CMAP = _cmap(find_font(["DejaVuSansMono.ttf"]))
-    FALLBACK_CMAPS = [_cmap(p) for p in FALLBACK_PATHS]
-except ImportError:  # fontTools is optional; without it, symbols may show as boxes
-    MONO_CMAP, FALLBACK_CMAPS = None, []
-    sys.stderr.write("note: fontTools is not installed, so symbols the monospace font lacks (such as the "
-                     "hand in 'held this search') will render as boxes. pip install fonttools\n")
+    MONO_CMAP = set(TTFont(REG_PATH, fontNumber=0).getBestCmap())
+except ImportError:
+    MONO_CMAP = None
+SHAPES = "\u2588\u25cf\u23bf\u276f\u2500\u2502\u256d\u256e\u2570\u256f"
 
 
 def font_for(c, bold):
-    if MONO_CMAP is None or ord(c) in MONO_CMAP:
+    if MONO_CMAP is None or ord(c) in MONO_CMAP or not FALLBACKS:
         return BOLD if bold else REG
-    for f, cm in zip(FALLBACKS, FALLBACK_CMAPS):
-        if ord(c) in cm:
-            return f
-    return REG
+    return FALLBACKS[0]
 
 
 class Term:
     def __init__(self, cols, rows):
         self.cols, self.rows = cols, rows
+        self.fg, self.bold = None, False
         self.clear()
-        self.fg, self.bold, self.dim = None, False, False
+
+    def blank(self):
+        return [(" ", None, False)] * self.cols
 
     def clear(self):
-        self.grid = [[(" ", None, False, False)] * self.cols for _ in range(self.rows)]
+        self.grid = [self.blank() for _ in range(self.rows)]
         self.x = self.y = 0
 
     def newline(self):
         self.y += 1
         if self.y >= self.rows:
             self.grid.pop(0)
-            self.grid.append([(" ", None, False, False)] * self.cols)
+            self.grid.append(self.blank())
             self.y = self.rows - 1
 
-    def sgr(self, params):
-        for p in (params or [0]):
-            if p == 0:
-                self.fg, self.bold, self.dim = None, False, False
-            elif p == 1:
+    def sgr(self, codes):
+        codes = codes or [0]
+        i = 0
+        while i < len(codes):
+            k = codes[i]
+            if k == 0:
+                self.fg, self.bold = None, False
+            elif k == 1:
                 self.bold = True
-            elif p == 2:
-                self.dim = True
-            elif p in COLORS:
-                self.fg = p
+            elif k == 2:
+                self.fg = "dim"
+            elif k == 22:
+                self.bold = False
+                if self.fg == "dim":
+                    self.fg = None
+            elif k == 39:
+                self.fg = None
+            elif k == 31:
+                self.fg = "red"
+            elif k == 32:
+                self.fg = "green"
+            elif k == 97:
+                self.fg = "ink"
+            elif k == 38 and codes[i + 1:i + 2] == [5]:
+                self.fg, i = "dim", i + 2
+            elif k == 38 and codes[i + 1:i + 2] == [2] and len(codes) >= i + 5:
+                r, g = codes[i + 2], codes[i + 3]
+                self.fg, i = ("red" if r > g else "green"), i + 4
+            i += 1
 
     def feed(self, data):
         i = 0
@@ -122,97 +149,121 @@ class Term:
                 if self.x >= self.cols:
                     self.x = 0
                     self.newline()
-                self.grid[self.y][self.x] = (c, self.fg, self.bold, self.dim)
+                self.grid[self.y][self.x] = (c, self.fg, self.bold)
                 self.x += 1
             i += 1
 
 
-def draw(term, cw, ch, pad, bar):
-    W = term.cols * cw + pad * 2
-    H = term.rows * ch + pad * 2 + bar
-    img = Image.new("RGB", (W + 2 * pad, H + 2 * pad), BG)
+def color_of(fg, bold):
+    return {"red": RED, "green": GREEN, "dim": MUTED, "ink": INK}.get(fg, INK if bold else TEXT)
+
+
+def shape(d, c, px, py, cw, ch, color, s):
+    lw = max(1, round(1.3 * s))
+    mid = py + ch * 0.5
+    if c == "\u2588":      # cursor block
+        h = SIZE * s * 1.1
+        d.rectangle([px + 0.6 * s, mid - h / 2, px + cw - 0.6 * s, mid + h / 2], fill=color)
+    elif c == "\u25cf":    # tool / answer dot
+        r = SIZE * s * 0.3
+        d.ellipse([px + cw / 2 - r, mid - r, px + cw / 2 + r, mid + r], fill=color)
+    elif c == "\u23bf":    # result elbow
+        x = px + cw * 0.4
+        d.line([(x, py), (x, mid), (px + cw * 1.2, mid)], fill=color, width=lw, joint="curve")
+    elif c == "\u276f":    # prompt chevron
+        a = SIZE * s * 0.33
+        d.line([(px + cw * 0.22, mid - a), (px + cw * 0.8, mid), (px + cw * 0.22, mid + a)],
+               fill=color, width=round(2 * s), joint="curve")
+    elif c == "\u2500":
+        d.line([(px, mid), (px + cw, mid)], fill=LINE, width=s)
+    elif c == "\u2502":
+        d.line([(px + cw / 2, py), (px + cw / 2, py + ch)], fill=color, width=lw)
+    else:                  # rounded box corners
+        mx, r = px + cw / 2, cw / 2
+        box = {"\u256d": ([mx, mid, mx + 2 * r, mid + 2 * r], 180, 270, [mx + r, mid, px + cw, mid], [mx, mid + r, mx, py + ch]),
+               "\u256e": ([mx - 2 * r, mid, mx, mid + 2 * r], 270, 360, [px, mid, mx - r, mid], [mx, mid + r, mx, py + ch]),
+               "\u2570": ([mx, mid - 2 * r, mx + 2 * r, mid], 90, 180, [mx + r, mid, px + cw, mid], [mx, py, mx, mid - r]),
+               "\u256f": ([mx - 2 * r, mid - 2 * r, mx, mid], 0, 90, [px, mid, mx - r, mid], [mx, py, mx, mid - r])}[c]
+        d.arc(box[0], box[1], box[2], fill=color, width=lw)
+        d.line(box[3], fill=color, width=lw)
+        d.line(box[4], fill=color, width=lw)
+
+
+def draw(term, title, geo):
+    s = SCALE
+    cw, ch, padx, pady, bar, margin = geo
+    W = int(round(term.cols * cw + 2 * padx))
+    H = bar + pady + term.rows * ch + pady
+    W += (W + 2 * margin) % (2 * s)  # even size at 1x
+    img = Image.new("RGB", (W + 2 * margin, H + 2 * margin), OUTER)
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([pad, pad, pad + W, pad + H], radius=14 * SCALE, fill=WINDOW,
-                        outline=(34, 34, 34), width=SCALE)
+    x0, y0 = margin, margin
+    d.rounded_rectangle([x0, y0, x0 + W, y0 + H], radius=12 * s, fill=PAPER, outline=LINE, width=s)
+    d.line([(x0 + s, y0 + bar), (x0 + W - s, y0 + bar)], fill=LINE, width=s)
     for k in range(3):
-        cx = pad + 22 * SCALE + k * 20 * SCALE
-        cy = pad + bar // 2 + 2 * SCALE
-        r = 6 * SCALE
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(48, 48, 48))
-    ox, oy = pad * 2, pad + bar + pad
+        cx, cy, r = x0 + (24 + k * 20) * s, y0 + bar / 2, 6 * s
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=DOT)
+    if title:
+        tf = ImageFont.truetype(REG_PATH, int(14.5 * s))
+        tw = tf.getlength(title)
+        d.text((x0 + (W - tw) / 2, y0 + bar / 2), title, font=tf, fill=MUTED, anchor="lm")
+    ox, oy = x0 + padx, y0 + bar + pady
     for y, row in enumerate(term.grid):
-        for x, (c, fg, bold, dim) in enumerate(row):
+        for x, (c, fg, bold) in enumerate(row):
             if c == " ":
                 continue
             px, py = ox + x * cw, oy + y * ch
-            color = DIM if dim else COLORS.get(fg, BRIGHT if bold else FG)
-            if c in "█▀▄░":
-                if c == "█":
-                    d.rectangle([px, py, px + cw - 1, py + ch - 1], fill=color)
-                elif c == "▀":
-                    d.rectangle([px, py, px + cw - 1, py + ch // 2 - 1], fill=color)
-                elif c == "▄":
-                    d.rectangle([px, py + ch // 2, px + cw - 1, py + ch - 1], fill=color)
-                else:
-                    d.rectangle([px + 1, py + ch // 4, px + cw - 2, py + ch * 3 // 4], fill=(40, 40, 40))
+            color = color_of(fg, bold)
+            if c in SHAPES:
+                shape(d, c, px, py, cw, ch, color, s)
                 continue
-            lw = max(1, SCALE)
-            mx, my = px + cw // 2, py + ch // 2
-            if c in "│─╭╮╰╯⎿":
-                if c == "│":
-                    d.line([mx, py, mx, py + ch], fill=color, width=lw)
-                elif c == "─":
-                    d.line([px, my, px + cw, my], fill=color, width=lw)
-                elif c == "⎿":
-                    d.line([mx, py, mx, my], fill=color, width=lw)
-                    d.line([mx, my, px + cw, my], fill=color, width=lw)
-                else:
-                    r = cw // 2
-                    box = {"╭": ([mx, my, mx + 2 * r, my + 2 * r], 180, 270, [mx + r, my, px + cw, my], [mx, my + r, mx, py + ch]),
-                           "╮": ([mx - 2 * r, my, mx, my + 2 * r], 270, 360, [px, my, mx - r, my], [mx, my + r, mx, py + ch]),
-                           "╰": ([mx, my - 2 * r, mx + 2 * r, my], 90, 180, [mx + r, my, px + cw, my], [mx, py, mx, my - r]),
-                           "╯": ([mx - 2 * r, my - 2 * r, mx, my], 0, 90, [px, my, mx - r, my], [mx, py, mx, my - r])}[c]
-                    d.arc(box[0], box[1], box[2], fill=color, width=lw)
-                    d.line(box[3], fill=color, width=lw)
-                    d.line(box[4], fill=color, width=lw)
-                continue
-            font = font_for(c, bold)
-            d.text((px, py + 2 * SCALE), c, font=font, fill=color)
-    return img.resize((img.width // SCALE, img.height // SCALE), Image.LANCZOS)
+            d.text((px, py + ch / 2), c, font=font_for(c, bold), fill=color, anchor="lm")
+    return img.resize((img.width // s, img.height // s), Image.LANCZOS)
 
 
-def main(src, dst, idle=2.0, last=8.0):
+def write_gif(frames, dst):
+    """frames: [(PIL image, seconds)] -> an animated GIF on one fixed palette."""
+    # One fixed palette for every frame: each brand colour, and the anti-aliasing ramp from the
+    # paper to it, so red and green never get merged into grey.
+    cols = []
+    for c in (INK, TEXT, MUTED, RED, GREEN, LINE, DOT):
+        for k in range(1, 21):
+            cols.append(tuple(round(PAPER[j] + (c[j] - PAPER[j]) * k / 20.0) for j in range(3)))
+    cols = [OUTER, PAPER] + [c for c in dict.fromkeys(cols) if c not in (OUTER, PAPER)]
+    pal = Image.new("P", (1, 1))
+    flat = [v for c in cols[:256] for v in c]
+    pal.putpalette(flat + [0] * (768 - len(flat)))
+    q = [im.quantize(palette=pal, dither=Image.Dither.NONE) for im, _ in frames]
+    q[0].save(dst, save_all=True, append_images=q[1:], loop=0, optimize=False, disposal=1,
+              duration=[max(20, int(round(dur * 1000))) for _, dur in frames])
+
+
+def main(src, dst, idle=8.0, last=2.0):
     lines = open(src, encoding="utf-8").read().splitlines()
     head = json.loads(lines[0])
     events = [json.loads(l) for l in lines[1:] if l.strip()]
     term = Term(head["width"], head["height"])
-    left, top, right, bottom = REG.getbbox("M")
-    cw = int(REG.getlength("M"))
-    ch = int(SIZE * SCALE * 1.45)
-    pad, bar = 14 * SCALE, 30 * SCALE
-    tmp = tempfile.mkdtemp()
-    frames, t_prev, n = [], 0.0, 0
-    for i, (t, kind, data) in enumerate(events):
-        if kind != "o":
-            continue
+    s = SCALE
+    cw = REG.getlength("M")
+    ch = round(SIZE * s * LH)
+    geo = (cw, ch, 32 * s, 26 * s, 44 * s, 28 * s)
+    title = head.get("title", "")
+    frames = []
+    outs = [i for i, e in enumerate(events) if e[1] == "o"]
+    for n, i in enumerate(outs):
+        t, _, data = events[i]
+        for e in events[:i + 1]:
+            if e[1] == "m" and e[2].startswith("title:") and e[0] <= t:
+                title = e[2][6:]
         term.feed(data)
-        t_next = events[i + 1][0] if i + 1 < len(events) else t + last
-        dur = min(t_next - t, idle) if i + 1 < len(events) else last
-        if dur < 0.02 and i + 1 < len(events):
-            continue  # merge very fast events (typing) into the next frame
-        path = os.path.join(tmp, "f%04d.png" % n)
-        draw(term, cw, ch, pad, bar).save(path)
-        frames.append((path, max(dur, 0.02)))
-        n += 1
-    listing = os.path.join(tmp, "list.txt")
-    with open(listing, "w") as f:
-        for p, dur in frames:
-            f.write("file '%s'\nduration %.3f\n" % (p, dur))
-        f.write("file '%s'\n" % frames[-1][0])
-    subprocess.check_call(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0",
-                           "-i", listing, "-vf",
-                           "split[a][b];[a]palettegen=max_colors=128:stats_mode=full[p];"
-                           "[b][p]paletteuse=dither=none", "-loop", "0", dst])
+        nxt = events[outs[n + 1]][0] if n + 1 < len(outs) else None
+        dur = last if nxt is None else min(nxt - t, idle)
+        if nxt is not None and dur < 0.02:
+            continue  # merge very fast events into the next frame
+        frames.append((draw(term, title, geo), dur))
+    write_gif(frames, dst)
+    total = sum(d for _, d in frames)
+    print("%d frames, %.1fs, %dx%d -> %s" % (len(frames), total, frames[0][0].width, frames[0][0].height, dst))
 
 
 if __name__ == "__main__":

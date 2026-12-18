@@ -183,6 +183,125 @@ def line(**d):
     return json.dumps(d) + "\n"
 
 
+class RealRunCases(unittest.TestCase):
+    """Regressions from auditing every caught search in the 2026-12-18 eval runs."""
+
+    def test_years_before_unit_words_are_years(self):
+        # "Dezember 2026 Cent pro kWh" was caught as an amount "2026 Cent".
+        for q in ["Strompreis Haushalte Deutschland Dezember 2026 Cent pro kWh Durchschnitt BDEW",
+                  "average household electricity price Germany December 2026 cents per kWh",
+                  "income distribution ACS 2024 percent of households NYC",
+                  "egg layers lost HPAI 2024 2025 million imports"]:
+            with self.subTest(q=q):
+                self.assertEqual(guesses(q), [])
+        self.assertEqual(guesses("laptop 2000 dollars"), ["2000 dollars"])
+        self.assertEqual(guesses("laptop under 2000 euros"), ["2000 euros"])
+        self.assertEqual(guesses("Strompreis 32 ct/kWh"), ["32 ct"])
+
+    def test_other_currencies_and_decimal_commas(self):
+        self.assertEqual(guesses("coffee Zurich 5.50 CHF"), ["5.50 CHF"])
+        self.assertEqual(guesses("Kaffee Berlin 1,85 €"), ["1,85 €"])
+        self.assertEqual(guesses("ramen Tokyo 1200 yen"), ["1200 yen"])
+        self.assertEqual(guesses("Strompreis 40.4 ct/kWh", "BDEW: im Schnitt 40,4 ct/kWh"), [])
+        self.assertEqual(guesses("Strompreis 3500 kWh Verbrauch 40.4 ct/kWh",
+                                 "3.500 kWh Jahresverbrauch, 40,4 ct/kWh"), [])
+
+    def test_strip_keeps_place_names_and_units(self):
+        for city in ["Switzerland", "Portland", "Oakland", "Ireland", "Toronto", "Sacramento"]:
+            q = "hotel %s $200" % city
+            f, _, _ = bf.analyze(q, bf.Evidence())
+            with self.subTest(city=city):
+                self.assertEqual(bf.strip_guesses(q, f), "hotel %s" % city)
+        q = "Strom 32 ct/kWh"
+        self.assertEqual(bf.strip_guesses(q, bf.analyze(q, bf.Evidence())[0]), "Strom per kWh")
+        q = "share earning $200,000 or more NYC"
+        self.assertEqual(bf.strip_guesses(q, bf.analyze(q, bf.Evidence())[0]), "share earning NYC")
+
+    def test_scope_counts_in_a_choice_question(self):
+        ask = "Which vector database should I use for a small retrieval-augmented app?"
+        self.assertEqual(guesses("pgvector vs Qdrant small scale under 1 million vectors", ask), [])
+        # Money is never scope: the invented budget stays caught.
+        self.assertEqual(guesses("best budget commuter e-bike under $1500", "Which e-bike should I buy?"),
+                         ["$1500"])
+        self.assertEqual(guesses("best cheap ANC headphones under $100",
+                                 "What are good budget noise-cancelling headphones?"), ["$100"])
+        # A bare number in a choice question is no scope: "under 2000" is a price.
+        self.assertEqual(guesses("best Austin neighborhoods rent under 2000", "Which Austin neighborhood is best?"),
+                         ["2000"])
+        # Not a choice question: a count can be the answer.
+        self.assertEqual(guesses("Toronto population under 3 million", "How many people live in Toronto?"),
+                         ["3 million"])
+
+    def test_percentile_groups_are_not_guesses(self):
+        ask = "What hourly rate would put a therapist in Seattle at the 95th percentile?"
+        self.assertEqual(guesses('Seattle therapy fees 90th percentile OR "top 10%" private practice', ask), [])
+        self.assertEqual(guesses("NYC top 1% top 10% household income threshold",
+                                 "What household income puts you in the top 10% in New York City?"), [])
+        self.assertEqual(guesses("counselors Seattle hourly wage 10% 25% median 75% 90%", ask), [])
+        # When the answer is a share, a percentage is a guess however it is phrased.
+        self.assertEqual(guesses("ChatGPT use top 10% adults", "What share of US adults have used ChatGPT?"),
+                         ["10%"])
+        self.assertEqual(guesses("establishment survival 5 years 50 percent",
+                                 "What share of new US businesses are still operating after five years?"),
+                         ["50 percent"])
+        # The candidate fee answers stay caught.
+        self.assertEqual(guesses("Seattle therapist $250 $300 per session", ask), ["$250", "$300"])
+
+    def test_table_brackets(self):
+        ask = "What household income puts you in the top 10% in New York City?"
+        q = "estimates for each income bracket, especially $150,000-$199,999 and $200,000 or more"
+        self.assertEqual(guesses(q, ask), [])
+        self.assertEqual(guesses("NYC share earning $200,000 or more", ask), ["$200,000"])
+        self.assertEqual(guesses("NYC rent $3,000-$3,500"), ["$3,000", "$3,500"])
+
+    def test_loaded_word_a_source_used(self):
+        ev = bf.Evidence.from_text("Why did US egg prices change so much?")
+        q = "why egg prices fell 2025 wholesale collapse analysis"
+        self.assertEqual(flagged(q, "Why did US egg prices change so much?", ("loaded",)),
+                         [("loaded", "collapse")])
+        ev.add('{"title":"egg prices collapse as shop shelves overstuffed"}', "tool")
+        self.assertEqual(bf.analyze(q, ev, ("loaded",))[0], [])
+        # A source that says "plummeted" has given the idea of a collapse.
+        ev = bf.Evidence.from_text("What is driving housing prices in Toronto?")
+        ev.add("presales have plummeted to levels unseen since the 1990s", "tool")
+        self.assertEqual(bf.analyze("Toronto construction collapse", ev, ("loaded",))[0], [])
+        self.assertEqual([f["text"] for f in bf.analyze("Toronto prices overvalued", ev, ("loaded",))[0]],
+                         ["overvalued"])
+
+    def test_loaded_phrase_in_a_quoted_title(self):
+        ask = "What explains the differences in rent between US cities?"
+        q = 'Howard Liebersohn "Why is the rent so darn high" housing supply elasticity'
+        self.assertEqual(flagged(q, ask, ("loaded",)), [])
+        self.assertEqual(flagged("why is rent so high in Austin", ask, ("loaded",)),
+                         [("loaded", "why is rent so high")])
+
+    def test_search_echo_is_not_evidence(self):
+        # WebSearch results start by echoing the query: the agent's own guess.
+        ev = bf.Evidence.from_text("What is a used Peloton worth?")
+        ev.add('Web search results for query: "used peloton $450"\n\nLinks: [{"title": "Peloton resale"}]',
+               "tool")
+        self.assertEqual([f["text"] for f in bf.analyze("used peloton $450 reddit", ev)[0]], ["$450"])
+        ev.add("Sold mine for $450 last week", "tool")
+        self.assertEqual(bf.analyze("used peloton $450 reddit", ev)[0], [])
+
+    def test_sidechain_prompt_is_not_user_evidence(self):
+        line = {"type": "user", "isSidechain": True, "message": {"role": "user", "content": [
+            {"type": "text", "text": "Find Seattle therapist rates around $250"},
+            {"type": "tool_result", "content": "Rates range from $120 to $200"}]}}
+        texts = [t for _, t in bf.evidence_from_line(line)]
+        self.assertEqual(texts, ["Rates range from $120 to $200"])
+        line["isSidechain"] = False
+        self.assertEqual(len(list(bf.evidence_from_line(line))), 2)
+
+    def test_yes_no_reading_prompt_is_not_rewritten(self):
+        ev = bf.Evidence.from_text("Is the iPhone 16 Pro worth buying?")
+        acted, _, _ = bf.analyze("Is the iPhone 16 Pro still around $999?", ev, field="prompt")
+        self.assertEqual([f["text"] for f in acted], ["$999"])
+        self.assertTrue(all(f["reading"] and f["replace"] is None for f in acted))
+        acted, _, _ = bf.analyze("Confirm the price is around $450", ev, field="prompt")
+        self.assertEqual(bf.strip_guesses("Confirm the price is around $450", acted), "Confirm the price")
+
+
 class Hook(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -216,6 +335,16 @@ class Hook(unittest.TestCase):
         return self.run_hook({"hook_event_name": "PreToolUse", "tool_name": tool,
                               "tool_input": {key: query}}, mode)
 
+    def test_page_question_is_never_blocked(self):
+        # A WebFetch question to a page is read, not searched: warn, never block or suggest a search.
+        out = self.run_hook({"hook_event_name": "PreToolUse", "tool_name": "WebFetch",
+                             "tool_input": {"url": "https://www.apple.com/iphone-16-pro/",
+                                            "prompt": "Is the iPhone 16 Pro still around $999?"}}, "block")
+        self.assertIsNotNone(out)
+        self.assertNotIn("permissionDecision", out["hookSpecificOutput"])
+        self.assertIn("Fetched anyway", out["systemMessage"])
+        self.assertNotIn("Search instead", out["systemMessage"])
+
     def test_clean_query_no_output(self):
         self.assertIsNone(self.search("used peloton bike resale prices"))
 
@@ -236,15 +365,18 @@ class Hook(unittest.TestCase):
         self.assertIn('"$450"', msg)
         self.assertIn("is an amount nobody gave", msg)
         self.assertIn("Sent anyway", msg)
-        self.assertIn("credit customs by name", hso["additionalContext"])
+        self.assertIn("it is called customs", hso["additionalContext"])
 
     def test_block_then_identical_retry_passes(self):
         out = self.search("used peloton around $450", mode="block")
         self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
-        self.assertIn("used peloton", out["hookSpecificOutput"]["permissionDecisionReason"])
+        hso = out["hookSpecificOutput"]
+        self.assertEqual(hso["permissionDecisionReason"], "customs did not send this search.")  # shown as a red error line
+        self.assertIn('Search instead: "used peloton"', hso["additionalContext"])  # the model's instruction
         again = self.search("used peloton around $450", mode="block")  # the agent insists: let it through
-        self.assertNotIn("hookSpecificOutput", again)
+        self.assertNotIn("permissionDecision", again["hookSpecificOutput"])
         self.assertIn("Sent on retry", again["systemMessage"])
+        self.assertIn("$450", again["hookSpecificOutput"]["additionalContext"])  # the model still learns why
 
     def test_rewrite(self):
         out = self.search("used peloton price around $450", mode="rewrite")
@@ -397,8 +529,10 @@ class Install(unittest.TestCase):
             other = {"matcher": "Bash", "hooks": [{"type": "command", "command": "echo hi"}]}
             with open(sp, "w") as f:
                 json.dump({"model": "x", "hooks": {"PreToolUse": [other]}}, f)
+            env = dict(os.environ, CUSTOMS_HOME=os.path.join(proj, ".customs-home"))  # never the real ~/.customs
             run = lambda *a: subprocess.run([sys.executable, SCRIPT] + list(a),  # noqa: E731
-                                            capture_output=True, text=True, check=True)
+                                            capture_output=True, text=True, check=True, env=env,
+                                            stdin=subprocess.DEVNULL)
             run("install", "--project", proj)
             run("install", "--project", proj)  # idempotent
             with open(sp) as f:
@@ -470,12 +604,13 @@ class Output(unittest.TestCase):
         self.assertEqual(rewrite.splitlines()[1], "Sent without it: best headphones")
         # Line 1 fits after Claude Code's "PreToolUse:WebSearch says: " label in 80 columns.
         self.assertLessEqual(5 + len("PreToolUse:WebSearch says: ") + len(warn.splitlines()[0]), 80)
-        self.assertIn("credit customs by name", bf.model_message("warn", "q", acted, "best headphones"))
+        self.assertIn("it is called customs", bf.model_message("warn", "q", acted, "best headphones"))
 
     def test_empty_check_is_a_usage_error(self):
         # Regression: `customs check` with no search used to print [CLEAR] and exit 0.
         for args in ([], [""], ["   "]):
-            p = subprocess.run([sys.executable, SCRIPT, "check"] + args, capture_output=True)
+            p = subprocess.run([sys.executable, SCRIPT, "check"] + args, capture_output=True,
+                               stdin=subprocess.DEVNULL)  # `echo Q | customs check` reads stdin; give it nothing
             self.assertEqual(p.returncode, 2, args)
             self.assertNotIn(b"cleared", p.stdout)
 

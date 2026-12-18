@@ -1,12 +1,21 @@
 # Recording the demo
 
 The README's first terminal, `docs/readme/session-light.svg` and `session-dark.svg`, is a real
-Claude Code session (Fable 5.2, customs in block mode, recorded with
-`bench/run_claude_code.py --model fable --customs-mode block`). Its prompt, searches, the customs
-message and the answer excerpts are copied word for word from `docs/readme/session.json`; only the
-window and the layout are drawn, by `docs/brand/visuals.py` (with every other README visual and
-`docs/brand/social.svg`). `terminal-*.svg` is `customs demo` drawn from its own coloured output.
-To rebuild:
+Claude Code session (Claude Code 2.1.352, Fable 5.2, customs in block mode, recorded on
+December 18, 2026 with `bench/run_claude_code.py --model fable --customs-mode block`, task
+`s-seattle-therapist`, run 1). Its prompt, searches, the customs message, the hook error line and
+the answer excerpts are copied word for word from `docs/readme/session.json`. Searches that were not
+part of the catch are collapsed, in place, into a dim "… N more searches" line; nothing is
+reordered. Only the window is drawn, by `docs/brand/visuals.py`, in Claude Code's own layout
+(`❯` prompt, `●` tool calls, `⎿` results, the input box and the idle status line, copied from a
+real Claude Code 2.1.352 screen; the status line can be set per session with `"status_line"`).
+`session-mobile-*.svg` is the same session wrapped at 44 columns for phones. A step can carry a
+`"result_line"` (for example Claude Code's "Did 1 search in 5s") and it will be drawn under the call.
+
+Every terminal shares one frame: 880 wide (GitHub's README width), 80 columns of 16.5 px
+monospace on 25 px lines, a 44 px title bar, radius 12, a 1 px hairline. `terminal-*.svg` is
+`customs demo` drawn from its own coloured output; `agents-*.svg` shows the Claude Code hook and
+the Python call with its real output. To rebuild everything, including `docs/brand/social.svg`:
 
 ```bash
 python3 docs/brand/visuals.py

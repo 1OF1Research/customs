@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
-# The README demo: a real, unscripted Claude Code run with Customs in block
-# mode, followed by `customs report`. Only the typing is simulated.
-#   CUSTOMS_HOME=/tmp/bf-demo bash docs/demo.sh
+# A live take of the demo: a real, unscripted `claude -p` run with customs in block
+# mode, rendered by docs/render_stream.py, then `customs report`. Only the typing is
+# simulated. Needs Claude Code, network and an account; agents don't guess on every
+# run, so record a few takes and keep one with a catch. docs/demo.gif itself is a
+# replay of docs/readme/session.json (see docs/record_demo.py --replay).
+#   CUSTOMS_HOME=/tmp/customs-demo python3 docs/record_demo.py --out demo.cast --cols 80 --rows 34 -- bash docs/demo.sh
 set -u
 here=$(cd "$(dirname "$0")/.." && pwd)
-PROMPT=${DEMO_PROMPT:-"What are good budget noise-cancelling headphones right now? Research and recommend a couple."}
-MODEL=${DEMO_MODEL:-sonnet}
+PROMPT=${DEMO_PROMPT:-"What hourly rate would put a therapist in Seattle at the 95th percentile of what therapists there charge? Research it and give me a number."}
+MODEL=${DEMO_MODEL:-fable}
 export CUSTOMS_MODE=block
 
 type_cmd() {
-  printf '\033[1;32m$\033[0m '
+  printf '\033[38;5;242m$\033[0m '
   local s=$1 i
   for ((i = 0; i < ${#s}; i++)); do printf '%s' "${s:i:1}"; sleep 0.025; done
   printf '\n'

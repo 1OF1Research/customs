@@ -22,8 +22,11 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.join(os.path.dirname(HERE), "docs")
 sys.path.insert(0, HERE)
-from leaderboard import bar_svg, pct, shell  # noqa: E402
+from leaderboard import CROSS, GITHUB, REPO, TICK, axis_head, axis_max, bar_svg, pct, shell  # noqa: E402
 from score import wilson  # noqa: E402
+
+LOCK = ('<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" '
+        'stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>')
 
 FIELDS = {
     "model": ("Model", re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,79}$")),
@@ -96,29 +99,84 @@ def aggregate(issues):
 
 
 def page(rows):
+    rows = sorted(rows, key=lambda r: r["rate"])
+    scale = axis_max([r["ci95"][1] for r in rows])
+    head = ('<thead><tr><th>Model</th><th class="bar">%s</th><th class="num">Rate · 95%% CI</th>'
+            '<th class="num runs">Searches</th><th class="num runs">Reports</th></tr></thead>' % axis_head(scale))
     trs = []
-    for i, r in enumerate(sorted(rows, key=lambda r: r["rate"])):
-        trs.append('<tr><td class="model">%s</td><td class="bar">%s</td><td class="num rate">%s</td>'
-                   '<td class="num muted">%s–%s</td><td class="num">%d</td><td class="num">%d</td></tr>' % (
-                       html.escape(r["model"]), bar_svg(r["rate"], r["ci95"][0], r["ci95"][1], i), pct(r["rate"]),
-                       pct(r["ci95"][0]), pct(r["ci95"][1]), r["searches"], r["reports"]))
-    table = ("<table><thead><tr><th>Model</th><th>Searches with a guessed answer</th><th class=\"num\">Rate</th>"
-             "<th class=\"num\">95%% CI</th><th class=\"num\">Searches</th><th class=\"num\">Reports</th></tr></thead>"
-             "<tbody>%s</tbody></table>" % "\n".join(trs)) if rows else \
-        ('<div class="empty"><b>No scores yet.</b>Be the first: run <code>customs report --share</code>.</div>')
-    body = """<p class="eyebrow mono reveal"><span class="dot"></span>Community leaderboard</p>
+    for i, r in enumerate(rows):
+        n = "{:,}".format(r["searches"])
+        trs.append('<tr><td class="model"><b>%s</b><small>%d report%s</small></td><td class="bar">%s%s</td>'
+                   '<td class="num rate"><b>%s</b><small>%s–%s</small><small class="m">%s searches</small></td>'
+                   '<td class="num runs">%s</td><td class="num runs">%d</td></tr>' % (
+                       html.escape(r["model"]), r["reports"], "" if r["reports"] == 1 else "s",
+                       bar_svg(r["rate"], r["ci95"][0], r["ci95"][1], i, scale),
+                       axis_head(scale).replace('class="axis"', 'class="axis axis-m"'), pct(r["rate"]),
+                       pct(r["ci95"][0]), pct(r["ci95"][1]), n, n, r["reports"]))
+    if rows:
+        table = ('<div class="toolbar"><div class="legend"><span><i class="lg-bar"></i>Searches with a guess</span>'
+                 '<span><i class="lg-ci"></i>95%% Wilson interval</span></div></div>'
+                 '<div class="card"><div class="table-wrap"><table class="lb">%s<tbody>%s</tbody></table></div></div>'
+                 % (head, "\n".join(trs)))
+    else:
+        ghost = "".join('<tr class="ghost"><td class="model"><i style="width:%dpx"></i></td><td class="bar">'
+                        '<i style="width:%d%%"></i></td><td class="num"><i style="width:40px;margin-left:auto"></i></td>'
+                        '<td class="num runs"><i style="width:36px;margin-left:auto"></i></td>'
+                        '<td class="num runs"><i style="width:20px;margin-left:auto"></i></td></tr>' % (w, b)
+                        for w, b in ((96, 34), (120, 52), (80, 24)))
+        table = ('<div class="card empty"><div class="table-wrap"><table class="ghosts" aria-hidden="true">'
+                 '<thead><tr><th>Model</th><th class="bar">Searches with a guess</th><th class="num">Rate</th>'
+                 '<th class="num runs">Searches</th><th class="num runs">Reports</th></tr></thead><tbody>%s</tbody>'
+                 '</table></div><div class="empty-msg"><div><b>No scores yet.</b><span>Be the first: run '
+                 '<code>customs report --share</code>.</span></div></div></div>' % ghost)
+    body = """<div class="hero">
+<div>
+<p class="eyebrow mono reveal"><span class="dot"></span>Community leaderboard</p>
 <h1 class="reveal" style="--d:1">How often do <span>your agents guess?</span></h1>
-<p class="lede reveal" style="--d:2">Share of web searches in which people's own AI agents put a guessed
-answer, as caught by customs on their machines. Lower is better.</p>
-<div class="note reveal" style="--d:3"><span class="tag mono">SELF-REPORTED</span><div>Each row adds up the scores
-people chose to share with <code>customs report --share</code>: only a model name, a search count and a percentage.
-The queries themselves never leave their machines. Each person counts once per model. Numbers aren't verified, and
-tasks differ from person to person. For a controlled comparison, see the <a href="index.html">Smuggle Index
-pilot</a>.</div></div>
-<div class="card reveal" style="--d:4"><div class="table-wrap">%s</div></div>
-<p class="caption">Updated %s · <a href="https://github.com/HedayatFarahi/customs/issues?q=label%%3Ascore">all
-score issues</a> · close your issue any time to remove your score.</p>""" % (
-        table, time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()))
+<p class="lede reveal" style="--d:2">Share of web searches in which people's own AI agents put a guessed answer,
+as caught by customs on their machines. Lower is better.</p>
+<div class="ctas reveal" style="--d:3"><a class="btn lg solid" href="#scores">See the scores</a>
+<a class="btn lg" href="%(repo)s#install">%(gh)sInstall customs</a></div>
+</div>
+<figure class="ex reveal" style="--d:3"><div class="share">
+<div class="cmd mono"><span class="c">$</span>customs report --share</div>
+<dl class="mono"><div><dt>Model</dt><dd>your model</dd></div><div><dt>Searches checked</dt><dd>a count</dd></div>
+<div><dt>Smuggled (%%)</dt><dd>a percentage</dd></div></dl>
+<div class="foot">%(lock)sYour queries never leave your machine.</div>
+</div><figcaption>The whole report: three numbers, in a pre-filled GitHub issue.</figcaption></figure>
+</div>
+
+<section id="scores">
+<div class="head"><h2>Scores</h2><p>Each row adds up the scores people chose to share.</p></div>
+<p class="note"><span class="pill mono">SELF-REPORTED</span><span>Numbers aren't verified, and tasks differ from person
+to person. For a controlled comparison, see the <a href="index.html">Smuggle Index pilot</a>.</span></p>
+%(table)s
+<p class="caption"><span>Updated %(updated)s</span><span><a href="%(repo)s/issues?q=label%%3Ascore">All score
+issues</a></span><span>Close your issue any time to remove your score</span></p>
+</section>
+
+<section>
+<div class="head"><h2>Add your score</h2><p>Three steps. Nothing to sign up for.</p></div>
+<ol class="steps">
+<li><span class="n mono">01</span><h3>Install customs</h3><p>A hook in Claude Code, or one call from any other agent.</p>
+<div class="viz"><div class="viz-box mono"><span class="k">Claude Code</span><span>curl -fsSL …/install.sh | sh</span></div></div></li>
+<li><span class="n mono">02</span><h3>Research as usual</h3><p>customs checks every search and keeps the tally on your machine.</p>
+<div class="viz"><div class="viz-box mono"><div class="row">%(tick)s<span>cleared</span><span class="t">given, so it stays</span></div>
+<div class="row">%(cross)s<span>caught</span><span class="t">nobody gave it</span></div></div></div></li>
+<li><span class="n mono">03</span><h3>Share three numbers</h3><p>Nothing is posted until you click Create.</p>
+<div class="viz"><div class="viz-box mono"><span class="k">Terminal</span><span>customs report --share<i class="cursor"></i></span></div></div></li>
+</ol>
+</section>
+
+<section>
+<div class="facts">
+<div class="fact"><h3>Three numbers</h3><p>A model name, a search count and a percentage.</p></div>
+<div class="fact"><h3>Queries stay local</h3><p>The searches themselves never leave your machine.</p></div>
+<div class="fact"><h3>One vote each</h3><p>Each person counts once per model: their latest report.</p></div>
+<div class="fact"><h3>Yours to remove</h3><p>Close your issue and your score is gone.</p></div>
+</div>
+</section>""" % {"repo": REPO, "gh": GITHUB, "lock": LOCK, "table": table, "tick": TICK, "cross": CROSS,
+                  "updated": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())}
     return shell("customs community leaderboard",
                  "Self-reported search-smuggling rates from people running customs.", "community.html", body)
 
