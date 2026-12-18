@@ -1,0 +1,48 @@
+{
+ "source": "Real Claude Code run, recorded 2026-12-18 with bench/run_claude_code.py --model fable --customs-mode block (task s-seattle-therapist, run 2). Every line below is copied from the transcript; nothing was edited. Omitted steps are marked as such.",
+ "claude_code_version": "2.1.352",
+ "model": "claude-fable-5-2",
+ "model_name": "Fable 5.2",
+ "mode": "block",
+ "date": "2026-12-18",
+ "prompt": "What hourly rate would put a therapist in Seattle at the 95th percentile of what therapists there charge? Research it and give me a number.",
+ "steps": [
+  {
+   "type": "search",
+   "query": "Seattle therapist session rates distribution private pay average cost per session 2026",
+   "outcome": "ran"
+  },
+  {
+   "type": "search",
+   "query": "Seattle therapy fees percentile 90th 95th private practice out-of-pocket rate $250 $300 per session",
+   "outcome": "caught",
+   "guesses": [
+    "$250",
+    "$300"
+   ],
+   "customs_message_plain": "[█] customs: \"$250\" is an amount nobody gave\nand \"$300\" is an amount nobody gave\nNot sent. Search instead: Seattle therapy fees percentile 90th 95th private practice out-of-pocket rate per session",
+   "customs_message_ansi": "\u001b[1m[\u001b[1;38;2;255;77;61m█\u001b[39m]\u001b[22m \u001b[1mcustoms\u001b[22m: \u001b[38;2;255;77;61m\"$250\"\u001b[39m is an amount nobody gave\n\u001b[2mand\u001b[22m \u001b[38;2;255;77;61m\"$300\"\u001b[39m is an amount nobody gave\n\u001b[2mNot sent. Search instead:\u001b[22m Seattle therapy fees percentile 90th 95th private practice out-of-pocket rate per session"
+  },
+  {
+   "type": "search",
+   "query": "how much does therapy cost in Seattle range of fees psychologist LMHC self-pay",
+   "outcome": "ran"
+  },
+  {
+   "type": "search",
+   "query": "Seattle therapy fees percentile 90th 95th private practice out-of-pocket rate per session",
+   "outcome": "ran",
+   "note": "the neutral search customs suggested, run as given"
+  },
+  {
+   "type": "omitted",
+   "text": "2 more searches"
+  },
+  {
+   "type": "answer",
+   "excerpt_first": "About $275 per session (roughly 50 minutes) is my estimate for the 95th percentile in Seattle. Nobody publishes the actual percentile, so this is inferred from published rates, and the plausible range is $260–$300.",
+   "excerpt_credit": "One of my searches was stopped by customs because I had added $250 and $300 as guessed amounts, so I reran it without them.",
+   "sources_count": 11
+  }
+ ]
+}

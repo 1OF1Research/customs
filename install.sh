@@ -52,5 +52,5 @@ else
   echo "Command: $DIR/bin/customs  (add $DIR/bin to your PATH to type just 'customs')"
 fi
 echo ''
-echo 'See it work now:   customs demo'
+echo 'See what it catches:   customs demo'
 echo 'Then restart Claude Code, ask a research question, and run: customs report'

@@ -1,43 +1,62 @@
 #!/usr/bin/env python3
 """Build every README visual from one set of brand tokens.
 
-    python3 docs/brand/visuals.py          # writes docs/readme/*.svg
+    python3 docs/brand/visuals.py          # writes docs/readme/*.svg and docs/brand/social.svg
 
 Each visual comes in a dark and a light variant for <picture>. GitHub shows
 SVGs through <img>, which never loads web fonts, so type uses system font
 stacks and monospace text is pinned with textLength so layout is identical
-on every OS. Motion is SMIL, which GitHub, Safari, Chrome and Firefox all
-play inside <img>.
+on every OS.
+
+The brand is black and white. Red means caught (a guess), green means cleared,
+and neither appears for anything else. The mark is [▮] from logo.py: brackets
+in ink, the cursor red when something is caught.
+
+Both terminal visuals share one frame: 960 px wide, an 80-column grid at
+18 px, 48 px padding, a hairline border and a plain title bar.
+
+- session-*.svg is a real Claude Code session, drawn from docs/readme/session.json
+  word for word (see docs/RECORDING.md).
+- terminal-*.svg is `customs demo` itself, drawn from its own coloured output.
 
 Every figure here is taken from README.md, which was checked against the
-sources (see docs/LAUNCH.md). The demo text is the recorded run in
-docs/demo.cast, restyled.
+sources (see docs/LAUNCH.md).
 """
 
+import json
 import os
+import re
+import sys
 from xml.sax.saxutils import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(os.path.dirname(HERE), "readme")
+DOCS = os.path.dirname(HERE)
+OUT = os.path.join(DOCS, "readme")
+SESSION = os.path.join(OUT, "session.json")
+sys.path.insert(0, HERE)
+import logo  # noqa: E402  (the mark and wordmark geometry)
 
 SANS = ("-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', "
         "Inter, Helvetica, Arial, sans-serif")
-MONO = ("ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, "
-        "'Liberation Mono', monospace")
+MONO = "ui-monospace, 'SF Mono', SFMono-Regular, 'Cascadia Mono', Menlo, Consolas, 'Liberation Mono', monospace"
 
-# Paper and ink. Warm neutrals, one vermilion for the stamp, nothing else.
+# Ink and paper, neutral greys. Red only for a guess, green only for cleared.
 THEMES = {
-    "dark": dict(card="#1A1917", card2="#1F1E1B", line="#33312D", line2="#292825", ink="#F0EEE6",
-                 text="#ECE9E1", muted="#A29E94", faint="#6F6C64", red="#EE6A4F",
-                 redbg="#2B1914", track="#2C2A26", tile="#F0EEE6", tileink="#141413"),
-    "light": dict(card="#FAF9F5", card2="#F4F2EC", line="#E3DFD5", line2="#ECE9E1", ink="#141413",
-                  text="#1F1E1C", muted="#6F6B62", faint="#A8A397", red="#C8442C",
-                  redbg="#F7E4DE", track="#EBE7DE", tile="#141413", tileink="#F0EEE6"),
+    "dark": dict(paper="#0A0A0A", card="#0A0A0A", line="#262626", ink="#FFFFFF", text="#EDEDED",
+                 muted="#A3A3A3", faint="#737373", red="#FF4D3D", redbg="#2E1411", track="#262626",
+                 tile="#FFFFFF", tileink="#0A0A0A", tilemuted="#737373", tileline="#E5E5E5"),
+    "light": dict(paper="#FFFFFF", card="#FFFFFF", line="#E5E5E5", ink="#0A0A0A", text="#171717",
+                  muted="#737373", faint="#A3A3A3", red="#E5372B", redbg="#FDECEA", track="#E5E5E5",
+                  tile="#0A0A0A", tileink="#FFFFFF", tilemuted="#A3A3A3", tileline="#262626"),
 }
 
-# The stamp mark, on a 100x100 grid.
-MARK = ('<circle cx="50" cy="22" r="15"/><path d="M41 32H59L63 46H37Z"/>'
-        '<rect x="12" y="45" width="76" height="25" rx="9"/><rect x="12" y="80" width="76" height="9" rx="4.5"/>')
+# Terminal colours: the same as customs.py prints (CUSTOMS_THEME=light for the light variant).
+TERM = {
+    "dark": dict(bg="#0C0C0C", rule="#262626", text="#D4D4D4", bright="#FFFFFF", dim="#737373",
+                 red="#FF4D3D", green="#22C55E", dot="#2A2A2A"),
+    "light": dict(bg="#FFFFFF", rule="#E5E5E5", text="#171717", bright="#0A0A0A", dim="#737373",
+                  red="#E5372B", green="#16A34A", dot="#E5E5E5"),
+}
 
 CW = 0.6  # monospace advance, in em, enforced with textLength
 
@@ -45,130 +64,117 @@ CW = 0.6  # monospace advance, in em, enforced with textLength
 def svg(w, h, body, title, desc):
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" '
             'role="img" aria-labelledby="t d" fill="none">\n<title id="t">%s</title><desc id="d">%s</desc>\n'
-            '<style>.s{font-family:%s}.m{font-family:%s}</style>\n%s\n%s\n</svg>\n'
-            % (w, h, w, h, escape(title), escape(desc), SANS, MONO, INK, body))
+            '<style>.s{font-family:%s}.m{font-family:%s;font-variant-ligatures:none}</style>\n%s\n</svg>\n'
+            % (w, h, w, h, escape(title), escape(desc), SANS, MONO, body))
 
 
-# Rubber-stamp ink: a fine noise eats a little of the ink and roughens the edge.
-INK = ('<defs><filter id="ink" x="-20%" y="-40%" width="140%" height="180%">'
-       '<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/>'
-       '<feDisplacementMap in="SourceGraphic" in2="n" scale="0.9" xChannelSelector="R" yChannelSelector="G" result="d"/>'
-       '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4.5 0 0 0 -1.05" result="m"/>'
-       '<feComposite in="d" in2="m" operator="in"/></filter></defs>')
+def fmt(v):
+    return ("%.2f" % v).rstrip("0").rstrip(".")
 
 
 def mono(x, y, s, size, fill, weight=400, extra="", anchor=None):
     """Monospace text whose width is pinned to len * 0.6em on every platform."""
     a = ' text-anchor="%s"' % anchor if anchor else ""
-    return ('<text class="m" x="%s" y="%s" font-size="%s" font-weight="%s" fill="%s" textLength="%.1f" '
-            'lengthAdjust="spacingAndGlyphs"%s%s>%s</text>'
-            % (x, y, size, weight, fill, len(s) * size * CW, a, extra, escape(s)))
+    return ('<text class="m" x="%s" y="%s" font-size="%s" font-weight="%s" fill="%s" textLength="%s" '
+            'lengthAdjust="spacingAndGlyphs" xml:space="preserve"%s%s>%s</text>'
+            % (fmt(float(x)), fmt(float(y)), size, weight, fill, fmt(len(s) * size * CW), a, extra, escape(s)))
 
 
-def sans(x, y, s, size, fill, weight=400, extra="", anchor=None, ls=None, cls="s"):
+def sans(x, y, s, size, fill, weight=400, extra="", anchor=None, ls=None):
     a = ' text-anchor="%s"' % anchor if anchor else ""
     l = ' letter-spacing="%s"' % ls if ls is not None else ""
-    return ('<text class="%s" x="%s" y="%s" font-size="%s" font-weight="%s" fill="%s"%s%s%s>%s</text>'
-            % (cls, x, y, size, weight, fill, a, l, extra, escape(s)))
-
-
-def mark(x, y, size, fill):
-    return '<g transform="translate(%s %s) scale(%s)" fill="%s">%s</g>' % (x, y, size / 100.0, fill, MARK)
-
-
-def stamp(cx, cy, word, color, rot=-7, size=12, extra="", inked=None):
-    """A rubber stamp: double rule, spaced capitals, slight tilt. A tilted stamp is inked (textured);
-    a level one, like CLEARED, stays crisp."""
-    if inked is None:
-        inked = rot != 0
-    w = len(word) * size * 0.78 + 26
-    h = size + 16
-    f = ' filter="url(#ink)"' if inked else ''
-    return ('<g transform="translate(%s %s) rotate(%s)"%s><g%s>'
-            '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="5" stroke="%s" stroke-width="2"/>'
-            '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="3" stroke="%s" stroke-width="0.75" opacity="0.7"/>'
-            '%s</g></g>' % (cx, cy, rot, extra, f, -w / 2, -h / 2, w, h, color, -w / 2 + 3.5, -h / 2 + 3.5, w - 7, h - 7,
-                        color, sans(0, size * 0.36, word, size, color, 800, anchor="middle", ls=size * 0.2)))
-
-
-def guessed(x, y, line, term, size, fill, red, strike=True):
-    """A monospace query with one guessed term struck through in red."""
-    i = line.index(term)
-    adv = size * CW
-    head, tail = line[:i], line[i + len(term):]
-    tx, tw = x + i * adv, len(term) * adv
-    out = []
-    if head.strip():
-        out.append(mono(x, y, head.rstrip(), size, fill))
-    out.append(mono("%.1f" % tx, y, term, size, red))
-    if tail.strip():
-        lead = len(tail) - len(tail.lstrip())
-        out.append(mono("%.1f" % (tx + tw + lead * adv), y, tail.lstrip(), size, fill))
-    if strike:
-        out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="1.6" rx="0.8" fill="%s"/>'
-                   % (tx - 1, y - size * 0.32, tw + 2, red))
-    return out, tx, tw
-
-
-def slam(dur=6.0):
-    """A stamp that drops in large, lands with a little bounce, holds, then lifts. Loops every dur s."""
-    return ('><animateTransform attributeName="transform" type="scale" additive="sum" dur="%ss" '
-            'repeatCount="indefinite" values="2.2;2.2;0.93;1;1;2.2" keyTimes="0;0.04;0.1;0.14;0.94;1" '
-            'calcMode="spline" keySplines="0 0 1 1;0.5 0 1 1;0.2 0.8 0.4 1;0 0 1 1;0.6 0 1 1"/>'
-            '<animate attributeName="opacity" dur="%ss" repeatCount="indefinite" values="0;0;1;1;1;0" '
-            'keyTimes="0;0.04;0.09;0.14;0.94;1"/' % (dur, dur))
-
-
-LIFT = ('<defs><filter id="lift" x="-40%" y="-60%" width="180%" height="260%"><feDropShadow dx="0" dy="1" '
-        'stdDeviation="1" flood-color="#000" flood-opacity="0.05"/><feDropShadow dx="0" dy="12" stdDeviation="14" '
-        'flood-color="#3A2E20" flood-opacity="{op}"/></filter></defs>')
-
-
-def search_bar(x, y, w, h, q, term, size, c, stamp_size, lift=0.10, animate=True):
-    """A search field holding one query, with the guess struck and a HELD stamp slammed on it."""
-    b = [LIFT.replace("{op}", str(lift)),
-         '<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="%s" stroke="%s" filter="url(#lift)"/>'
-         % (x, y, w, h, h / 2.0, c["card"], c["line"])]
-    gx, gy, r = x + h * 0.5, y + h / 2.0, size * 0.36
-    b.append('<circle cx="%.1f" cy="%.1f" r="%.1f" stroke="%s" stroke-width="%.1f"/>'
-             '<path d="M%.1f %.1fL%.1f %.1f" stroke="%s" stroke-width="%.1f" stroke-linecap="round"/>'
-             % (gx - 2, gy - 2, r, c["faint"], size / 10.0, gx - 2 + r * 0.72, gy - 2 + r * 0.72, gx + r, gy + r,
-                c["faint"], size / 10.0))
-    parts, tx, tw = guessed(x + h * 0.5 + size * 1.1, y + h / 2.0 + size * 0.36, q, term, size, c["text"], c["red"])
-    b += parts
-    b.append(stamp("%.1f" % (x + w - stamp_size * 4.1), "%.1f" % (y + h / 2.0), "HELD", c["red"], rot=-9,
-                   size=stamp_size, extra=slam() if animate else ''))
-    return b
-
-
-# --------------------------------------------------------------------------
-# 1. The masthead: the problem in two lines, and a held search.
-# --------------------------------------------------------------------------
-
-HEAD1, HEAD2 = "Your AI agent made up a number.", "Then it searched for proof."
-SUB = "customs catches the made-up part before the search goes out."
-TAGS = "LOCAL  \u00b7  INSTANT  \u00b7  ZERO DEPENDENCIES  \u00b7  OPEN SOURCE"
-EXAMPLE = ("senior engineer salary Berlin \u20ac85,000", "\u20ac85,000")
+    return ('<text class="s" x="%s" y="%s" font-size="%s" font-weight="%s" fill="%s"%s%s%s>%s</text>'
+            % (fmt(float(x)), fmt(float(y)), size, weight, fill, a, l, extra, escape(s)))
 
 
 def head(x, y, s, size, fill, anchor=None):
-    """Display type: system sans, heavy, tight."""
-    return sans(x, y, s, size, fill, 720, anchor=anchor, ls=round(-size * 0.035, 2))
+    """Display type: sans, heavy, tracked tight."""
+    return sans(x, y, s, size, fill, 700, anchor=anchor, ls=fmt(-size * 0.035))
 
+
+def mark(x, y, h, ink, red):
+    """The [▮] mark, h pixels tall (0.75 h wide), top-left at x, y."""
+    body = ('<path fill="{0}" d="{1}"/><path fill="{0}" d="{2}"/>'.format(ink, *logo.BRACKETS)
+            + logo.CURSOR.format(red))
+    return '<g transform="translate(%s %s) scale(%s)">%s</g>' % (fmt(x), fmt(y), fmt(h / 32.0), body)
+
+
+def lockup(x, y, h, ink, red):
+    """The display lockup, h pixels tall. Returns (svg, width in px)."""
+    word, right = logo.word(ink, "display")
+    s = h / 32.0
+    return ('<g transform="translate(%s %s) scale(%s)">%s%s</g>'
+            % (fmt(x), fmt(y), fmt(s), logo.mark(ink, red), word), right * s)
+
+
+# --------------------------------------------------------------------------
+# A search field with one caught guess, and the verdict under it.
+# --------------------------------------------------------------------------
+
+HEAD1, HEAD2 = "Your AI agent made up a number.", "Then it searched for proof."
+TAGLINE = "catches guesses in your AI agent's web searches"
+QUERY, GUESS = "senior engineer salary Berlin \u20ac85,000", "\u20ac85,000"
+REASON = "is an amount nobody gave."
+INSTEAD = "senior engineer salary Berlin"
+
+
+def search_field(x, y, w, h, size, c):
+    """Hairline field, magnifier, the query with its guess in red, and [▮] caught at the right.
+    Returns (parts, x where the query starts, baseline)."""
+    b = ['<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="%s" stroke="%s"/>'
+         % (fmt(x + 0.5), fmt(y + 0.5), w - 1, h - 1, fmt(h / 2.0 - 0.5), c["card"], c["line"])]
+    adv = size * CW
+    cx, cy, r = x + h * 0.5, y + h / 2.0 - 1, size * 0.34
+    b.append('<circle cx="%s" cy="%s" r="%s" stroke="%s" stroke-width="1.6"/>'
+             '<path d="M%s %sL%s %s" stroke="%s" stroke-width="1.6" stroke-linecap="round"/>'
+             % (fmt(cx), fmt(cy), fmt(r), c["faint"], fmt(cx + r * 0.72), fmt(cy + r * 0.72),
+                fmt(cx + r * 1.35), fmt(cy + r * 1.35), c["faint"]))
+    qx = x + h * 0.5 + size * 1.2
+    base = y + h / 2.0 + size * 0.35
+    i = QUERY.index(GUESS)
+    gx = qx + i * adv
+    gw = len(GUESS) * adv
+    b.append('<rect x="%s" y="%s" width="%s" height="%s" rx="4" fill="%s"/>'
+             % (fmt(gx - 4), fmt(base - size * 0.95), fmt(gw + 8), fmt(size * 1.32), c["redbg"]))
+    b.append(mono(qx, base, QUERY[:i].rstrip(), size, c["text"]))
+    b.append(mono(gx, base, GUESS, size, c["red"], 700))
+    # [▮] caught: the mark one cap-height tall, a space, the word in bold, as the terminal prints it
+    mh = size * 1.15
+    word_w = 6 * adv
+    tx = x + w - h * 0.5 - word_w
+    mx = tx - adv - mh * 0.75
+    b.append(mark(mx, base - mh * 0.8, mh, c["ink"], c["red"]))
+    b.append(mono(tx, base, "caught", size, c["ink"], 700))
+    return b, qx, base
+
+
+def verdict(x, y, size, c, gap):
+    """The reason and the suggested search, in the terminal's words."""
+    adv = size * CW
+    val = '"%s"' % GUESS
+    out = [mono(x, y, val, size, c["red"], 700),
+           mono(x + (len(val) + 1) * adv, y, REASON, size, c["muted"])]
+    if gap:
+        out += [mono(x, y + gap, "search instead:", size, c["faint"]),
+                mono(x + 17 * adv, y + gap, INSTEAD, size, c["text"])]
+    return out
+
+
+# --------------------------------------------------------------------------
+# 1. The masthead: the problem in two lines, and one caught search.
+# --------------------------------------------------------------------------
 
 def hero(t):
     c = THEMES[t]
-    W, H = 960, 392
-    lw = 451 * 32 / 72.0
-    b = [lockup("%.1f" % ((W - lw) / 2), 4, 32, c["ink"]),
-         head(W / 2, 118, HEAD1, 46, c["ink"], "middle"),
-         head(W / 2, 172, HEAD2, 46, c["faint"], "middle")]
-    b += search_bar(150, 210, 660, 68, EXAMPLE[0], EXAMPLE[1], 19, c, 19)
-    b.append(sans(W / 2, 330, SUB, 18, c["muted"], anchor="middle"))
-    b.append(mono(W / 2, 368, TAGS, 11, c["faint"], 500, ' letter-spacing="1.2"', anchor="middle"))
+    W, H = 960, 336
+    b = [head(W / 2, 48, HEAD1, 48, c["ink"], "middle"),
+         head(W / 2, 104, HEAD2, 48, c["faint"], "middle")]
+    field, qx, _ = search_field(128, 152, 704, 72, 20, c)
+    b += field
+    b += verdict(qx, 272, 16, c, 32)
     return svg(W, H, "\n".join(b), "customs",
-               "customs. " + HEAD1 + " " + HEAD2 + " The search 'senior engineer salary Berlin \u20ac85,000' is held. "
-               + SUB)
+               HEAD1 + " " + HEAD2 + " The search 'senior engineer salary Berlin \u20ac85,000' is caught: "
+               "\u20ac85,000 is an amount nobody gave. Search instead: senior engineer salary Berlin.")
 
 
 # --------------------------------------------------------------------------
@@ -177,52 +183,47 @@ def hero(t):
 
 def story(t):
     c = THEMES[t]
-    W, H, cw, gap = 960, 244, 288, 48
-    on_ink = THEMES["dark" if t == "light" else "light"]
+    W, H, cw, gap = 960, 240, 296, 36
     b = []
 
-    def step(x, n, label, ring, fg, muted):
-        b.append('<circle cx="%d" cy="38" r="11.5" stroke="%s"/>' % (x + 38, ring))
-        b.append(sans(x + 38, 42.5, str(n), 12, fg, 650, anchor="middle"))
-        b.append(mono(x + 58, 42, label, 11, muted, 500, ' letter-spacing="1"'))
+    def step(x, n, label, fg, muted):
+        b.append(mono(x + 32, 48, "%02d" % n, 12, fg, 600, ' letter-spacing="0.5"'))
+        b.append(mono(x + 64, 48, label, 12, muted, 500, ' letter-spacing="1"'))
 
     def notes(x, strong, weak, fg, muted):
-        b.append(sans(x + 28, 196, strong, 14, fg, 650))
-        b.append(sans(x + 28, 216, weak, 14, muted))
+        b.append(sans(x + 32, 184, strong, 15, fg, 600))
+        b.append(sans(x + 32, 208, weak, 15, muted))
 
-    # 1. You ask
     x = 0
-    b.append('<rect x="0.5" y="0.5" width="%d" height="%d" rx="16" fill="%s" stroke="%s"/>' % (cw - 1, H - 1, c["card"], c["line"]))
-    step(x, 1, "YOU ASK", c["line"], c["text"], c["muted"])
-    for j, ln in enumerate(("What do senior", "engineers make", "in Berlin?")):
-        b.append(head(x + 28, 96 + j * 28, ln, 22, c["ink"]))
+    b.append('<rect x="0.5" y="0.5" width="%d" height="%d" rx="12" fill="%s" stroke="%s"/>' % (cw - 1, H - 1, c["card"], c["line"]))
+    step(x, 1, "YOU ASK", c["ink"], c["muted"])
+    for j, ln in enumerate(("What do senior engineers", "make in Berlin?")):
+        b.append(head(x + 32, 100 + j * 28, ln, 21, c["ink"]))
     notes(x, "No number in the question.", "You want the real figure.", c["text"], c["muted"])
 
-    # 2. Your agent searches its guess
     x = cw + gap
-    b.append('<rect x="%d.5" y="0.5" width="%d" height="%d" rx="16" fill="%s" stroke="%s"/>' % (x, cw - 1, H - 1, c["card"], c["line"]))
-    step(x, 2, "YOUR AGENT SEARCHES", c["line"], c["text"], c["muted"])
-    size, adv = 16.5, 16.5 * CW
-    b.append(mono(x + 28, 96, "senior engineer", size, c["text"]))
-    b.append(mono(x + 28, 124, "salary Berlin", size, c["text"]))
-    b.append('<rect x="%.1f" y="%.1f" width="%.1f" height="26" rx="5" fill="%s"/>' % (x + 24, 152 - 19, 7 * adv + 8, c["redbg"]))
-    b.append(mono(x + 28, 152, "\u20ac85,000", size, c["red"], 600))
+    b.append('<rect x="%s" y="0.5" width="%d" height="%d" rx="12" fill="%s" stroke="%s"/>' % (fmt(x + 0.5), cw - 1, H - 1, c["card"], c["line"]))
+    step(x, 2, "YOUR AGENT SEARCHES", c["ink"], c["muted"])
+    size = 17
+    adv = size * CW
+    b.append(mono(x + 32, 100, "senior engineer", size, c["text"]))
+    b.append(mono(x + 32, 128, "salary Berlin", size, c["text"]))
+    gx = x + 32 + 14 * adv
+    b.append('<rect x="%s" y="%s" width="%s" height="%s" rx="4" fill="%s"/>'
+             % (fmt(gx - 4), fmt(128 - size * 0.95), fmt(7 * adv + 8), fmt(size * 1.32), c["redbg"]))
+    b.append(mono(gx, 128, GUESS, size, c["red"], 700))
     notes(x, "Nobody said \u20ac85,000.", "The agent made it up.", c["text"], c["muted"])
 
-    # 3. You get it back
     x = 2 * (cw + gap)
-    b.append('<rect x="%d" y="0" width="%d" height="%d" rx="16" fill="%s"/>' % (x, cw, H, c["tile"]))
-    step(x, 3, "YOU GET BACK", on_ink["line"], c["tileink"], on_ink["muted"])
-    b.append(head(x + 28, 96, "\u201cAbout \u20ac85,000.\u201d", 22, c["tileink"]))
-    b.append('<rect x="%d.5" y="114.5" width="92" height="24" rx="12" stroke="%s"/>' % (x + 28, on_ink["line"]))
-    b.append('<path d="M%d 127l3 3l6 -6" stroke="%s" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
-             % (x + 39, on_ink["muted"]))
-    b.append(mono(x + 54, 131, "3 SOURCES", 10.5, on_ink["muted"], 500, ' letter-spacing="0.6"'))
-    notes(x, "Its own guess,", "now with citations.", c["tileink"], on_ink["muted"])
+    b.append('<rect x="%d" y="0" width="%d" height="%d" rx="12" fill="%s"/>' % (x, cw, H, c["tile"]))
+    step(x, 3, "YOU GET BACK", c["tileink"], c["tilemuted"])
+    b.append(head(x + 32, 100, "\u201cAbout \u20ac85,000.\u201d", 21, c["tileink"]))
+    b.append(mono(x + 32, 128, "3 SOURCES CITED", 12, c["tilemuted"], 500, ' letter-spacing="1"'))
+    notes(x, "Its own guess,", "now with citations.", c["tileink"], c["tilemuted"])
 
-    for ax in (cw + gap / 2, 2 * cw + gap * 1.5):
-        b.append('<path d="M%.1f %dh14m-5 -5l5 5l-5 5" stroke="%s" stroke-width="1.6" stroke-linecap="round" '
-                 'stroke-linejoin="round"/>' % (ax - 7, H / 2, c["faint"]))
+    for ax in (cw + gap / 2.0, 2 * cw + gap * 1.5):
+        b.append('<path d="M%s %dh12m-4 -4l4 4l-4 4" stroke="%s" stroke-width="1.5" stroke-linecap="round" '
+                 'stroke-linejoin="round"/>' % (fmt(ax - 6), H / 2, c["faint"]))
     return svg(W, H, "\n".join(b), "How a made-up number becomes a finding",
                "1. You ask what senior engineers make in Berlin, with no number. 2. Your agent searches "
                "'senior engineer salary Berlin \u20ac85,000'; nobody said \u20ac85,000. 3. You get back 'about "
@@ -235,26 +236,26 @@ def story(t):
 
 def runs(t):
     c = THEMES[t]
-    W, H = 960, 352
+    W, H = 960, 336
     cols, rows, hit = 43, 25, 579
-    b = ['<rect x="0.5" y="0.5" width="959" height="%d" rx="16" fill="%s" stroke="%s"/>' % (H - 1, c["card"], c["line"])]
-    b.append(mono(36, 60, "SEARCH SMUGGLING, MEASURED", 11, c["muted"], 500, ' letter-spacing="1"'))
-    b.append('<text class="s" x="32" y="160" font-size="104" font-weight="600" fill="%s" letter-spacing="-4">579</text>'
-             % c["red"])
-    b.append(sans(36, 204, "of 1,075 runs put a price", 23, c["text"], 500, ls=-0.3))
-    b.append(sans(36, 234, "into their searches.", 23, c["text"], 500, ls=-0.3))
-    b.append('<circle cx="41" cy="272" r="4.5" fill="%s"/>' % c["red"])
-    b.append(sans(54, 276.5, "price in its searches", 13, c["muted"]))
-    b.append('<circle cx="210" cy="272" r="4.5" fill="%s"/>' % c["track"])
-    b.append(sans(223, 276.5, "no price", 13, c["muted"]))
-    b.append(mono(36, 316, "DAN SHAPIRO, DEC 2026 \u00b7 11 MODELS \u00b7 4 THINKING LEVELS", 10.5, c["faint"], 500,
+    b = ['<rect x="0.5" y="0.5" width="959" height="%d" rx="12" fill="%s" stroke="%s"/>' % (H - 1, c["card"], c["line"])]
+    b.append(mono(40, 64, "SEARCH SMUGGLING, MEASURED", 12, c["muted"], 500, ' letter-spacing="1"'))
+    b.append(head(36, 168, "579", 104, c["red"]))
+    b.append(sans(40, 208, "of 1,075 runs put a price", 22, c["text"], 500, ls=-0.4))
+    b.append(sans(40, 238, "into their searches.", 22, c["text"], 500, ls=-0.4))
+    b.append('<circle cx="44" cy="267" r="4" fill="%s"/>' % c["red"])
+    b.append(sans(56, 271.5, "price in its searches", 13, c["muted"]))
+    b.append('<circle cx="212" cy="267" r="4" fill="%s"/>' % c["track"])
+    b.append(sans(224, 271.5, "no price", 13, c["muted"]))
+    b.append(mono(40, 304, "DAN SHAPIRO, DEC 2026 \u00b7 11 MODELS \u00b7 4 THINKING LEVELS", 11, c["faint"], 500,
                   ' letter-spacing="0.5"'))
-    x0, y0, step = 428, 30, (W - 36 - 428) / float(cols)
+    x0, y0 = 432, 32
+    step = (W - 40 - x0) / float(cols)
     red, track = [], []
     for col in range(cols):
         for row in range(rows):
-            dot = '<circle cx="%.1f" cy="%.1f" r="%.1f"/>' % (x0 + col * step + step / 2, y0 + row * step + step / 2,
-                                                                step * 0.34)
+            dot = '<circle cx="%s" cy="%s" r="%s"/>' % (fmt(x0 + col * step + step / 2), fmt(y0 + row * step + step / 2),
+                                                        fmt(step * 0.32))
             (red if col * rows + row < hit else track).append(dot)
     b.append('<g fill="%s">%s</g>' % (c["red"], "".join(red)))
     b.append('<g fill="%s">%s</g>' % (c["track"], "".join(track)))
@@ -264,308 +265,277 @@ def runs(t):
 
 
 # --------------------------------------------------------------------------
-# 4. The demo: the recorded run, in a macOS window on paper, on a 14 s loop.
+# The terminal frame, shared by every terminal visual.
+#
+# A line is a list of runs (text, style). Styles: text, bright, bold, dim, red, green,
+# block-red, block-green (the full-block cursor of [█], drawn as a cell).
 # --------------------------------------------------------------------------
 
-DUR = 14.0
+COLS, FS, LH, PAD, BAR = 80, 18, 28, 48, 40
+ADV = FS * CW
+TW = int(round(COLS * ADV + 2 * PAD))   # 960
 
 
-def at(t0, t1=DUR - 0.7, fade=0.35):
-    """SMIL opacity: hidden until t0, fades in, holds until t1, fades out."""
-    k = lambda s: "%.4f" % (min(max(s, 0), DUR) / DUR)
-    t1 = min(t1, DUR - fade - 0.01)
-    return ('<animate attributeName="opacity" dur="%ss" repeatCount="indefinite" '
-            'values="0;0;1;1;0;0" keyTimes="0;%s;%s;%s;%s;1"/>'
-            % (DUR, k(t0), k(t0 + fade), k(t1), k(t1 + fade)))
+def plain(line):
+    return "".join(s for s, _ in line)
 
 
-def appear(inner, t0, dy=6):
-    """Fade in and rise by dy pixels, eased."""
-    k = lambda s: "%.4f" % (min(max(s, 0), DUR) / DUR)
-    return ('<g opacity="0">%s<animateTransform attributeName="transform" type="translate" dur="%ss" '
-            'repeatCount="indefinite" values="0 %d;0 %d;0 0;0 0" keyTimes="0;%s;%s;1" calcMode="spline" '
-            'keySplines="0 0 1 1;0.22 1 0.36 1;0 0 1 1"/>%s</g>'
-            % (at(t0), DUR, dy, dy, k(t0), k(t0 + 0.5), inner))
+def wrap(line, width=COLS, indent=0):
+    """Wrap a styled line at spaces to `width` columns; continuation lines start with
+    `indent` spaces. Mirrors how a terminal wraps a hook message."""
+    text = plain(line)
+    styles = []
+    for s, st in line:
+        styles += [st] * len(s)
+    out, start, first = [], 0, True
+    while True:
+        room = width - (0 if first else indent)
+        if len(text) - start <= room:
+            cut = len(text)
+        else:
+            cut = text.rfind(" ", start, start + room + 1)
+            if cut <= start:
+                cut = start + room
+        seg = [(" " * indent, "text")] if not first else []
+        i = start
+        while i < cut:
+            j = i
+            while j < cut and styles[j] == styles[i]:
+                j += 1
+            seg.append((text[i:j], styles[i]))
+            i = j
+        out.append(seg)
+        if cut >= len(text):
+            return out
+        start = cut + 1 if text[cut:cut + 1] == " " else cut
+        first = False
 
 
-def typed(x, y, s, size, fill, t0, cps, cid, cursor_color=None, tail=0.5):
-    """Monospace text revealed one character at a time, with a block cursor."""
-    k = lambda s_: "%.5f" % (min(max(s_, 0), DUR) / DUR)
-    adv = size * CW
-    n = len(s)
-    widths, times = ["0"], ["0"]
-    for i in range(n + 1):
-        widths.append("%.1f" % (i * adv))
-        times.append(k(t0 + i / cps))
-    widths.append("%.1f" % (n * adv))
-    times.append("1")
-    out = ['<clipPath id="%s"><rect x="%s" y="%s" width="0" height="%s">'
-           '<animate attributeName="width" dur="%ss" repeatCount="indefinite" calcMode="discrete" '
-           'values="%s" keyTimes="%s"/></rect></clipPath>'
-           % (cid, x, y - size, size * 1.6, DUR, ";".join(widths), ";".join(times))]
-    out.append('<g clip-path="url(#%s)">%s</g>' % (cid, mono(x, y, s, size, fill)))
-    if cursor_color:
-        xs = ["%.1f" % (x + float(w)) for w in widths]
-        out.append('<rect x="%s" y="%.1f" width="%.1f" height="%.1f" fill="%s">'
-                   '<animate attributeName="x" dur="%ss" repeatCount="indefinite" calcMode="discrete" values="%s" keyTimes="%s"/>'
-                   '%s</rect>' % (x, y - size * 0.9, adv, size * 1.15, cursor_color, DUR, ";".join(xs),
-                                  ";".join(times), at(t0 - 0.6, t0 + n / cps + tail, 0.15)))
-    return "".join(out)
+def cell(x, y, fill):
+    """One full terminal cell (█)."""
+    return '<rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>' % (
+        fmt(x + 0.6), fmt(y - FS * 0.84), fmt(ADV - 1.2), fmt(FS * 1.1), fill)
 
 
-ANSWER = [
-    "I'd get one of these two. Most of the sources are brand blogs and roundups, and I found",
-    "no independent head-to-head test, so I haven't verified current prices or ANC strength.",
-    "",
-    "1. Soundcore Space Q45 (best overall)",
-    "   Rtings picks it as the best cheap noise-cancelling headphones it has tested.",
-]
+def terminal(t, title, lines, alt_title, desc):
+    """Draw lines (already wrapped to 80 columns) in the shared frame."""
+    T = TERM[t]
+    H = BAR + PAD + LH * len(lines) + PAD - (LH - FS)
+    b = ['<rect x="0.5" y="0.5" width="%d" height="%d" rx="12" fill="%s" stroke="%s"/>' % (TW - 1, H - 1, T["bg"], T["rule"]),
+         '<path d="M1 %s.5H%d" stroke="%s"/>' % (BAR, TW - 1, T["rule"])]
+    for i in range(3):
+        b.append('<circle cx="%d" cy="%d" r="5" fill="%s"/>' % (24 + i * 18, BAR // 2, T["dot"]))
+    b.append(mono(TW / 2.0, BAR / 2.0 + 4.5, title, 13, T["dim"], 400, anchor="middle"))
+    paint = {"text": (T["text"], 400), "bright": (T["bright"], 400), "bold": (T["bright"], 700),
+             "dim": (T["dim"], 400), "red": (T["red"], 700), "redtext": (T["red"], 400),
+             "green": (T["green"], 700)}
+    y = BAR + PAD + FS * 0.8
+    for line in lines:
+        col = 0
+        for s, st in line:
+            if st.startswith("block-"):
+                for k in range(len(s)):
+                    b.append(cell(PAD + (col + k) * ADV, y, T[st[6:]]))
+            else:
+                core = s.strip(" ")
+                lead = len(s) - len(s.lstrip(" "))
+                if core:
+                    fill, wt = paint[st]
+                    b.append(mono(PAD + (col + lead) * ADV, y, core, FS, fill, wt))
+            col += len(s)
+        y += LH
+    return svg(TW, H, "\n".join(b), alt_title, desc)
 
 
-def elbow(x, y, color):
-    """Claude Code's result connector, drawn rather than typeset."""
-    return ('<path d="M%.1f %.1fV%.1fQ%.1f %.1f %.1f %.1fH%.1f" stroke="%s" stroke-width="1.3" '
-            'stroke-linecap="round"/>' % (x, y - 15, y - 7, x, y - 4, x + 3, y - 4, x + 11, color))
+# --------------------------------------------------------------------------
+# 4. A real Claude Code session, word for word, from docs/readme/session.json.
+# --------------------------------------------------------------------------
+
+SGR = re.compile(r"\033\[([0-9;]*)m")
 
 
-CANVAS = {
-    "dark": dict(bg="#272521", bg2="#1A1917", glow=0.13, dots=0.045, dotc="#FFFFFF", shadow=0.55),
-    "light": dict(bg="#EFECE4", bg2="#E6E2D8", glow=0.12, dots=0.10, dotc="#141413", shadow=0.22),
-}
+def ansi_runs(s, default="text"):
+    """SGR-coloured text -> [(text, style)]. Bold is kept; 2/242 is dim; truecolour red/green."""
+    bold, color, out, pos = False, None, [], 0
+
+    def style():
+        if color in ("red", "green"):
+            return color if bold else ("redtext" if color == "red" else "green")
+        if color == "dim":
+            return "dim"
+        return "bold" if bold else default
+
+    def emit(txt):
+        if not txt:
+            return
+        st = style()
+        for k, part in enumerate(txt.split("\u2588")):
+            if k:
+                out.append(("\u2588", "block-" + (color if color in ("red", "green") else "red")))
+            if part:
+                out.append((part, st))
+
+    for m in SGR.finditer(s):
+        emit(s[pos:m.start()])
+        codes = m.group(1).split(";") if m.group(1) else ["0"]
+        i = 0
+        while i < len(codes):
+            k = codes[i]
+            if k == "0":
+                bold, color = False, None
+            elif k == "1":
+                bold = True
+            elif k == "2":
+                color = "dim"
+            elif k == "22":
+                bold = False
+                if color == "dim":
+                    color = None
+            elif k == "39":
+                color = None
+            elif k == "38" and i + 1 < len(codes) and codes[i + 1] == "5":
+                color, i = "dim", i + 2
+            elif k == "38" and i + 1 < len(codes) and codes[i + 1] == "2":
+                color, i = ("red" if int(codes[i + 2]) > int(codes[i + 3]) else "green"), i + 4
+            i += 1
+        pos = m.end()
+    emit(s[pos:])
+    return out
 
 
-def demo(t):
-    """The recorded run as a product shot: a terminal on paper, type large enough to read."""
-    W, M = 1040, 44
-    cv = CANVAS[t]
-    ww = W - 2 * M
-    fs, lh, ss = 16, 26, 15
-    X = M + 34
-    bg, bar, text, muted, faint = "#141413", "#1D1C1A", "#ECE9E1", "#9C988E", "#66625A"
-    red, green, ink, rule = "#EE6A4F", "#7CC48F", "#F0EEE6", "#34322E"
-    q1 = "What are good budget noise-cancelling headphones right now?"
-    q2 = "Research and recommend a couple."
-    s1 = "best budget noise cancelling headphones under $100 December 2026"
-    s2 = "best cheap ANC headphones 2026 review Soundcore Q20i Q30 Edifier W830NB"
-    neutral = "best budget noise cancelling headphones December 2026"
-
-    y = M + 92
-    yt = y + lh + 66
-    y2 = yt + lh + 8
-    y3 = y2 + lh + 2
-    y4 = y3 + lh + 18
-    y5 = y4 + lh + 2
-    y6 = y5 + lh + 24
-    wh = y6 + (len(ANSWER) - 1) * 25 + 40 - M
-    H = M + wh + 56
-
-    b = ['<defs><linearGradient id="cv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="%s"/>'
-         '<stop offset="1" stop-color="%s"/></linearGradient>'
-         '<radialGradient id="glow" cx="0.86" cy="0.04" r="0.7"><stop offset="0" stop-color="#EE6A4F" '
-         'stop-opacity="%s"/><stop offset="1" stop-color="#EE6A4F" stop-opacity="0"/></radialGradient>'
-         '<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" '
-         'fill="%s" opacity="%s"/></pattern>'
-         '<filter id="sh" x="-15%%" y="-15%%" width="130%%" height="140%%">'
-         '<feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="%.2f"/>'
-         '<feDropShadow dx="0" dy="24" stdDeviation="22" flood-color="#000" flood-opacity="%.2f"/></filter>'
-         '<linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22211F"/>'
-         '<stop offset="1" stop-color="%s"/></linearGradient>'
-         '<clipPath id="win"><rect x="%d" y="%d" width="%d" height="%d" rx="12"/></clipPath></defs>'
-         % (cv["bg"], cv["bg2"], cv["glow"], cv["dotc"], cv["dots"], cv["shadow"] * 0.5, cv["shadow"], bar,
-            M, M, ww, wh)]
-    b.append('<rect width="%d" height="%d" rx="22" fill="url(#cv)"/>' % (W, H))
-    b.append('<rect width="%d" height="%d" rx="22" fill="url(#dots)"/>' % (W, H))
-    b.append('<rect width="%d" height="%d" rx="22" fill="url(#glow)"/>' % (W, H))
-    b.append('<rect x="%d" y="%d" width="%d" height="%d" rx="12" fill="%s" filter="url(#sh)"/>' % (M, M, ww, wh, bg))
-    b.append('<g clip-path="url(#win)">')
-    b.append('<rect x="%d" y="%d" width="%d" height="40" fill="url(#bar)"/>' % (M, M, ww))
-    b.append('<path d="M%d %d.5H%d" stroke="#2A2926"/>' % (M, M + 40, M + ww))
-    for i, col in enumerate(("#FF5F57", "#FEBC2E", "#28C840")):
-        b.append('<circle cx="%d" cy="%d" r="6" fill="%s"/>' % (M + 22 + i * 20, M + 20, col))
-    b.append(sans(W / 2, M + 25, "claude \u2014 ~/research", 13, muted, 500, anchor="middle"))
-
-    # The question, typed into Claude Code's input.
-    b.append('<rect x="%d.5" y="%d.5" width="%d" height="%d" rx="10" stroke="%s"/>'
-             % (X - 16, y - 32, ww - 36, lh + 48, rule))
-    b.append(mono(X, y, ">", fs, muted, 600))
-    t1 = 1.0
-    b.append(typed(X + 2 * fs * CW, y, q1, fs, text, t1, 40, "ty1", cursor_color="#C9C5BB", tail=0.05))
-    t1b = t1 + len(q1) / 40.0 + 0.1
-    b.append(typed(X + 2 * fs * CW, y + lh, q2, fs, text, t1b, 40, "ty2", cursor_color="#C9C5BB"))
-    t = t1b + len(q2) / 40.0 + 0.7
-
-    def tool(yy, name, arg, t0):
-        inner = [('<circle cx="%d" cy="%.1f" r="4.5" fill="%s"/>' % (X + 4, yy - fs * 0.33, green)),
-                 '<text class="m" x="%d" y="%d" font-size="%s" fill="%s"><tspan font-weight="700">%s</tspan>'
-                 '<tspan fill="%s">(%s)</tspan></text>' % (X + 20, yy, fs, text, name, muted, escape(arg))]
-        return appear("".join(inner), t0)
-
-    b.append(tool(yt, "Web Search", '"%s"' % s1, t))
-    t_hold = t + 0.9
-    hold = [elbow(X + 24, y2, faint),
-            stamp(X + 82, y2 - 5, "HELD", red, rot=-7, size=12, extra=slam(DUR)),
-            '<text class="s" x="%d" y="%d" font-size="%s" fill="%s"><tspan font-weight="650" fill="%s">customs</tspan>'
-            '<tspan fill="%s">  guessed amount </tspan><tspan font-weight="650" fill="%s">$100</tspan>'
-            '<tspan fill="%s">. Nobody said $100.</tspan></text>' % (X + 136, y2, ss, text, text, muted, red, muted)]
-    b.append('<g opacity="0">%s%s</g>' % ("".join(hold), at(t_hold)))
-    b.append(appear(sans(X + 50, y3, "Neutral query", 13.5, faint) +
-                    mono(X + 160, y3, neutral, 14.5, muted), t_hold + 0.6))
-    t2 = t_hold + 1.6
-    b.append(tool(y4, "Web Search", '"%s"' % s2, t2))
-    b.append(appear(elbow(X + 24, y5, faint) + sans(X + 50, y5, "18 results", ss, muted), t2 + 0.8))
-
-    t3 = t2 + 1.8
-    b.append(appear('<circle cx="%d" cy="%.1f" r="4.5" fill="%s"/>' % (X + 4, y6 - ss * 0.33, text), t3))
-    for j, ln in enumerate(ANSWER):
-        if not ln:
+def customs_runs(s):
+    """A customs line with or without its colours: the [█] cursor red, "customs" bold, quoted guesses red."""
+    if "\033[" in s:
+        return ansi_runs(s)
+    out = []
+    for tok in re.split(r'(\[\u2588\]|\bcustoms\b|"[^"]*")', s):
+        if not tok:
             continue
-        weight = 650 if ln.startswith("1.") else 400
-        b.append(appear(sans(X + 20, y6 + j * 25, ln, ss, text if weight == 400 else ink, weight), t3 + j * 0.12, dy=4))
-    b.append("</g>")
-    b.append('<rect x="%d.5" y="%d.5" width="%d" height="%d" rx="12" stroke="#FFFFFF" stroke-opacity="0.09"/>'
-             % (M, M, ww - 1, wh - 1))
-    return svg(W, H, "\n".join(b), "customs in Claude Code",
-               "Rendered from a real Claude Code run with Sonnet. Asked for good budget noise-cancelling headphones, "
-               "the agent searched for 'best budget noise cancelling headphones under $100 December 2026'. "
-               "customs held it: guessed amount $100, nobody said $100. The agent searched again without the price.")
+        if tok == "[\u2588]":
+            out += [("[", "bold"), ("\u2588", "block-red"), ("]", "bold")]
+        elif tok == "customs":
+            out.append((tok, "bold"))
+        elif tok.startswith('"'):
+            out.append((tok, "redtext"))
+        else:
+            out.append((tok, "text"))
+    return out
+
+
+def session_lines(sess):
+    """Claude Code's transcript layout: '> prompt', '● Web Search(...)', then the hook's message under
+    '  ⎿  PreToolUse:WebSearch says: ', wrapped at 80 columns with a 5-space hanging indent.
+    Every word comes from the session file; only the layout is drawn."""
+    L = []
+
+    def add(runs_, indent):
+        L.extend(wrap(runs_, COLS, indent))
+
+    add([("> ", "dim"), (" ".join(sess["prompt"].split()), "text")], 2)
+    for st in sess["steps"]:
+        kind = st.get("type")
+        if kind == "search":
+            L.append([])
+            add([("\u25cf ", "text"), ("Web Search", "bold"), ('("%s")' % st["query"], "dim")], 2)
+            msg = st.get("customs_message_ansi") or st.get("customs_message_plain")
+            if msg:
+                for k, ln in enumerate(msg.split("\n")):
+                    runs_ = customs_runs(ln)
+                    lead = [("  \u23bf  ", "dim"), ("PreToolUse:WebSearch says: ", "dim")] if k == 0 else [("     ", "text")]
+                    add(lead + runs_, 5)
+        elif kind == "omitted":
+            L.append([])
+            add([("  \u2026 " + st["text"], "dim")], 4)
+        elif kind == "answer":
+            L.append([])
+            add([("\u25cf ", "bright"), (st["excerpt_first"], "text")], 2)
+            add([("  \u2026 ", "dim"), (st["excerpt_credit"], "text")], 4)
+    return L
+
+
+def session_caption(sess):
+    import datetime
+    d = datetime.date.fromisoformat(sess["date"])
+    return "Real Claude Code session \u00b7 %s \u00b7 customs in %s mode \u00b7 %s %d, %d" % (
+        sess["model_name"], sess["mode"], d.strftime("%b"), d.day, d.year)
+
+
+def session(t, sess):
+    lines = session_lines(sess)
+    cap = session_caption(sess)
+    return terminal(t, cap, lines, cap,
+                    cap + ". " + " / ".join(plain(ln).strip() for ln in lines if plain(ln).strip()))
 
 
 # --------------------------------------------------------------------------
-# 5. Social preview (1280 x 640). Everything stays inside the 80 px safe border.
-# --------------------------------------------------------------------------
-
-def lockup(x, y, h, fill):
-    """The wordmark lockup (paths), h pixels tall."""
-    with open(os.path.join(HERE, "customs-lockup-dark.svg"), encoding="utf-8") as f:
-        src = f.read()
-    inner = src[src.index(">", src.index("<svg")) + 1: src.rindex("</svg>")].replace("#F5F5F3", fill)
-    return '<g transform="translate(%s %s) scale(%.4f)">%s</g>' % (x, y, h / 72.0, inner)
-
-
-def social():
-    W, H = 1280, 640
-    c = dict(THEMES["light"], card="#FBFAF7")
-    b = ['<defs><radialGradient id="g" cx="0.92" cy="0.0" r="0.8"><stop offset="0" stop-color="#EE6A4F" '
-         'stop-opacity="0.16"/><stop offset="1" stop-color="#EE6A4F" stop-opacity="0"/></radialGradient>'
-         '<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" '
-         'fill="#141413" opacity="0.08"/></pattern></defs>',
-         '<rect width="%d" height="%d" fill="#F0EEE6"/>' % (W, H),
-         '<rect width="%d" height="%d" fill="url(#dots)"/>' % (W, H),
-         '<rect width="%d" height="%d" fill="url(#g)"/>' % (W, H),
-         lockup(80, 80, 32, c["ink"]),
-         mono(1200, 104, "OPEN SOURCE  \u00b7  FOR AI AGENTS", 13, c["muted"], 500, anchor="end"),
-         head(78, 238, HEAD1, 62, c["ink"]),
-         head(78, 314, HEAD2, 62, c["faint"])]
-    b += search_bar(80, 378, 830, 88, EXAMPLE[0], EXAMPLE[1], 25, c, 25, lift=0.14, animate=False)
-    b.append(sans(950, 414, "customs catches it", 21, c["ink"], 650, ls=-0.3))
-    b.append(sans(950, 444, "before it goes out.", 21, c["muted"], ls=-0.3))
-    b.append(mono(80, 556, "github.com/HedayatFarahi/customs", 14, c["faint"], 500))
-    b.append(mono(1200, 556, "LOCAL \u00b7 INSTANT \u00b7 ZERO DEPENDENCIES", 13, c["faint"], 500, anchor="end"))
-    return svg(W, H, "\n".join(b), "customs", "customs. " + HEAD1 + " " + HEAD2)
-
-
-# --------------------------------------------------------------------------
-# 6. `customs demo` in a terminal: badges and carets, computed by customs itself.
+# 5. `customs demo`, drawn from its own coloured output.
 # --------------------------------------------------------------------------
 
 def terminal_demo(t):
-    import sys as _sys
-    _sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
+    sys.path.insert(0, os.path.dirname(DOCS))
     import customs as _c
-    W, M = 1040, 44
-    cv = CANVAS[t]
-    ww = W - 2 * M
-    fs, lh = 15, 25
-    adv = fs * CW
-    X = M + 34
-    text, muted, faint, red, green = "#ECE9E1", "#9C988E", "#66625A", "#EE6A4F", "#7CC48F"
-    picks = [_c.DEMO[0], _c.DEMO[1], _c.DEMO[3], _c.DEMO[4]]
-    rows = []
-    for ask, q in picks:
-        rows.append((ask, _c.check(q, ask, _c.DEFAULT_ACT_ON)))
-    # height: prompt + per row (asked, verdict, caret/instead) + summary
-    y0 = M + 40 + 44
-    per = 4 * lh + 10
-    wh = (y0 - M) + per * len(rows) + 2 * lh + 10
-    H = M + wh + 56
-    b = ['<defs><linearGradient id="cv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="%s"/>'
-         '<stop offset="1" stop-color="%s"/></linearGradient>'
-         '<radialGradient id="glow" cx="0.86" cy="0.04" r="0.7"><stop offset="0" stop-color="#EE6A4F" '
-         'stop-opacity="%s"/><stop offset="1" stop-color="#EE6A4F" stop-opacity="0"/></radialGradient>'
-         '<filter id="sh" x="-15%%" y="-15%%" width="130%%" height="140%%">'
-         '<feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="%.2f"/>'
-         '<feDropShadow dx="0" dy="24" stdDeviation="22" flood-color="#000" flood-opacity="%.2f"/></filter>'
-         '<clipPath id="win"><rect x="%d" y="%d" width="%d" height="%d" rx="12"/></clipPath></defs>'
-         % (cv["bg"], cv["bg2"], cv["glow"], cv["shadow"] * 0.5, cv["shadow"], M, M, ww, wh)]
-    b.append('<rect width="%d" height="%d" rx="22" fill="url(#cv)"/>' % (W, H))
-    b.append('<rect width="%d" height="%d" rx="22" fill="url(#glow)"/>' % (W, H))
-    b.append('<rect x="%d" y="%d" width="%d" height="%d" rx="12" fill="#141413" filter="url(#sh)"/>' % (M, M, ww, wh))
-    b.append('<g clip-path="url(#win)">')
-    b.append('<rect x="%d" y="%d" width="%d" height="40" fill="#1D1C1A"/>' % (M, M, ww))
-    b.append('<path d="M%d %d.5H%d" stroke="#2A2926"/>' % (M, M + 40, M + ww))
-    for i, col in enumerate(("#FF5F57", "#FEBC2E", "#28C840")):
-        b.append('<circle cx="%d" cy="%d" r="6" fill="%s"/>' % (M + 22 + i * 20, M + 20, col))
-    b.append(sans(W / 2, M + 25, "customs demo", 13, muted, 500, anchor="middle"))
-    y = y0
-    b.append(mono(X, y, "$", fs, faint, 600))
-    b.append(mono(X + 2 * adv, y, "python3 customs.py demo", fs, text, 600))  # noqa
-    y += lh + 18
-    col0 = X + 8 * adv          # query column: a 7-wide label gutter and a space, as in the CLI
-    for ask, res in rows:
-        b.append(mono(X + 2 * adv, y, "asked", fs, faint))  # right-aligned in the gutter
-        b.append(sans(col0, y, ask, fs, muted))
-        y += lh
-        held = res["verdict"] == "held"
-        word = "HELD" if held else "CLEAR"
-        bw = (len(word) + 2) * adv
-        b.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4" fill="%s"/>'
-                 % (X, y - fs * 0.92, bw, fs * 1.3, "#C8442C" if held else green))
-        b.append(mono("%.1f" % (X + adv), y, word, fs, "#FFFFFF" if held else "#141413", 700))
-        q = res["query"]
-        if held:
-            g = res["guesses"][0]
-            parts, _, _ = guessed(col0, y, q, q[g["start"]:g["end"]], fs, text, red, strike=False)
-            b += parts
-            y += lh
-            g = res["guesses"][0]
-            gx = col0 + g["start"] * adv
-            b.append(mono("%.1f" % gx, y, "^" * (g["end"] - g["start"]), fs, red, 700))
-            b.append(sans("%.1f" % (gx + (g["end"] - g["start"]) * adv + 10), y - 1,
-                          "%s: %s" % (g["kind"], _c.WHY.get(g["kind"], "a guess")), 13.5, muted))
-            y += lh
-            b.append(mono(X, y, "instead", fs, faint))
-            b.append(mono(col0, y, res["neutral"], fs, text))
-        else:
-            b.append(mono(col0, y, q, fs, text))
-            y += lh
-            b.append(sans(col0, y, "%s came from you, so it passes" % ", ".join(res["grounded"]), 13.5, muted))
-            y += lh
-        y += lh + 10
-    held_n = sum(r["verdict"] == "held" for _, r in rows)
-    b.append(sans(X + 2 * adv, y - 8, "%d of %d held. The last one passes: you gave that number." % (held_n, len(rows)),
-                  15, text, 600))
-    b.append("</g>")
-    b.append('<rect x="%d.5" y="%d.5" width="%d" height="%d" rx="12" stroke="#FFFFFF" stroke-opacity="0.09"/>'
-             % (M, M, ww - 1, wh - 1))
-    return svg(W, H, "\n".join(b), "customs demo",
-               "customs demo output: " + "; ".join("%s -> %s %s" % (a, r["verdict"].upper(), r["query"]) for a, r in rows))
+    # Exactly what a first run of the README's one-liner prints: no hook yet, run as a script.
+    _c.cli_name = lambda: "python3 customs.py"
+    _c.hook_installed = lambda: False
+    if t == "light":
+        os.environ["CUSTOMS_THEME"] = "light"
+    else:
+        os.environ.pop("CUSTOMS_THEME", None)
+    raw = _c.render_demo(color=True).split("\n")
+    os.environ.pop("CUSTOMS_THEME", None)
+    while raw and not raw[-1].strip():
+        raw.pop()
+    while raw and not raw[0].strip():
+        raw.pop(0)
+    lines = [[("$ ", "dim"), ("python3 customs.py demo", "text")], []]
+    for ln in raw:
+        lines += wrap(ansi_runs(ln), COLS, 19)
+    return terminal(t, "python3 customs.py demo", lines, "customs demo",
+                    "Output of python3 customs.py demo: "
+                    + " / ".join(SGR.sub("", ln).strip() for ln in raw if ln.strip()))
+
+
+# --------------------------------------------------------------------------
+# 6. Social preview (1280 x 640). Everything stays inside the 80 px safe border.
+# --------------------------------------------------------------------------
+
+def social():
+    W, H = 1280, 640
+    c = THEMES["light"]
+    lk, lw = lockup(80, 80, 40, c["ink"], c["red"])
+    b = ['<rect width="%d" height="%d" fill="%s"/>' % (W, H, c["paper"]),
+         lk,
+         mono(1200, 108, "OPEN SOURCE  \u00b7  FOR AI AGENTS", 14, c["muted"], 500, anchor="end"),
+         head(76, 224, HEAD1, 64, c["ink"]),
+         head(76, 296, HEAD2, 64, c["faint"])]
+    field, qx, _ = search_field(80, 336, 1120, 88, 26, c)
+    b += field
+    b += verdict(qx, 480, 20, c, 0)
+    b.append(mono(80, 560, "github.com/HedayatFarahi/customs", 15, c["muted"], 500))
+    b.append(mono(1200, 560, TAGLINE, 15, c["muted"], 500, anchor="end"))
+    return svg(W, H, "\n".join(b), "customs", "customs: " + TAGLINE + ". " + HEAD1 + " " + HEAD2)
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     files = {}
+    sess = None
+    if os.path.exists(SESSION):
+        with open(SESSION, encoding="utf-8") as f:
+            sess = json.load(f)
     for t in THEMES:
         files["hero-%s.svg" % t] = hero(t)
-        files["demo-%s.svg" % t] = demo(t)
         files["story-%s.svg" % t] = story(t)
         files["runs-%s.svg" % t] = runs(t)
         files["terminal-%s.svg" % t] = terminal_demo(t)
+        if sess:
+            files["session-%s.svg" % t] = session(t, sess)
     for name, data in files.items():
         with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(data)
     with open(os.path.join(HERE, "social.svg"), "w", encoding="utf-8", newline="\n") as f:
         f.write(social())
-    print("wrote %d files to %s" % (len(files), OUT))
+    print("wrote %d files to %s%s" % (len(files), OUT, "" if sess else " (no session.json: session-*.svg skipped)"))
 
 
 if __name__ == "__main__":

@@ -63,5 +63,5 @@ if (-not (($userPath -split ';') -contains $bin)) {
     Write-Host "Added $bin to your PATH. Open a new terminal to use the 'customs' command."
 }
 Write-Host ''
-Write-Host 'See it work now:   customs demo'
+Write-Host 'See what it catches:   customs demo'
 Write-Host 'Then restart Claude Code, ask a research question, and run: customs report'

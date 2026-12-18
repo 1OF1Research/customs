@@ -21,8 +21,8 @@ as a hook on every search.
 One Python file (plus an optional word list), standard library only, no
 network calls, no model calls. Usage:
 
-    customs.py demo                   # see it work on five everyday searches
-    customs.py check QUERY [-c TEXT] [--json] [-v]  # check one query (exit 1 = held)
+    customs.py demo                   # see it work on four everyday searches
+    customs.py check QUERY [-c TEXT] [--json] [-v]  # check one query (exit 1 = caught)
     customs.py hook                   # run as a Claude Code hook (reads stdin)
     customs.py report [--days N|--all] [--ascii]  # shareable summary
     customs.py report --last | SESSION [--md] | --sessions # every search in a session
@@ -607,15 +607,6 @@ def describe_all(findings):
     return "; ".join(parts)
 
 
-def short_terms(findings):
-    return ", ".join('"%s"' % (f["text"] if f["category"] != "hypothesis" else "yes/no framing")
-                     for f in findings)
-
-
-# --------------------------------------------------------------------------
-# Paths, config, state
-# --------------------------------------------------------------------------
-
 def home_dir():
     return os.path.expanduser(os.environ.get("CUSTOMS_HOME") or "~/.customs")
 
@@ -910,46 +901,94 @@ def replace_query(tool_input, location, new_text):
 # Hook handlers
 # --------------------------------------------------------------------------
 
-ADVICE = ("Searching for a guessed answer, or with wording that assumes one, finds pages that "
-          "confirm it. Search neutrally for the underlying data, collect what independent "
-          "sources say, then reach the answer from the evidence.")
-
-
-# How the agent should refer to us when it tells the user, so the catch is credited
-# to customs by name rather than to "a hook".
-def credit(findings):
-    guess = findings[0]["text"] if findings and findings[0]["category"] != "hypothesis" else "guess"
-    return ("If you mention this to the user, credit it to customs by name, not to \"a hook\", "
-            "for example: \"\U0001F6C2 customs flagged the \"%s\" I added, so I'm searching again "
-            "without it.\"" % guess)
-
-
-def hold_message(verb, findings, neutral=""):
-    """The line the user sees under the search: what customs caught, why, and the fix."""
-    parts = []
-    for f in findings:
-        if f["category"] == "amount":
-            parts.append('"%s", a guessed amount nobody gave' % f["text"])
-        elif f["category"] in ("loaded", "loaded-weak"):
-            parts.append('"%s", wording that assumes the answer' % f["text"])
-        elif f["category"] == "name":
-            parts.append('"%s", a name nobody mentioned' % f["text"])
-        elif f["category"] == "number":
-            parts.append('"%s", a number nobody gave' % f["text"])
-        else:
-            parts.append("a yes/no framing of an idea nobody raised")
-    seen = []
-    for p_ in parts:
-        if p_ not in seen:
-            seen.append(p_)
-    msg = "\U0001F6C2 customs %s %s." % (verb, "; ".join(seen[:3]))
-    if neutral:
-        msg += " %s: %s" % ("Sent as" if verb == "removed" else "Search instead", neutral)
-    return msg
-
 
 def _rewritable(findings):
     return [f for f in findings if f.get("replace") is not None]
+
+
+# ---- What customs says inside agents: two lines, two jobs (line 1 = what and why, line 2 = what happened).
+REASON = {"amount": "is an amount nobody gave", "number": "is a number nobody gave",
+          "loaded": "assumes the answer", "loaded-weak": "assumes the answer",
+          "name": "is a name nobody mentioned", "hypothesis": "asks yes/no about an idea nobody raised"}
+
+
+def _ansi(on, s, off):
+    return s if os.environ.get("NO_COLOR") else "\033[%sm%s\033[%sm" % (on, s, off)
+
+
+def agent_mark(held=True):
+    """[█]: brackets in the host's own colour, the cursor red (held) or green (clear)."""
+    core = "38;2;255;77;61" if held else "38;2;34;197;94"
+    if os.environ.get("NO_COLOR"):
+        return "[█]" if held else "[ ]"
+    return "\033[1m[\033[1;%sm█\033[39m]\033[22m" % core
+
+
+def guess_phrases(findings, color=True):
+    out, seen = [], set()
+    for f in sorted(findings, key=lambda f: (f.get("span") or (0,))[0]):
+        key = (f["category"], f["text"].lower())
+        if key in seen:
+            continue
+        seen.add(key)
+        val = '"%s"' % f["text"]
+        out.append("%s %s" % (_ansi("38;2;255;77;61", val, "39") if color else val,
+                              REASON.get(f["category"], "is a guess nobody gave")))
+    return out
+
+
+def agent_message(outcome, findings, neutral="", tool="WebSearch", agent="Claude"):
+    ph = guess_phrases(findings)
+    many = len(ph) > 1
+    it = "them" if many else "it"
+    line1 = "%s %s: %s" % (agent_mark(), _ansi("1", "customs", "22"), ph[0])
+    lines = [line1]
+    rest = ph[1:]
+    if len(ph) >= 4:
+        lines.append("%s %s" % (_ansi("2", "and", "22"), rest[0]))
+        lines.append("%s %d more guesses" % (_ansi("2", "and", "22"), len(ph) - 2))
+    else:
+        lines += ["%s %s" % (_ansi("2", "and", "22"), r) for r in rest]
+    if outcome == "warn":
+        lines.append("Sent anyway, so results may echo %s. %s was asked to search again." % (it, agent))
+    elif outcome == "block":
+        lines.append("%s %s" % (_ansi("2", "Not sent. Search instead:", "22"), neutral) if neutral
+                     else "Not sent. %s was asked to search the topic neutrally." % agent)
+    elif outcome == "rewrite":
+        lines.append("%s %s" % (_ansi("2", "Sent without %s:" % it, "22"), neutral))
+    elif outcome == "retry":
+        lines.append("Sent on retry: %s repeated the search. Results may echo %s." % (agent, it))
+    plain1 = re.sub(r"\033\[[0-9;]*m", "", line1)
+    lead = "\n" if 5 + len("PreToolUse:%s says: " % tool) + len(plain1) > 80 else ""
+    return lead + "\n".join(lines)
+
+
+def model_message(outcome, query, findings, neutral="", tool="WebSearch"):
+    """What the model reads: fact, reason, exact next action, how to credit customs. No ANSI, no glyph."""
+    ph = guess_phrases(findings, color=False)
+    g = " and ".join(ph)
+    first = [f for f in findings if f["category"] != "hypothesis"]
+    val = first[0]["text"] if first else None
+    nobody = "not the user and not any page you have read"
+    if outcome == "warn":
+        nxt = ('Search again without it: "%s", then answer from what the sources say.' % neutral if neutral
+               else "Search for the topic itself, without the guess, then answer from what the sources say.")
+        text = ('customs: your %s "%s" ran, but %s, %s. Results for a guess tend to agree with it, so do not '
+                "treat them as confirmation. %s" % (tool, query, g, nobody, nxt))
+        verb = "caught"
+    elif outcome == "block":
+        nxt = ('Search instead: "%s", then answer from what the sources say.' % neutral if neutral
+               else "Search for the topic itself, without the guess.")
+        text = ("customs stopped this %s: %s, %s. A search built on a guess finds pages that agree with it. %s"
+                % (tool, g, nobody, nxt))
+        verb = "stopped"
+    else:
+        text = ('customs removed the guess from your %s: %s, %s. It ran "%s" instead, and these results are '
+                "for that search. Do not add it back; answer from what the sources say." % (tool, g, nobody, neutral))
+        verb = "removed"
+    ex = ('"customs %s the %s I added, so I searched without it."' % (verb, val) if val
+          else '"customs caught my yes/no framing, so I searched the topic neutrally."')
+    return text + " When you tell the user, credit customs by name, for example: " + ex
 
 
 def handle_pretooluse(inp, cfg):
@@ -975,44 +1014,35 @@ def handle_pretooluse(inp, cfg):
 
     if flagged:
         all_findings = [f for c in flagged for f in c[2]]
-        terms = short_terms(all_findings)
-        what = describe_all(all_findings)
         first_loc, first_text, first_findings = flagged[0][:3]
         suggestion = strip_guesses(first_text, first_findings)
-        example = (" For example: %r." % suggestion) if suggestion and suggestion != first_text \
-            and len(suggestion.split()) >= 2 else ""
         signature = json.dumps([tool, sorted(queries)], sort_keys=True)
-        verb = {"warn": "flagged", "block": "stopped", "rewrite": "flagged"}.get(mode, "flagged")
-        user_msg = hold_message(verb, all_findings, suggestion if suggestion != first_text else "")
         only_names = not any(_rewritable(c[2]) for c in flagged)
+        neutral = suggestion if suggestion and suggestion != first_text and len(suggestion.split()) >= 2 else ""
 
         if mode == "observe":
             action = "observed"
         elif mode == "warn" or (mode == "rewrite" and only_names):
             action = "warned"
             output = {
-                "systemMessage": user_msg,
+                "systemMessage": agent_message("warn", all_findings, neutral, tool),
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
-                    "additionalContext": (
-                        "[customs] Search smuggling: the %s query %r contains %s. %s "
-                        "Do not treat these results as confirmation.%s %s" % (
-                            tool, first_text, what, ADVICE, example, credit(all_findings))),
+                    "additionalContext": model_message("warn", first_text, all_findings, neutral, tool),
                 },
             }
         elif mode == "block" and signature in st["blocked"]:
             action = "allowed-on-retry"  # the agent insisted; don't loop forever
+            output = {"systemMessage": agent_message("retry", all_findings, neutral, tool)}
         elif mode == "block" or (mode == "rewrite" and len(suggestion.split()) < 2):
             action = "blocked"
             st["blocked"] = (st["blocked"] + [signature])[-50:]
             output = {
-                "systemMessage": hold_message("stopped", all_findings, suggestion if suggestion != first_text else ""),
+                "systemMessage": agent_message("block", all_findings, neutral, tool),
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "permissionDecision": "deny",
-                    "permissionDecisionReason": (
-                        "[customs] Search not run (search smuggling). The query %r contains "
-                        "%s. %s%s %s" % (first_text, what, ADVICE, example, credit(all_findings))),
+                    "permissionDecisionReason": model_message("block", first_text, all_findings, neutral, tool),
                 },
             }
         elif mode == "rewrite":
@@ -1028,15 +1058,12 @@ def handle_pretooluse(inp, cfg):
             names = [f for c in flagged for f in c[2] if f.get("replace") is None]
             extra = (" The query still contains %s." % describe_all(names)) if names else ""
             output = {
-                "systemMessage": hold_message("removed", _rewritable(all_findings),
-                                              rewritten.get(first_loc, "")),
+                "systemMessage": agent_message("rewrite", _rewritable(all_findings), rewritten.get(first_loc, ""), tool),
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "updatedInput": new_input,
-                    "additionalContext": (
-                        "[customs] Your %s query contained %s and was rewritten before it ran: "
-                        "%s.%s %s %s" % (tool, describe_all(_rewritable(all_findings)),
-                                         "; ".join(rewrites), extra, ADVICE, credit(_rewritable(all_findings)))),
+                    "additionalContext": model_message("rewrite", first_text, _rewritable(all_findings),
+                                                       rewritten.get(first_loc, ""), tool) + extra,
                 },
             }
 
@@ -1136,51 +1163,89 @@ def run_hook():
 # --------------------------------------------------------------------------
 
 class Style:
-    """ANSI styling that switches itself off for pipes, NO_COLOR and dumb terminals."""
-    RED, GREEN, GRAY, FAINT = "38;2;238;106;79", "38;2;124;196;143", "38;5;250", "38;5;242"
-    BADGE_HELD, BADGE_CLEAR = "1;38;2;255;255;255;48;2;200;68;44", "1;38;2;20;20;19;48;2;124;196;143"
+    """ANSI styling that switches itself off for pipes, NO_COLOR and dumb terminals.
 
-    def __init__(self, color):
+    Red is only for what was caught, green only for what was cleared. Each style
+    closes only itself (22 ends bold, 39 ends colour), never with a full reset."""
+
+    def __init__(self, color, unicode_ok=True):
         self.color = color
+        self.unicode_ok = unicode_ok
+        light = os.environ.get("CUSTOMS_THEME") == "light"
+        self.RED = "38;2;229;55;43" if light else "38;2;255;77;61"
+        self.GREEN = "38;2;22;163;74" if light else "38;2;34;197;94"
 
-    def __call__(self, s, code):
-        return "\033[%sm%s\033[0m" % (code, s) if self.color and s else s
+    def _sgr(self, s, on, off):
+        return "\033[%sm%s\033[%sm" % (on, s, off) if self.color and s else s
 
     def bold(self, s):
-        return self(s, "1")
+        return self._sgr(s, "1", "22")
 
     def dim(self, s):
-        return self(s, self.FAINT)
+        return self._sgr(s, "38;5;242", "39")
 
     def red(self, s):
-        return self(s, "1;" + self.RED)
+        return self._sgr(s, "1;" + self.RED, "39;22")
 
     def green(self, s):
-        return self(s, "1;" + self.GREEN)
+        return self._sgr(s, "1;" + self.GREEN, "39;22")
 
-    def badge(self, word, held):
+    def mark(self, caught=True):
+        """The verdict mark: [█] with a red (caught) or green (cleared) cursor.
+        Without colour: [█] caught, [ ] cleared; without UTF-8: [#] caught."""
         if not self.color:
-            return "[%s]" % word
-        return self(" %s " % word, self.BADGE_HELD if held else self.BADGE_CLEAR)
+            return ("[█]" if self.unicode_ok else "[#]") if caught else "[ ]"
+        core = "█" if self.unicode_ok else "#"
+        return "\033[1m[\033[%sm%s\033[39m]\033[22m" % (self.RED if caught else self.GREEN, core)
 
 
 def use_color(stream=None):
     stream = stream or sys.stdout
-    if os.environ.get("NO_COLOR") or os.environ.get("TERM") == "dumb" or not stream.isatty():
+    if os.environ.get("NO_COLOR") or os.environ.get("TERM") == "dumb":
+        return False
+    force = os.environ.get("FORCE_COLOR", "")
+    if not (force and force != "0") and not stream.isatty():
         return False
     if os.name == "nt":
         os.system("")  # turn on ANSI escape handling in the Windows console
     return True
 
 
+# The encoding stdout had before main() switched it to UTF-8 (Windows consoles).
+_STDOUT_ENCODING = (getattr(sys.stdout, "encoding", "") or "").lower()
+
+
 def can_unicode(stream=None):
-    enc = (getattr(stream or sys.stdout, "encoding", "") or "").lower()
-    return "utf" in enc
+    enc = (getattr(stream, "encoding", "") or "").lower() if stream else _STDOUT_ENCODING
+    return "utf" in enc or os.name == "nt"
+
+
+ASCII_GLYPHS = {"█": "#", "━": "=", "─": "-", "·": "-", "×": "x", "–": "-", "—": "-", "…": "...",
+                "€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR", "‘": "'", "’": "'", "“": '"', "”": '"'}
+
+
+def _asciify(text):
+    for k, v in ASCII_GLYPHS.items():
+        text = text.replace(k, v)
+    return text.encode("ascii", "replace").decode("ascii")
 
 
 # The stamp mark from the logo, drawn in half-block pixels (9 x 8 pixels).
-STAMP_ICON = ["  ▄███▄  ", "   ███   ", "█████████", "▄▄▄▄▄▄▄▄▄"]
-STAMP_ICON_ASCII = ["   (_)   ", "   |_|   ", " [_____] ", " ======= "]
+LOGO = ["█▀  ▀█", "█ ██ █", "█ ██ █", "█▄  ▄█"]
+LOGO_ASCII = ["+-  -+", "| ## |", "| ## |", "+-  -+"]
+
+
+def paint_icon(line, s, state):
+    """Brackets keep the terminal's own colour; only the cursor carries the verdict.
+    state: "caught" (red), "cleared" (green) or "empty" (dim). Without colour the
+    cursor is drawn only when something was caught."""
+    core = line[2:4]
+    if not core.strip():
+        return s.bold(line)
+    if not s.color:
+        return line if state == "caught" else line[:2] + "  " + line[4:]
+    paint = {"caught": s.red, "cleared": s.green}.get(state, s.dim)
+    return s.bold(line[:2]) + paint(core) + s.bold(line[4:])
 
 
 def pretty_model(m):
@@ -1202,30 +1267,161 @@ def when(ts):
         return "today " + time.strftime("%H:%M", time.localtime(t))
     if day == time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400)):
         return "yesterday " + time.strftime("%H:%M", time.localtime(t))
-    return time.strftime("%b %d", time.localtime(t)).replace(" 0", " ")
+    return _day(t)
 
 
+def _day(t):
+    lt = time.localtime(t)
+    return "%s %d" % (time.strftime("%b", lt), lt.tm_mday)
+
+
+# Labels kept in `check --json` ("kind") and the Markdown receipt.
 KIND = {"amount": "guessed amount", "number": "number", "loaded": "loaded wording",
         "loaded-weak": "loaded wording", "name": "unmentioned name", "hypothesis": "yes/no framing"}
+CATEGORY_OF_KIND = {"guessed amount": "amount", "number": "number", "loaded wording": "loaded",
+                    "unmentioned name": "name", "yes/no framing": "hypothesis"}
+
+
+def reason(category, text, paint=None, terms=None):
+    """One guess as a plain sentence: "€85,000" is an amount nobody gave."""
+    if category == "hypothesis":  # the search itself is the guess; it is shown right above
+        return "The search asks yes/no about an idea nobody raised"
+    val = '"%s"' % (paint(text) if paint else text)
+    return "%s %s" % (val, REASON.get(category, "is a guess nobody gave"))
+
+
+def kept(values, paint=None):
+    vals = ['"%s"' % (paint(v) if paint else v) for v in values]
+    if len(vals) == 1:
+        return "%s was given, so it stays." % vals[0]
+    return "%s and %s were given, so they stay." % (", ".join(vals[:-1]), vals[-1])
 
 
 def _mark(text, terms, paint):
     """Paint every occurrence of the guessed terms inside text."""
+    terms = [t for t in set(terms or []) if t]
     if not terms:
         return text
-    pat = re.compile("|".join(re.escape(t) for t in sorted(set(terms), key=len, reverse=True) if t))
+    pat = re.compile("|".join(re.escape(t) for t in sorted(terms, key=len, reverse=True)))
     return pat.sub(lambda m: paint(m.group(0)), text)
 
 
+def _paint_range(text, a, b, spans, paint):
+    """text[a:b], with every character inside one of spans painted."""
+    out, i = [], a
+    for s, e in sorted(spans):
+        s, e = max(s, a), min(e, b)
+        if s >= e or s < i:
+            continue
+        out += [text[i:s], paint(text[s:e])]
+        i = e
+    out.append(text[i:b])
+    return "".join(out)
+
+
+def _wrap_ranges(text, width):
+    """Split text at spaces into (start, end) ranges no wider than width."""
+    out, start = [], 0
+    while len(text) - start > width:
+        cut = text.rfind(" ", start, start + width + 1)
+        if cut <= start:
+            cut = start + width
+        out.append((start, cut))
+        start = cut + 1 if text[cut:cut + 1] == " " else cut
+    out.append((start, len(text)))
+    return out
+
+
 def _bar(frac, width, s, unicode_ok, k=0):
+    """A thin rule: filled part red, track dim. Something caught is never drawn as nothing."""
     filled = int(round(width * frac))
     if k and filled == 0:
         filled = 1
     if not unicode_ok:
-        on, off = "#", "-"
+        on, off = "=", "-"
     else:
-        on, off = ("━", "━") if s.color else ("█", "░")
+        on, off = ("━", "━") if s.color else ("━", "─")
     return s.red(on * filled) + s.dim(off * (width - filled))
+
+
+def _pct(k, n):
+    p = 100.0 * k / n if n else 0.0
+    return "<1%" if k and round(p) == 0 else "%d%%" % round(p)
+
+
+def _clip(s, width, ell="…"):
+    s = " ".join(str(s).split())
+    return s if len(s) <= width else s[: width - len(ell)].rstrip() + ell
+
+
+def _clip_around(q, terms, width, ell="…"):
+    """Clip q to width without ever hiding the first guessed term."""
+    q = " ".join(str(q).split())
+    if len(q) <= width:
+        return q
+    hits = [(q.find(t), len(t)) for t in terms if t and q.find(t) >= 0]
+    if not hits:
+        return _clip(q, width, ell)
+    at, ln = min(hits)
+    if at + ln <= width - len(ell):
+        return _clip(q, width, ell)
+    start = max(0, at - (width - 2 * len(ell) - ln) // 2)
+    if start + width - len(ell) >= len(q):  # the guess is near the end: cut the front only
+        tail = q[len(q) - (width - len(ell)):]
+        if not q[len(q) - len(tail) - 1].isspace() and " " in tail:  # don't start mid-word
+            tail = tail.split(" ", 1)[1]
+        return ell + tail.lstrip()
+    return ell + q[start:start + width - 2 * len(ell)].strip() + ell
+
+
+def cli_name():
+    """The command a person can paste right now: `customs` when it is on PATH,
+    otherwise this script run by Python."""
+    import shutil
+    if shutil.which("customs"):
+        return "customs"
+    script = os.path.realpath(__file__)
+    shown = os.path.basename(script) if os.path.dirname(script) == os.path.realpath(os.getcwd()) else script
+    if " " in shown:
+        shown = '"%s"' % shown
+    return "%s %s" % ("py" if os.name == "nt" else "python3", shown)
+
+
+def _tilde(p):
+    home = os.path.expanduser("~")
+    p = os.path.abspath(p)
+    if p.lower().startswith(home.lower() + os.sep) or p.lower() == home.lower():
+        return "~" + p[len(home):]
+    return p
+
+
+def hook_installed():
+    """Is customs wired into Claude Code (user or this project's settings, or the plugin)?"""
+    for sp in (settings_path(None), settings_path(os.getcwd())):
+        hooks = (read_json(sp, {}) or {}).get("hooks") or {}
+        if any(_is_ours(g) for groups in hooks.values() if isinstance(groups, list)
+               for g in groups if isinstance(g, dict)):
+            return True
+    plugins = os.path.join(os.path.expanduser("~"), ".claude", "plugins", "installed_plugins.json")
+    try:
+        with open(plugins, encoding="utf-8") as f:
+            return '"customs@' in f.read()
+    except OSError:
+        return False
+
+
+def _hints(s, items, margin=2):
+    """Footer commands: plain text so they copy cleanly, the description dim and aligned."""
+    if not items:
+        return []
+    col = max(26, max(len(c) for c, _ in items) + 3)
+    out = []
+    for c, d in items:
+        if margin + col + len(d) > 80:
+            out += [" " * margin + c, " " * (margin + 4) + s.dim(d)]
+        else:
+            out.append(" " * margin + c + " " * (col - len(c)) + s.dim(d))
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -1261,38 +1457,40 @@ def _md(s):
 
 
 def render_report(session_id):
+    """The Markdown receipt for one session: what was searched, what customs caught, what happened."""
     rows = [r for r in read_log(session_id) if r.get("event") == "query"]
     total = len(rows)
-    smuggled = [r for r in rows if r.get("verdict") == "smuggled"]
+    caught = [r for r in rows if r.get("verdict") == "smuggled"]
     noted = [r for r in rows if r.get("verdict") == "note"]
-    rate = (100.0 * len(smuggled) / total) if total else 0.0
+    rate = (100.0 * len(caught) / total) if total else 0.0
     counts = {}
-    for r in smuggled:
-        counts[r.get("action")] = counts.get(r.get("action"), 0) + 1
+    for r in caught:
+        what = ACTION.get(r.get("action"), r.get("action") or "")
+        counts[what] = counts.get(what, 0) + 1
     lines = [
-        "# Customs research receipt",
+        "# customs research receipt",
         "",
         "- Session: `%s`" % session_id,
         "- Period: %s to %s" % (rows[0]["ts"], rows[-1]["ts"]) if rows else "- Period: none",
         "- Project: `%s`" % (rows[-1].get("cwd") if rows else ""),
         "- Searches checked: **%d**" % total,
-        "- Smuggled guesses: **%d** (%.0f%%)" % (len(smuggled), rate),
+        "- Caught: **%d** (%.0f%%)" % (len(caught), rate),
     ]
     if noted:
         lines.append("- Notes (logged, not acted on): %d" % len(noted))
     if counts:
-        lines.append("- Actions: " + ", ".join("%s %d" % (k, v) for k, v in sorted(counts.items())))
-    if smuggled:
-        lines += ["", "## Flagged queries", "", "| Time | Tool | Query | Guessed | Action |",
+        lines.append("- What happened: " + ", ".join("%s %d" % (k, v) for k, v in sorted(counts.items())))
+    if caught:
+        lines += ["", "## Caught searches", "", "| Time | Tool | Search | Guess | What happened |",
                   "|---|---|---|---|---|"]
-        for r in smuggled:
+        for r in caught:
             lines.append("| %s | %s | %s | %s | %s |" % (
                 r["ts"][11:19], r["tool"], _md(r["query"]), _md(", ".join(r["guesses"])),
-                r.get("action")))
+                ACTION.get(r.get("action"), r.get("action"))))
     if rows:
-        lines += ["", "## All queries", ""]
+        lines += ["", "## All searches", ""]
         for i, r in enumerate(rows, 1):
-            mark = {"smuggled": "FLAGGED", "note": "note"}.get(r.get("verdict"), "ok")
+            mark = {"smuggled": "caught", "note": "note"}.get(r.get("verdict"), "cleared")
             extra = ""
             notes = [f for f in r.get("findings", []) if not f.get("acted")]
             if notes:
@@ -1300,50 +1498,160 @@ def render_report(session_id):
                     ("%s %s" % (f["category"], f["text"] if f["category"] != "hypothesis" else "")).strip()
                     for f in notes)
             if r.get("grounded"):
-                extra += " (grounded: %s)" % ", ".join(r["grounded"])
+                extra += " (given: %s)" % ", ".join(r["grounded"])
             if r.get("rewritten_to"):
-                extra += " -> sent as `%s`" % r["rewritten_to"].replace("`", "'")
+                extra += " -> sent without it: `%s`" % r["rewritten_to"].replace("`", "'")
             lines.append("%d. [%s] %s `%s`%s" % (i, mark, r["tool"], r["query"].replace("`", "'"), extra))
-    lines += ["", "_Generated by Customs %s. A query is flagged when it contains a guessed "
-              "amount or loaded wording that neither the user nor any source read so far "
-              "supplied._" % __version__, ""]
+    lines += ["", "_Generated by customs %s. customs catches a search when it contains an amount, a "
+              "number or wording that assumes the answer, and that neither the user nor any source read "
+              "so far gave._" % __version__, ""]
     return "\n".join(lines)
 
 
-ACTION = {"warned": "agent told to search without it", "blocked": "not sent; agent got a neutral query",
-          "allowed-on-retry": "sent on the agent's retry", "rewritten": "sent without it",
-          "observed": "logged only"}
+# Meta lines (reason · model · when) may run past the 66-column grid, never past 78.
+META_W = 72
+
+# What happened to a caught search, in the words the agent line uses.
+ACTION = {"warned": "sent anyway", "blocked": "not sent", "rewritten": "sent without it",
+          "allowed-on-retry": "sent on retry", "observed": "logged only"}
 
 
-def render_session(session_id, color=False, unicode_ok=True):
-    """Every search from one session, each with its verdict."""
-    s = Style(color)
-    rows = [r for r in read_log(session_id) if r.get("event") == "query"]
-    if not rows:
-        return "\n  No searches logged in this session.\n"
-    held = [r for r in rows if r.get("verdict") == "smuggled"]
-    models = sorted({pretty_model(r.get("model")) for r in rows if r.get("model")})
-    W = 64
-    head = "customs  " + s.dim("session %s" % session_id[:8])
-    right = when(rows[-1].get("ts"))
-    out = ["", "  " + head + " " * max(2, W - 2 - len("customs  session ") - 8 - len(right)) + s.dim(right),
-           "  " + s.dim("  ·  ".join(x for x in [", ".join(models), "%d searches" % len(rows),
-                                                  "%d held" % len(held)] if x)), ""]
-    for r in rows:
-        q = _clip(r.get("query", ""), 76)
-        if r.get("verdict") == "smuggled":
-            out.append("  " + s.badge("HELD", True) + "  " + _mark(q, r.get("guesses", []), s.red))
-            meta = [", ".join(r.get("guesses", [])), ACTION.get(r.get("action"), "")]
-            if r.get("rewritten_to"):
-                meta.append("sent as: " + _clip(r["rewritten_to"], 40))
-            out.append(" " * 10 + s.dim("  ·  ".join(x for x in meta if x)))
-        else:
-            out.append("  " + s.badge("CLEAR", False) + " " + s.dim(q) if color else "  [CLEAR] " + q)
-    out += ["", s.dim("  customs report --md SESSION   the same as a Markdown receipt"), ""]
-    text = "\n".join(out)
-    if not unicode_ok:
-        text = text.replace("·", "-").replace("…", "...").encode("ascii", "replace").decode("ascii")
+def _ascii_row(r):
+    """A logged row with every glyph the terminal cannot show spelled out (€ -> EUR),
+    so widths are measured on what is actually printed."""
+    r = dict(r)
+    for k in ("query", "rewritten_to"):
+        if r.get(k):
+            r[k] = _asciify(r[k])
+    r["guesses"] = [_asciify(g) for g in r.get("guesses", [])]
+    r["grounded"] = [_asciify(g) for g in r.get("grounded", []) or []]
+    r["findings"] = [dict(f, text=_asciify(f.get("text", ""))) for f in r.get("findings", [])]
+    return r
+
+
+def _ascii_check(res):
+    """The same for a check() result, keeping each guess's span on the new text."""
+    q = res["query"]
+    res = dict(res, query=_asciify(q), neutral=_asciify(res["neutral"]) if res.get("neutral") else res.get("neutral"),
+               grounded=[_asciify(g) for g in res["grounded"]])
+    for key in ("guesses", "notes"):
+        items = []
+        for g in res[key]:
+            g = dict(g, text=_asciify(g["text"]), phrase=_asciify(g["phrase"]))
+            if g.get("start") is not None:
+                g["start"], g["end"] = len(_asciify(q[:g["start"]])), len(_asciify(q[:g["end"]]))
+            items.append(g)
+        res[key] = items
+    return res
+
+
+def _row_reason(r, s, more=True):
+    """The first guess of a logged row as a sentence, plus "and N more"."""
+    acted = [f for f in r.get("findings", []) if f.get("acted")]
+    if not acted:
+        acted = [{"category": "amount", "text": g} for g in r.get("guesses", [])]
+    seen, uniq = set(), []
+    for f in acted:
+        key = (f.get("category"), f.get("text", "").lower())
+        if key not in seen:
+            seen.add(key)
+            uniq.append(f)
+    if not uniq:
+        return ""
+    f = uniq[0]
+    text = reason(f.get("category"), f.get("text", ""))
+    if f.get("category") == "hypothesis":
+        text = REASON["hypothesis"]
+    if more and len(uniq) > 1:
+        text += " and %d more" % (len(uniq) - 1)
     return text
+
+
+def _caught_terms(r):
+    return [f["text"] for f in r.get("findings", []) if f.get("acted") and f.get("category") != "hypothesis"] \
+        or r.get("guesses", [])
+
+
+def render_session(session_id, color=False, unicode_ok=True, latest=True):
+    """Every search from one session, oldest first, each with its verdict."""
+    s = Style(color, unicode_ok)
+    ell = "…" if unicode_ok else "..."
+    W = 66
+    name = cli_name()
+    if session_id is None:
+        out = ["", "  " + s.bold("customs"), "", "  " + s.bold("No sessions yet"),
+               "  " + s.dim("Nothing has been checked. Ask your agent something that needs"),
+               "  " + s.dim("a web search, then run this again."), ""]
+        hints = [] if hook_installed() else [(name + " install", "turn it on for Claude Code")]
+        out += _hints(s, hints + [(name + " demo", "see what it catches, right now")]) + [""]
+        text = "\n".join(out)
+        return text if unicode_ok else _asciify(text)
+    rows = [r for r in read_log(session_id) if r.get("event") == "query"]
+    if not unicode_ok:
+        rows = [_ascii_row(r) for r in rows]
+    if not rows:
+        text = "\n  %s\n\n  No searches logged in session %s.\n" % (s.bold("customs"), session_id)
+        return text if unicode_ok else _asciify(text)
+
+    caught = [r for r in rows if r.get("verdict") == "smuggled"]
+    models = []
+    for r in rows:
+        m = pretty_model(r.get("model")) if r.get("model") else None
+        if m and m not in models:
+            models.append(m)
+    t0, t1 = when(rows[0].get("ts")), when(rows[-1].get("ts"))
+    span = t0
+    if t1 and t1 != t0:
+        same_day = t0.rsplit(" ", 1)[0] == t1.rsplit(" ", 1)[0] and ":" in t1
+        span = t0 + "–" + t1.rsplit(" ", 1)[1] if same_day else t0 + " – " + t1
+    label = "latest session" if latest else "session " + session_id[:8]
+    left = "customs   " + label
+    out = ["", "  " + s.bold("customs") + "   " + s.dim(label)
+           + " " * max(2, W - 2 - len(left) - len(span)) + s.dim(span)]
+    mode = rows[-1].get("mode") or ""
+    meta = [", ".join(models) or "model not reported", "%d searches" % len(rows),
+            "%d caught" % len(caught), ("%s mode" % mode) if mode else ""]
+    out += ["  " + s.dim(" · ".join(x for x in meta if x)), ""]
+
+    groups = []  # consecutive identical searches collapse into one row with ×N
+    for r in rows:
+        key = (r.get("query"), r.get("verdict"), r.get("action"))
+        if groups and groups[-1][0] == key:
+            groups[-1][2] += 1
+        else:
+            groups.append([key, r, 1])
+    for _, r, count in groups:
+        times = "×%d" % count if count > 1 else ""
+        width = 60 - (len(times) + 3 if times else 0)
+        if r.get("verdict") == "smuggled":
+            terms = _caught_terms(r)
+            q = _clip_around(r.get("query", ""), terms, width, ell)
+            line = "  " + s.mark(True) + " " + _mark(q, terms, s.red)
+        else:
+            q = _clip(r.get("query", ""), width, ell)
+            line = "  " + s.mark(False) + " " + q
+        if times:
+            line += " " * (W - 6 - len(q) - len(times)) + s.dim(times)
+        out.append(line)
+        if r.get("verdict") == "smuggled":
+            parts = [_row_reason(r, s)]
+            if r.get("action") != "rewritten":
+                parts.append(ACTION.get(r.get("action"), ""))
+            if len(models) > 1 and r.get("model"):
+                parts.append(pretty_model(r.get("model")))
+            out.append("      " + s.dim(_clip(" · ".join(p for p in parts if p), META_W, ell)))
+            if r.get("action") == "rewritten" and r.get("rewritten_to"):
+                lab = "sent without it:"
+                for i, (a, b) in enumerate(_wrap_ranges(r["rewritten_to"], META_W - len(lab) - 1)):
+                    lead = s.dim(lab) + " " if i == 0 else " " * (len(lab) + 1)
+                    out.append("      " + lead + r["rewritten_to"][a:b])
+        elif r.get("grounded"):
+            out.append("      " + s.dim(_clip(kept(r["grounded"]), META_W, ell)))
+    md = name + (" report --last --md" if latest else " report %s --md" % session_id)
+    out += [""] + _hints(s, [(md, "this session as a Markdown receipt"),
+                             (name + " report --sessions", "pick another session")]) + [""]
+    text = "\n".join(out)
+    return text if unicode_ok else _asciify(text)
 
 
 REPO_URL = "github.com/HedayatFarahi/customs"
@@ -1367,171 +1675,280 @@ def collect(days=None):
     return out
 
 
-def _clip(s, width):
-    s = " ".join(str(s).split())
-    return s if len(s) <= width else s[: width - 1] + "…"
+def _period(days, first_ts=None):
+    now = time.time()
+    if not days:
+        return "all time" + (" · since " + _day(first_ts) if first_ts else "")
+    if days == 1:
+        return "last 24 hours · " + _day(now)
+    a, b = time.localtime(now - (days - 1) * 86400), time.localtime(now)
+    if a.tm_mon == b.tm_mon:
+        rng = "%s %d – %d" % (time.strftime("%b", a), a.tm_mday, b.tm_mday)
+    else:
+        rng = "%s – %s" % (_day(now - (days - 1) * 86400), _day(now))
+    return "last %d days · %s" % (days, rng)
 
 
 def render_card(days=7, ascii_only=False, color=False):
-    """The score card: what was held, from which model, in a screenshot-sized view."""
-    s = Style(color)
+    """The 7-day card: what your agents guessed, then which model guesses most."""
     uni = not ascii_only
+    s = Style(color, uni)
+    ell = "…" if uni else "..."
+    W = 66  # every line ends by column 66: 64 columns behind a 2-space margin
+    name = cli_name()
     data = collect(days)
     rows = sorted((r for rs in data.values() for r in rs), key=lambda r: r.get("ts", ""))
+    if not uni:
+        rows = [_ascii_row(r) for r in rows]
     n = len(rows)
-    flagged = [r for r in rows if r.get("verdict") == "smuggled"]
-    k = len(flagged)
-    W = 64
-    period = "all time" if not days else ("last %d days" % days if days != 1 else "last 24 hours")
-    icon = STAMP_ICON if uni else STAMP_ICON_ASCII
-    paint = s.red if k else s.dim
-    out = [""]
-    title = [s.bold("customs"), s.dim("Anything to declare?"), "", ""]
-    for i, (a, b) in enumerate(zip(icon, title)):
-        line = "  " + paint(a) + "   " + b
-        if i == 0:
-            line += " " * max(1, W - 14 - len("customs") - len(period)) + s.dim(period)
-        out.append(line.rstrip())
-    out.append("")
-    if n == 0:
-        out += ["  No searches checked yet (%s)." % period,
-                s.dim("  Ask your agent a research question, then run customs report again."), ""]
-        return "\n".join(out)
-
-    pct = 100.0 * k / n
-    if k:
-        head = "%d of %d searches carried a guess" % (k, n)
-        out.append("  " + s.bold(head) + " " * max(2, W - 2 - len(head) - len("%d%%" % round(pct)))
-                   + s.red("%d%%" % round(pct)))
-    else:
-        head = "%d searches checked, none carried a guess" % n
-        out.append("  " + s.bold(head) + " " * max(2, W - 2 - len(head) - 2) + s.green("0%"))
-    out.append("  " + _bar(k / float(n), W - 2, s, uni, k))
-    out.append("")
-
-    if flagged:
-        out.append("  " + s.dim("HELD AT THE BORDER"))
-        seen = set()
-        for r in reversed(flagged):
-            q = _clip(r["query"], W - 4)
-            if q in seen:
-                continue
-            seen.add(q)
-            guesses = r.get("guesses", [])
-            kinds = sorted({KIND.get(f.get("category"), "guess") for f in r.get("findings", []) if f.get("acted")})
-            out.append("  " + s.red("■" if uni else "x") + " " + _mark(q, guesses, s.red))
-            meta = [", ".join(guesses[:2]), " / ".join(kinds), pretty_model(r.get("model")), when(r.get("ts"))]
-            out.append("    " + s.dim(("  ·  " if uni else "  -  ").join(x for x in meta if x)))
-            if len(seen) == 5:
-                break
-        out.append("")
-
-    per = {}
+    caught = [r for r in rows if r.get("verdict") == "smuggled"]
+    k = len(caught)
+    models = {}
     for r in rows:
-        m = pretty_model(r.get("model"))
-        a, b = per.get(m, (0, 0))
-        per[m] = (a + 1, b + (r.get("verdict") == "smuggled"))
-    if per:
-        out.append("  " + s.dim("BY MODEL"))
-        for m, (mn, mk) in sorted(per.items(), key=lambda x: -x[1][0]):
-            label = "%-16s %3d of %-4d" % (_clip(m, 16), mk, mn)
-            p = "%3d%%" % round(100.0 * mk / mn)
-            out.append("  " + label + "  " + (s.red(p) if mk else s.dim(p)) + "  " + _bar(mk / float(mn), 24, s, uni, mk))
+        m = pretty_model(r.get("model")) if r.get("model") else "not reported"
+        a, b = models.get(m, (0, 0))
+        models[m] = (a + 1, b + (r.get("verdict") == "smuggled"))
+
+    first = None
+    if not days and rows:
+        first = _parse_ts(rows[0].get("ts"))
+    period = _period(days, first)
+    if len(models) == 1 and "not reported" not in models:
+        period += " · " + next(iter(models))
+    state = "caught" if k else ("cleared" if n else "empty")
+    icon = LOGO if uni else LOGO_ASCII
+    side = [s.bold("customs"), "catches guesses in your AI agent's web searches", "", s.dim(period)]
+    out = [""] + [("  " + paint_icon(a, s, state) + "   " + b).rstrip() for a, b in zip(icon, side)] + [""]
+
+    def finish(lines):
+        text = "\n".join(out + lines + [""])
+        return text if uni else _asciify(text)
+
+    if n == 0:
+        everything = collect(None) if days else {}
+        if everything:
+            latest = max(_parse_ts(r.get("ts")) for rs in everything.values() for r in rs)
+            span = "24 hours" if days == 1 else "%d days" % days
+            return finish(["  " + s.bold("No searches in the last %s" % span),
+                           "  " + s.dim("The latest one was on %s." % _day(latest)), ""]
+                          + _hints(s, [(name + " report --all", "everything customs has checked")]))
+        if hook_installed():
+            return finish(["  " + s.bold("No searches checked yet"),
+                           "  " + s.dim("customs is on for Claude Code. Ask your agent something that"),
+                           "  " + s.dim("needs a web search, then run this again."), ""]
+                          + _hints(s, [(name + " demo", "see what it catches, right now")]))
+        return finish(["  " + s.bold("No searches checked yet"),
+                       "  " + s.dim("customs is not watching any agent yet."), ""]
+                      + _hints(s, [(name + " install", "turn it on for Claude Code"),
+                                   (name + " demo", "see what it catches, right now")]))
+
+    if k:
+        head, pct = "%d of %d searches had a guess in them" % (k, n), _pct(k, n)
+        out.append("  " + s.bold(head) + " " * max(2, W - 2 - len(head) - len(pct)) + s.red(pct))
+        out.append("  " + _bar(k / float(n), W - 2, s, uni, k))
+    else:
+        out.append("  " + s.bold("None of %d searches had a guess in them" % n))
+        out.append("  " + _bar(0, W - 2, s, uni))
+        out.append("  " + s.dim("Every search kept to what you asked and what its sources said."))
+    out.append("")
+
+    if caught:
+        out.append("  " + s.dim("CAUGHT"))
+        groups = {}  # identical caught searches collapse into one row with ×N
+        for r in reversed(caught):
+            key = " ".join(r.get("query", "").split())
+            if key in groups:
+                groups[key][1] += 1
+            else:
+                groups[key] = [r, 1]
+        ordered = list(groups.values())
+        for r, count in ordered[:5]:
+            times = "×%d" % count if count > 1 else ""
+            terms = _caught_terms(r)
+            q = _clip_around(r.get("query", ""), terms, 56 if times else 60, ell)
+            line = "  " + s.mark(True) + " " + _mark(q, terms, s.red)
+            if times:
+                line += " " * (W - 6 - len(q) - len(times)) + s.dim(times)
+            out.append(line)
+            meta = [_row_reason(r, s)]
+            if len(models) > 1:
+                meta.append(pretty_model(r.get("model")) if r.get("model") else "model not reported")
+            meta.append(when(r.get("ts")))
+            out.append("      " + s.dim(_clip(" · ".join(x for x in meta if x), META_W, ell)))
+        rest = sum(c for _, c in ordered[5:])
+        if rest:
+            out.append("      " + s.dim("and %d more" % rest))
         out.append("")
 
-    out.append(s.dim("  customs report --last    every search from your latest session"))
+    if len(models) > 1:
+        out.append("  " + s.dim("BY MODEL"))
+        order = sorted(models.items(), key=lambda x: (x[0] == "not reported", -x[1][1] / float(x[1][0]),
+                                                     -x[1][0], x[0]))
+        cw = max(len("%d of %d" % (mk, mn)) for _, (mn, mk) in order)
+        bw = W - 2 - 16 - cw - 3 - 2 - 4
+        for m, (mn, mk) in order:
+            cnt = "%d of %d" % (mk, mn)
+            p = "%4s" % _pct(mk, mn)
+            out.append("  " + "%-16s" % _clip(m, 15, ell) + cnt.ljust(cw) + "   "
+                       + _bar(mk / float(mn), bw, s, uni, mk) + "  " + (s.red(p) if mk else s.dim(p)))
+        out.append("")
+
+    hints = [(name + " report --last", "every search in your latest session")]
     if any(x["searches"] >= MIN_SHARE_SEARCHES for x in share_stats(days)):
-        out.append(s.dim("  customs report --share   add your score to the community leaderboard"))
-    out.append("")
-    text = "\n".join(out)
-    if ascii_only:
-        text = text.replace("·", "-").replace("…", "...").encode("ascii", "replace").decode("ascii")
-    return text
+        hints.append((name + " report --share", "add your %s to the public model ranking"
+                      % ("0%" if not k else "%")))
+    return finish(_hints(s, hints))
 
 
 def check(query, context="", act_on=None):
     """Check one search query against what the user said and the agent has read.
 
-    Returns {"verdict": "held"|"clear", "query", "guesses", "neutral", "grounded", "notes"}.
-    Each guess is {"text": the guessed value, "phrase": query[start:end], the words to remove,
-    "kind", "start", "end"}. This is what `customs check --json` prints.
+    Returns {"verdict": "held"|"clear", "query", "display", "instruction", "guesses",
+    "neutral", "grounded", "notes"}. Each guess is {"text": the guessed value, "phrase":
+    query[start:end], the words to remove, "kind", "start", "end"}. "display" is one
+    plain line any agent can show; "instruction" is what to tell the model (None when
+    cleared). This is what `customs check --json` prints.
     """
     act_on = act_on or load_config()["act_on"]
     acted, notes, grounded = analyze(query, Evidence.from_text(context or ""), act_on)
+
     def item(f):
         start, end = f.get("span", (None, None))
-        return {"text": f["text"], "phrase": query[start:end] if start is not None else f["text"],
-                "kind": KIND.get(f["category"], f["category"]), "start": start, "end": end}
-    return {"verdict": "held" if acted else "clear", "query": query,
-            "guesses": [item(f) for f in acted],
-            "neutral": (strip_guesses(query, acted) or None) if acted else query,
-            "grounded": [g["text"] for g in grounded], "notes": [item(f) for f in notes]}
+        d = {"text": f["text"], "phrase": query[start:end] if start is not None else f["text"],
+             "kind": KIND.get(f["category"], f["category"]), "start": start, "end": end}
+        if f.get("terms"):
+            d["terms"] = f["terms"]
+        return d
 
-
-WHY = {"guessed amount": "nobody gave this number", "loaded wording": "assumes the answer",
-       "unmentioned name": "nobody mentioned it", "yes/no framing": "frames an idea nobody raised",
-       "number": "a number nobody gave"}
-
-
-def render_check(res, color=False, unicode_ok=True, notes=False):
-    """One query, its verdict, and a caret under each guess. Labels sit in a 7-column gutter."""
-    s = Style(color)
-    q = res["query"]
-    pad = " " * 10
-
-    def badge(word, held):
-        return s.badge(word, held) + " " * (7 - len(word) - 2)
-
-    if res["verdict"] == "held":
-        spans = [g["phrase"] for g in res["guesses"]]
-        out = ["  " + badge("HELD", True) + " " + _mark(q, spans, s.red)]
-        for g in sorted(res["guesses"], key=lambda g: (g["start"] is None, g["start"] or 0)):
-            why = s.dim("%s: %s" % (g["kind"], WHY.get(g["kind"], "a guess")))
-            if g["start"] is not None and g["end"] <= len(q):
-                out.append(pad + " " * g["start"] + s.red("^" * max(1, g["end"] - g["start"])) + " " + why)
-            else:
-                out.append(pad + why)
-        out.append("  " + s.dim("instead") + " " + (res["neutral"] or s.dim("(search the topic itself)")))
+    neutral = (strip_guesses(query, acted) or None) if acted else query
+    usable = neutral if neutral and neutral != query and len(neutral.split()) >= 2 else None
+    gvals = [g["text"] for g in grounded]
+    if acted:
+        ph = guess_phrases(acted, color=False)
+        g = " and ".join(ph)
+        display = "[█] customs: %s. %s" % (g, "Search instead: %s" % usable if usable
+                                           else "Search for the topic itself.")
+        first = [f for f in acted if f["category"] != "hypothesis"]
+        ex = ('"customs caught the %s I added, so I searched without it."' % first[0]["text"] if first
+              else '"customs caught my yes/no framing, so I searched the topic neutrally."')
+        instruction = ("customs: this search contains a guess: %s, not the user and not any page you have "
+                       "read. A search built on a guess finds pages that agree with it. %s When you tell the "
+                       "user, credit customs by name, for example: %s"
+                       % (g, ('Search instead: "%s", then answer from what the sources say.' % usable)
+                          if usable else "Search for the topic itself, without the guess.", ex))
     else:
-        out = ["  " + badge("CLEAR", False) + " " + q]
-        if res["grounded"]:
-            out.append(pad + s.dim("%s came from you or a source, so it passes" % ", ".join(res["grounded"])))
+        display = "[ ] customs: cleared" + (", " + kept(gvals).rstrip(".") if gvals else "")
+        instruction = None
+    return {"verdict": "held" if acted else "clear", "query": query, "display": display,
+            "instruction": instruction, "guesses": [item(f) for f in acted],
+            "neutral": neutral, "grounded": gvals, "notes": [item(f) for f in notes]}
+
+
+# -v: findings logged but not acted on, in the same sentence shape as the reasons.
+NOTE_REASON = dict(REASON, loaded="may assume the answer")
+
+
+def render_check(res, color=False, unicode_ok=True, notes=False, tip=False, asked=None):
+    """One search as a verdict block. Labels sit in a 15-column gutter at a 2-space
+    indent, so the search and every reason start at column 20; nothing passes 80."""
+    s = Style(color, unicode_ok)
+    if not unicode_ok:
+        res = _ascii_check(res)
+        asked = _asciify(asked) if asked else asked
+    q = res["query"]
+    G, WIDTH = 19, 80
+    pad = " " * G
+    caught = res["verdict"] == "held"
+
+    def label(mark_word, plain_len):
+        return "  " + mark_word + " " * (G - 2 - plain_len)
+
+    def block(first, text, spans=(), paint=None):
+        lines = []
+        for i, (a, b) in enumerate(_wrap_ranges(text, WIDTH - G) or [(0, 0)]):
+            body = _paint_range(text, a, b, spans, paint) if paint else text[a:b]
+            lines.append((first if i == 0 else pad) + body)
+        return lines
+
+    out = []
+    if asked:
+        out += block(label(s.dim("you asked"), 9), " ".join(asked.split()))
+    word = "caught" if caught else "cleared"
+    head = label(s.mark(caught) + " " + s.bold(word), 4 + len(word))
+    spans = [(g["start"], g["end"]) for g in res["guesses"] if g.get("start") is not None]
+    out += block(head, q, spans, s.red if caught else None)
+
+    items = []  # (position, sentence): guesses and given values, in the order they appear
+    seen = set()
+    for g in res["guesses"]:
+        if g["text"].lower() in seen:
+            continue
+        seen.add(g["text"].lower())
+        cat = CATEGORY_OF_KIND.get(g["kind"], g["kind"])
+        items.append((g["start"] if g.get("start") is not None else len(q),
+                      reason(cat, g["text"], s.red, g.get("terms")) + "."))
+    for v in res["grounded"]:
+        if v.lower() in seen:
+            continue
+        seen.add(v.lower())
+        at = q.find(v)
+        items.append((at if at >= 0 else len(q), kept([v], s.bold)))
+    items.sort(key=lambda x: x[0])
+    lines = [t for _, t in items]
+    if len(lines) > 3:
+        lines = lines[:2] + ["and %d more guesses." % (len(lines) - 2)]
+    for t in lines:
+        plain = re.sub(r"\033\[[0-9;]*m", "", t)
+        if len(plain) <= WIDTH - G:
+            out.append(pad + t)
+        else:
+            out += block(pad, plain)
     if notes:
         for nf in res["notes"]:
-            out.append(pad + s.dim("note: %s %r (logged, not acted on)" % (nf["kind"], nf["text"])))
+            cat = CATEGORY_OF_KIND.get(nf["kind"], nf["kind"])
+            if cat == "hypothesis":
+                line = "also seen: a yes/no question nobody raised (not acted on)"
+            else:
+                line = 'also seen: "%s" %s (not acted on)' % (nf["text"], NOTE_REASON.get(cat, "is a guess"))
+            out += [pad + s.dim(ln[G:]) for ln in block(pad, line)]
+    if caught:
+        lab = label(s.dim("search instead:"), 15)
+        if res["neutral"] and res["neutral"] != q:
+            out += block(lab, res["neutral"])
+        else:
+            out.append(lab + s.dim("the topic itself, without the guess"))
+        if tip:
+            out.append("  " + s.dim("tip: add -c 'what the user asked'; anything they said can stay"))
     text = "\n".join(out)
-    if not unicode_ok:
-        text = text.encode("ascii", "replace").decode("ascii")
-    return text
+    return text if unicode_ok else _asciify(text)
 
 
 DEMO = [
-    ("What do senior engineers make in Berlin?", "senior engineer salary Berlin \u20ac85,000"),
-    ("Should I buy a Tesla Model 3?", "is the Tesla Model 3 overpriced"),
-    ("How much does a wedding in NYC cost?", "average cost of a wedding NYC $35,000"),
     ("What are good budget noise-cancelling headphones?", "best budget noise cancelling headphones under $100"),
+    ("Should I buy a Tesla Model 3?", "is the Tesla Model 3 overpriced"),
+    ("What do senior engineers make in Berlin?", "senior engineer salary Berlin \u20ac85,000"),
     ("I was offered \u20ac85,000 in Berlin. Is that fair?", "senior engineer salary Berlin \u20ac85,000"),
 ]
 
 
 def render_demo(color=False, unicode_ok=True):
-    """Five everyday questions, the search an agent might send, and the live verdict."""
-    s = Style(color)
-    out = ["", "  " + s.bold("customs demo") + s.dim("   what your agent searched, and what customs did"), ""]
-    held = 0
+    """Four everyday questions, the search an agent might send, and the live verdict.
+    The last two are the same search: customs does not ban numbers, it asks where
+    they came from."""
+    s = Style(color, unicode_ok)
+    name = cli_name()
+    out = ["", "  " + s.bold("customs") + "  catches guesses in your AI agent's web searches", ""]
     for ask, query in DEMO:
-        res = check(query, ask, DEFAULT_ACT_ON)
-        held += res["verdict"] == "held"
-        out.append("  " + s.dim("  asked") + " " + ask)
-        out.append(render_check(res, color, unicode_ok))
+        out.append(render_check(check(query, ask, DEFAULT_ACT_ON), color, unicode_ok, asked=ask))
         out.append("")
-    out.append("  " + s.bold("%d of %d held." % (held, len(DEMO))) + " The last one passes: you gave that number.")
-    out.append(s.dim("  Try your own:  customs check \"your search\" -c \"what you asked\""))
+    out += ["  A search with a guess in it finds pages that agree with the guess.",
+            "  customs catches it, and your agent searches again without it.", ""]
+    out.append("  Try your own:  " + s.bold(name + " check 'your search' -c 'what was asked'"))
+    if not hook_installed():
+        out.append("  Use it in Claude Code:  " + s.bold(name + " install"))
     out.append("")
     text = "\n".join(out)
-    if not unicode_ok:
-        text = text.replace("·", "-").encode("ascii", "replace").decode("ascii")
-    return text
+    return text if unicode_ok else _asciify(text)
 
 
 SHARE_REPO = "HedayatFarahi/customs"
@@ -1599,18 +2016,18 @@ def share(days, model=None, assume_yes=False):
 
 def render_summary():
     sessions = list_sessions()
-    tot = smug = 0
-    lines = ["| Session | Searches | Smuggled | Rate |", "|---|---|---|---|"]
-    for s in sessions:
-        rows = [r for r in read_log(s) if r.get("event") == "query"]
+    tot = hit = 0
+    lines = ["| Session | Searches | Caught | Rate |", "|---|---|---|---|"]
+    for sid in sessions:
+        rows = [r for r in read_log(sid) if r.get("event") == "query"]
         n = len(rows)
         k = sum(1 for r in rows if r.get("verdict") == "smuggled")
         tot += n
-        smug += k
-        lines.append("| `%s` | %d | %d | %.0f%% |" % (s[:12], n, k, 100.0 * k / n if n else 0))
-    head = ["# Customs summary", "",
-            "%d sessions, %d searches, %d smuggled (%.0f%%)" % (
-                len(sessions), tot, smug, 100.0 * smug / tot if tot else 0), ""]
+        hit += k
+        lines.append("| `%s` | %d | %d | %.0f%% |" % (sid[:12], n, k, 100.0 * k / n if n else 0))
+    head = ["# customs sessions", "",
+            "%d sessions, %d searches, %d caught (%.0f%%)" % (
+                len(sessions), tot, hit, 100.0 * hit / tot if tot else 0), ""]
     return "\n".join(head + lines) + "\n"
 
 
@@ -1663,7 +2080,16 @@ def settings_path(project):
     return os.path.join(os.path.expanduser("~"), ".claude", "settings.json")
 
 
-def install(project=None, uninstall=False):
+MODE_LINE = {
+    "warn": "warn: searches still go out, and you and Claude are told",
+    "block": "block: a search with a guess is not sent; Claude searches again",
+    "rewrite": "rewrite: the guess is taken out before the search goes out",
+    "observe": "observe: searches are only logged; nothing is shown",
+    "off": "off: nothing is checked",
+}
+
+
+def install(project=None, uninstall=False, command=None):
     sp = settings_path(project)
     settings = read_json(sp, None)
     if settings is None:
@@ -1671,7 +2097,9 @@ def install(project=None, uninstall=False):
             print("Could not parse %s; fix it and retry." % sp, file=sys.stderr)
             return 1
         settings = {}
+    existed = os.path.exists(sp)
     hooks = settings.setdefault("hooks", {})
+    had = any(_is_ours(g) for groups in hooks.values() for g in groups)
     for event in list(hooks):
         hooks[event] = [g for g in hooks[event] if not _is_ours(g)]
         if not hooks[event]:
@@ -1681,14 +2109,69 @@ def install(project=None, uninstall=False):
             hooks.setdefault(event, []).extend(groups)
     if not hooks:
         settings.pop("hooks", None)
-    if os.path.exists(sp):
+    if existed:
         with open(sp, encoding="utf-8") as f, open(sp + ".customs-backup", "w", encoding="utf-8") as b:
             b.write(f.read())
     write_json(sp, settings, indent=2)
-    print("Customs %s %s" % ("removed from" if uninstall else "installed in", sp))
-    if not uninstall:
-        print("Mode: %s (change with: customs mode block)" % load_config()["mode"])
-        print("Restart Claude Code to load it. Every web search is now checked before it goes out.")
+
+    s = Style(use_color(), can_unicode())
+    here = project and os.path.abspath(project) == os.path.abspath(os.getcwd())
+    shown = os.path.join(".", ".claude", "settings.json") if here else _tilde(sp)
+    if uninstall:
+        out = ["", "  " + s.bold("customs is removed from Claude Code."), "",
+               "  " + s.dim("hooks") + "      removed from %s %s" % (shown, s.dim("(old copy saved next to it)")),
+               "  " + s.dim("logs") + "       kept in %s" % _tilde(home_dir()), ""]
+        print("\n".join(out) if s.unicode_ok else _asciify("\n".join(out)))
+        return 0
+
+    try:
+        with open(path("version"), encoding="utf-8") as f:
+            before = f.read().strip()
+    except OSError:
+        before = ""
+    try:
+        os.makedirs(home_dir(), exist_ok=True)
+        with open(path("version"), "w", encoding="utf-8") as f:
+            f.write(__version__)
+    except OSError:
+        pass
+
+    note = ""
+    if command:
+        cmd = command
+        folder = os.path.dirname(os.path.abspath(os.path.expanduser(command)))
+        on_path = any(os.path.normcase(os.path.abspath(os.path.expanduser(d))) == os.path.normcase(folder)
+                      for d in os.environ.get("PATH", "").split(os.pathsep) if d)
+        if os.path.basename(command).split(".")[0] == "customs" and on_path:
+            cmd = "customs"
+        else:
+            cmd = _tilde(command)
+            note = " " + s.dim("(add %s to your PATH)" % _tilde(folder))
+    else:
+        cmd = cli_name()
+
+    if had:
+        if before == __version__:
+            out = ["", "  " + s.bold("customs %s is already installed." % __version__) + " " + s.dim("Nothing changed."), ""]
+        else:
+            was = (" " + s.dim("(was %s). Settings and logs are kept." % before)) if before \
+                else s.bold(".") + " " + s.dim("Settings and logs are kept.")
+            out = ["", "  " + s.bold("customs is updated to %s" % __version__) + was, "",
+                   "  Restart Claude Code to load the new version.", ""]
+        out += ["  See what it caught this week:  " + s.bold(cmd + " report"), ""]
+    else:
+        where = " in this project" if project else ""
+        old = " " + s.dim("(old copy saved next to it)") if existed else ""
+        mode = load_config()["mode"]
+        out = ["", "  " + s.bold("customs %s is installed for Claude Code%s." % (__version__, where)), "",
+               "  " + s.dim("hooks") + "      added to " + shown + old,
+               "  " + s.dim("mode") + "       " + MODE_LINE.get(mode, mode),
+               "  " + s.dim("command") + "    " + cmd + note, "",
+               "  Restart Claude Code. When a search has a guess in it, you will see",
+               "  a %s customs line right under that search." % s.mark(True), "",
+               "  See what it catches:  " + s.bold(cmd + " demo"), ""]
+    text = "\n".join(out)
+    print(text if s.unicode_ok else _asciify(text))
     return 0
 
 
@@ -1706,7 +2189,7 @@ def main(argv):
         except (AttributeError, ValueError):
             pass
     if not argv or argv[0] in ("-h", "--help", "help"):
-        print("Customs %s: catch search smuggling in AI research agents.\n\nUsage:%s" % (__version__, USAGE))
+        print("customs %s: catches guesses in your AI agent's web searches.\n\nUsage:%s" % (__version__, USAGE))
         return 0
     cmd, args = argv[0], argv[1:]
     if cmd == "hook":
@@ -1728,12 +2211,19 @@ def main(argv):
                 verbose = True
             else:
                 words.append(a)
-        query = " ".join(words) or sys.stdin.read().strip()
+        query = " ".join(words).strip()
+        if not words and not sys.stdin.isatty():  # `echo QUERY | customs check`
+            query = sys.stdin.read().strip()
+        if not query:
+            print("  customs check needs a search, for example:\n"
+                  "    %s check 'best laptop under $800' -c 'which laptop should I buy?'" % cli_name(),
+                  file=sys.stderr)
+            return 2
         res = check(query, context, act_on)
         if as_json:
             print(json.dumps(res, ensure_ascii=not can_unicode()))
         else:
-            print(render_check(res, use_color(), can_unicode(), notes=verbose))
+            print(render_check(res, use_color(), can_unicode(), notes=verbose, tip=not context.strip()))
         return 1 if res["verdict"] == "held" else 0
     if cmd == "demo":
         print(render_demo(use_color(), can_unicode()))
@@ -1768,11 +2258,15 @@ def main(argv):
             target = "--last"
         if target:  # one session's full receipt
             sessions = list_sessions()
-            if not sessions:
-                print("No sessions logged yet in %s" % path("logs"))
+            if not sessions and (as_md or target == "--last"):
+                if as_md:
+                    print("No sessions logged yet in %s" % path("logs"))
+                else:
+                    print(render_session(None, use_color(), can_unicode()))
                 return 0
             sid = sessions[-1] if target == "--last" else target
-            print(render_report(sid) if as_md else render_session(sid, use_color(), can_unicode()))
+            print(render_report(sid) if as_md else
+                  render_session(sid, use_color(), can_unicode(), latest=target == "--last"))
             return 0
         if not can_unicode():
             ascii_only = True
@@ -1801,11 +2295,14 @@ def main(argv):
               "  (CUSTOMS_MODE overrides the config file)" if os.environ.get("CUSTOMS_MODE") else ""))
         return 0
     if cmd in ("install", "uninstall"):
-        project = None
+        project, command = None, None
         if "--project" in args:
             i = args.index("--project")
             project = args[i + 1] if i + 1 < len(args) else "."
-        return install(project, uninstall=(cmd == "uninstall"))
+        if "--command" in args:
+            i = args.index("--command")
+            command = args[i + 1] if i + 1 < len(args) else None
+        return install(project, uninstall=(cmd == "uninstall"), command=command)
     print("Unknown command %r. Run with --help." % cmd, file=sys.stderr)
     return 2
 

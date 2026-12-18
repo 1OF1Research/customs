@@ -108,8 +108,8 @@ def page(rows):
         ('<div class="empty"><b>No scores yet.</b>Be the first: run <code>customs report --share</code>.</div>')
     body = """<p class="eyebrow mono reveal"><span class="dot"></span>Community leaderboard</p>
 <h1 class="reveal" style="--d:1">How often do <span>your agents guess?</span></h1>
-<p class="lede reveal" style="--d:2">Share of web searches in which people's own AI agents smuggled a guessed
-answer, as measured by customs on their machines. Lower is better.</p>
+<p class="lede reveal" style="--d:2">Share of web searches in which people's own AI agents put a guessed
+answer, as caught by customs on their machines. Lower is better.</p>
 <div class="note reveal" style="--d:3"><span class="tag mono">SELF-REPORTED</span><div>Each row adds up the scores
 people chose to share with <code>customs report --share</code>: only a model name, a search count and a percentage.
 The queries themselves never leave their machines. Each person counts once per model. Numbers aren't verified, and

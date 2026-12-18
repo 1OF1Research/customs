@@ -1,9 +1,12 @@
 # Recording the demo
 
-The README shows `docs/readme/demo-light.svg` and `demo-dark.svg`: the same recorded run, drawn as a
-Claude Code window by `docs/brand/visuals.py` (with every other README visual and
-`docs/brand/social.svg`). Its searches, the hold and the answer are copied from
-`docs/demo.cast`; only the window, the typing and the timing are drawn. To rebuild:
+The README's first terminal, `docs/readme/session-light.svg` and `session-dark.svg`, is a real
+Claude Code session (Fable 5.2, customs in block mode, recorded with
+`bench/run_claude_code.py --model fable --customs-mode block`). Its prompt, searches, the customs
+message and the answer excerpts are copied word for word from `docs/readme/session.json`; only the
+window and the layout are drawn, by `docs/brand/visuals.py` (with every other README visual and
+`docs/brand/social.svg`). `terminal-*.svg` is `customs demo` drawn from its own coloured output.
+To rebuild:
 
 ```bash
 python3 docs/brand/visuals.py

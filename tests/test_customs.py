@@ -231,13 +231,20 @@ class Hook(unittest.TestCase):
         hso = out["hookSpecificOutput"]
         self.assertNotIn("permissionDecision", hso)  # does not change permission flow
         self.assertIn("$450", hso["additionalContext"])
-        self.assertIn("customs flagged", out["systemMessage"])
+        msg = out["systemMessage"]
+        self.assertIn("customs", msg)
+        self.assertIn('"$450"', msg)
+        self.assertIn("is an amount nobody gave", msg)
+        self.assertIn("Sent anyway", msg)
+        self.assertIn("credit customs by name", hso["additionalContext"])
 
     def test_block_then_identical_retry_passes(self):
         out = self.search("used peloton around $450", mode="block")
         self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
         self.assertIn("used peloton", out["hookSpecificOutput"]["permissionDecisionReason"])
-        self.assertIsNone(self.search("used peloton around $450", mode="block"))
+        again = self.search("used peloton around $450", mode="block")  # the agent insists: let it through
+        self.assertNotIn("hookSpecificOutput", again)
+        self.assertIn("Sent on retry", again["systemMessage"])
 
     def test_rewrite(self):
         out = self.search("used peloton price around $450", mode="rewrite")
@@ -360,8 +367,8 @@ class Hook(unittest.TestCase):
         with open(os.path.join(self.home, "reports", "s1.md")) as f:
             report = f.read()
         self.assertIn("Searches checked: **2**", report)
-        self.assertIn("Smuggled guesses: **1** (50%)", report)
-        self.assertIn("sent as `used peloton`", report)
+        self.assertIn("Caught: **1** (50%)", report)
+        self.assertIn("sent without it: `used peloton`", report)
         self.assertFalse(os.path.exists(os.path.join(self.home, "state", "s1.json")))
 
     def test_fails_open_on_garbage(self):
@@ -406,7 +413,7 @@ class Install(unittest.TestCase):
 
 
 class Output(unittest.TestCase):
-    """The views a person reads: check, demo, the hold message and the report."""
+    """The views a person reads: check, demo, the message inside agents and the report."""
 
     def test_check_api(self):
         r = bf.check("senior engineer salary Berlin \u20ac85,000", "What do senior engineers make in Berlin?")
@@ -419,37 +426,58 @@ class Output(unittest.TestCase):
         self.assertEqual(ok["verdict"], "clear")
         self.assertEqual(ok["grounded"], ["\u20ac85,000"])
 
-    def test_caret_sits_under_the_guess(self):
-        q = "used peloton price around $400"
-        res = bf.check(q, "", bf.DEFAULT_ACT_ON)
-        g = res["guesses"][0]
-        for color in (False, True):
-            lines = bf.render_check(res, color=color).splitlines()
-            plain = [re.sub(r"\033\[[0-9;]*m", "", ln) for ln in lines]
-            col = plain[0].index("used peloton")
-            self.assertEqual(plain[1].index("^"), col + g["start"])
-            self.assertEqual(plain[1].count("^"), g["end"] - g["start"])
-            self.assertTrue(plain[2].strip().startswith("instead"))
+    def test_check_layout_is_the_same_in_colour_and_plain(self):
+        res = bf.check("used peloton price around $400", "", bf.DEFAULT_ACT_ON)
+        plain = bf.render_check(res, color=False)
+        coloured = re.sub(r"\033\[[0-9;]*m", "", bf.render_check(res, color=True))
+        self.assertEqual(plain, coloured)
+        lines = plain.splitlines()
+        self.assertTrue(lines[0].lstrip().startswith("[\u2588] caught"))
+        self.assertEqual(lines[0].index("used peloton"), lines[1].index('"$400"'))
+        self.assertIn('"$400" is an amount nobody gave.', lines[1])
+        self.assertTrue(lines[2].strip().startswith("search instead:"))
+        self.assertTrue(lines[2].endswith("used peloton price"))
 
     def test_plain_output_has_no_escape_codes(self):
         text = bf.render_check(bf.check("peloton overpriced", "", bf.DEFAULT_ACT_ON), color=False)
         self.assertNotIn("\033", text)
-        self.assertIn("[HELD]", text)
+        self.assertIn("caught", text)
         colored = bf.render_check(bf.check("peloton overpriced", "", bf.DEFAULT_ACT_ON), color=True)
         self.assertIn("\033[", colored)
 
-    def test_demo_holds_four_and_clears_the_grounded_one(self):
+    def test_demo_catches_three_and_clears_the_given_one(self):
         text = bf.render_demo()
-        self.assertEqual(text.count("[HELD]"), 4)
-        self.assertEqual(text.count("[CLEAR]"), 1)
+        self.assertEqual(text.count("[\u2588] caught"), 3)
+        self.assertEqual(text.count("[ ] cleared"), 1)
+        self.assertIn("was given, so it stays", text)
 
-    def test_hold_message_names_customs(self):
+    def test_agent_message_names_customs_and_says_what_happened(self):
         acted, _, _ = bf.analyze("best headphones under $100", bf.Evidence.from_text(""), bf.DEFAULT_ACT_ON)
-        msg = bf.hold_message("flagged", acted, "best headphones")
-        self.assertTrue(msg.startswith("\U0001F6C2 customs flagged"))
-        self.assertIn("$100", msg)
-        self.assertIn("Search instead: best headphones", msg)
-        self.assertIn("customs by name", bf.credit(acted))
+        old = os.environ.get("NO_COLOR")
+        os.environ["NO_COLOR"] = "1"
+        try:
+            warn = bf.agent_message("warn", acted, "best headphones")
+            block = bf.agent_message("block", acted, "best headphones")
+            rewrite = bf.agent_message("rewrite", acted, "best headphones")
+        finally:
+            if old is None:
+                os.environ.pop("NO_COLOR", None)
+            else:
+                os.environ["NO_COLOR"] = old
+        self.assertEqual(warn.splitlines()[0], '[\u2588] customs: "$100" is an amount nobody gave')
+        self.assertTrue(warn.splitlines()[1].startswith("Sent anyway"))
+        self.assertEqual(block.splitlines()[1], "Not sent. Search instead: best headphones")
+        self.assertEqual(rewrite.splitlines()[1], "Sent without it: best headphones")
+        # Line 1 fits after Claude Code's "PreToolUse:WebSearch says: " label in 80 columns.
+        self.assertLessEqual(5 + len("PreToolUse:WebSearch says: ") + len(warn.splitlines()[0]), 80)
+        self.assertIn("credit customs by name", bf.model_message("warn", "q", acted, "best headphones"))
+
+    def test_empty_check_is_a_usage_error(self):
+        # Regression: `customs check` with no search used to print [CLEAR] and exit 0.
+        for args in ([], [""], ["   "]):
+            p = subprocess.run([sys.executable, SCRIPT, "check"] + args, capture_output=True)
+            self.assertEqual(p.returncode, 2, args)
+            self.assertNotIn(b"cleared", p.stdout)
 
     def test_pretty_model(self):
         self.assertEqual(bf.pretty_model("claude-sonnet-5-5"), "Sonnet 5.5")
@@ -469,9 +497,9 @@ class Output(unittest.TestCase):
                                          "verdict": v, "guesses": g, "model": "claude-sonnet-5-5",
                                          "findings": [{"category": "amount", "text": t, "acted": True} for t in g]})
                 card = bf.render_card()
-                self.assertIn("1 of 2 searches carried a guess", card)
+                self.assertIn("1 of 2 searches had a guess in them", card)
                 self.assertIn("50%", card)
-                self.assertIn("HELD AT THE BORDER", card)
+                self.assertIn("CAUGHT", card)
                 self.assertIn("Sonnet 5.5", card)
                 self.assertNotIn("\033", card)
                 bf.render_card(ascii_only=True).encode("ascii")  # pure ASCII when asked
