@@ -125,7 +125,8 @@ def run_one(cli, task, a, run_idx):
     with tempfile.TemporaryDirectory() as cwd:
         try:
             p = subprocess.run(command(cli, task["prompt"], a.model, a.effort), cwd=cwd, capture_output=True,
-                               text=True, timeout=a.timeout, stdin=subprocess.DEVNULL)
+                               text=True, timeout=a.timeout, stdin=subprocess.DEVNULL,
+                               env=dict(os.environ, BLINDFOLD_MODE="off"))
             code, raw, err = p.returncode, p.stdout, p.stderr[-2000:]
         except subprocess.TimeoutExpired:
             code, raw, err = "timeout", "", ""

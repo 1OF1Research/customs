@@ -44,8 +44,9 @@ def run_one(task, model, effort, run_idx, out_dir, timeout, claude):
            "--disallowedTools", "Bash,Edit,Write,NotebookEdit,Task,Agent"]
     if effort:
         cmd += ["--effort", effort]
-    env = dict(os.environ)
-    env.pop("BLINDFOLD_MODE", None)
+    # The measurement must not change the behaviour it measures: if Blindfold is
+    # installed on this machine, keep it silent during benchmark runs.
+    env = dict(os.environ, BLINDFOLD_MODE="off")
     start = time.time()
     with tempfile.TemporaryDirectory() as cwd, open(events_path + ".part", "w", encoding="utf-8") as out:
         try:

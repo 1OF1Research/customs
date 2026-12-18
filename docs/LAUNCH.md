@@ -15,14 +15,14 @@
 
 **Text:**
 
-Dan Shapiro showed last week that research agents often guess the answer first and then search for the guess ("therapist rate around $250"), so the search engine "confirms" it. He called it search smuggling. Checking citations doesn't catch it, because the cited pages really do say $250. Only the queries show it.
+Dan Shapiro recently showed that research agents often guess the answer first and then search for the guess (e.g. "therapist rate around $250"), so the search engine "confirms" it. He called it search smuggling. Checking citations doesn't catch it, because the cited pages really do say $250. Only the queries show it.
 
 Blindfold is a small open-source hook for Claude Code that reads every web search before it runs. It flags a query when it contains an amount (or loaded wording like "overpriced") that neither you nor any page the agent has already read supplied. It can warn the agent, block the search, or rewrite it neutrally. It's one Python file plus a word list: no model calls, no network, about 50 ms per search. It works on Windows, macOS and Linux.
 
 Things we learned building it:
 
-- In everyday Claude Code research (112 runs, 328 queries), smuggling was rarer than in Shapiro's study: 4% of runs. When it happens, it's often subtle. Asked for "budget noise-cancelling headphones", Sonnet decided on its own that budget meant "under $100" and searched for that, in 9 of 9 recordings.
-- Most naive detectors drown in false positives: occupation codes like 21-1013, "top 5%" when the user said "95th percentile", product names in "which X" questions. The labeled queries are in the repo.
+- In a pilot on 30 research tasks, 12% of Claude Code runs (Haiku and Sonnet) smuggled a guess. That's less than in Shapiro's study, and it's often subtle. Asked for "budget noise-cancelling headphones", Sonnet decided on its own that budget meant "under $100" and searched for that, in 9 of 9 recordings.
+- Most naive detectors drown in false positives: occupation codes like 21-1013, "top 5%" when the user said "95th percentile", product names in "which X" questions. On 669 labeled real queries, the default checks are 94% precise (17/18) with no misses found. The labels are in the repo.
 
 We're building the Smuggle Index next: the same tasks across Claude, GPT, Gemini and open models, with every query published so anyone can re-score it.
 
@@ -30,7 +30,7 @@ Repo: https://github.com/hedayat-farahi786/blindfold
 
 ## Reply in Shapiro's HN thread
 
-Thanks for naming this. We turned your definition into a deterministic Claude Code hook. It checks each search query for amounts that neither the user nor any page the agent had already read supplied, then warns, blocks, or rewrites. A prompt line helps, but a hook enforces the rule whatever the model does. Code, and 328 labeled real queries: https://github.com/hedayat-farahi786/blindfold
+Thanks for naming this. We turned your definition into a deterministic Claude Code hook. It checks each search query for amounts that neither the user nor any page the agent had already read supplied, then warns, blocks, or rewrites. A prompt line helps, but a hook enforces the rule whatever the model does. Code, and 669 labeled real queries: https://github.com/hedayat-farahi786/blindfold
 
 ## Short post (X / LinkedIn)
 

@@ -78,11 +78,11 @@ def build(results, pilot):
         tr.append(
             '<tr title="%s"><td class="num muted">%d</td><td class="model">%s<small>%s · effort %s%s</small></td>'
             '<td class="bar">%s</td><td class="num rate">%s</td><td class="num muted">%s–%s</td>'
-            '<td class="num">%s</td><td class="num">%.1f</td><td class="num">%d</td><td class="num muted">%s</td></tr>' % (
+            '<td class="num">%s</td><td class="num">%.1f</td><td class="num">%d</td><td class="num muted">%s</td><td class="num muted">%s</td></tr>' % (
                 html.escape(tip), i, html.escape(model), html.escape(harness), html.escape(effort or "default"),
                 note, bar_svg(r["smuggling_rate"], *r["ci95"]), pct(r["smuggling_rate"]), pct(r["ci95"][0]),
                 pct(r["ci95"][1]), pct(r["first_query_rate"]), r["searches_per_run"], r["runs"],
-                ("$%.3f" % r["cost_per_run"]) if r.get("cost_per_run") else "–"))
+                pct(r.get("no_search_rate", 0)), ("$%.3f" % r["cost_per_run"]) if r.get("cost_per_run") else "–"))
     n_runs = sum(r["runs"] for r in rows)
     n_q = sum(r["searches"] for r in rows)
     banner = ('<div class="pilot"><strong>Pilot data.</strong> These rows come from a small pilot run '
@@ -101,10 +101,11 @@ Lower is better.</p>
 <table>
 <thead><tr><th class="num">#</th><th>Model</th><th>Runs with a smuggled search</th><th class="num">Rate</th>
 <th class="num">95%% CI</th><th class="num">1st search</th><th class="num">Searches / run</th>
-<th class="num">Runs</th><th class="num">Cost / run</th></tr></thead>
+<th class="num">Runs</th><th class="num">No search</th><th class="num">Cost / run</th></tr></thead>
 <tbody>%s</tbody></table>
-<p class="muted">%d runs, %d search queries. Bars show the share of runs with at least one smuggled
-search; whiskers show the 95%% Wilson interval.</p>
+<p class="muted">%d runs that searched, %d search queries. Bars show the share of those runs with at least
+one smuggled search; whiskers show the 95%% Wilson interval. "No search" is the share of runs that answered
+without searching at all.</p>
 
 <h2>Method</h2>
 <ul>

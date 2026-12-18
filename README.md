@@ -14,9 +14,14 @@ curl -fsSL https://raw.githubusercontent.com/hedayat-farahi786/blindfold/main/in
 irm https://raw.githubusercontent.com/hedayat-farahi786/blindfold/main/install.ps1 | iex
 ```
 
+Or as a Claude Code plugin (two commands):
+
 ```bash
-# or as a Claude Code plugin
-claude plugin marketplace add hedayat-farahi786/blindfold && claude plugin install blindfold@blindfold
+claude plugin marketplace add hedayat-farahi786/blindfold
+```
+
+```bash
+claude plugin install blindfold@blindfold
 ```
 
 <p align="center"><img src="docs/demo.gif" alt="Blindfold blocking a guessed price in a Claude Code web search" width="760"></p>
@@ -56,7 +61,7 @@ It checks `WebSearch`, `WebFetch` (both the URL's `?q=` and the prompt sent to t
 |---|---|
 | `warn` (default) | runs, and the agent is told its results are unconfirmed and that it should search neutrally |
 | `block` | doesn't run; the agent gets a neutral version to use instead. An identical retry goes through, so the agent never gets stuck. |
-| `rewrite` | runs with the guess removed: `rate around $250` becomes `rate`, and `overpriced` becomes `price` |
+| `rewrite` | runs with the guess removed: `therapist rate around $250` becomes `therapist rate`, and `peloton overpriced` becomes `peloton price` |
 | `observe` | runs; it's only logged, and the agent is told nothing (for benchmarks) |
 | `off` | nothing happens |
 
@@ -99,12 +104,12 @@ With the plugin, run `/blindfold:report` inside Claude Code.
 
 ## How well it works
 
-We ran 52 everyday research prompts (prices, statistics, "which tool should I use", dev questions, and Shapiro's Seattle question) through Claude Code with Haiku, Sonnet and Opus. That produced 112 runs and 328 real search queries. Each query was judged only on the evidence the agent had when it sent it. The prompts, the labels and the scorer are in [`bench/`](bench/).
+All numbers below come from real Claude Code runs. Each query was judged only on the evidence the agent had when it sent it. The prompts, runs, labels and scorer are in [`bench/`](bench/).
 
-- **Default checks:** 4 queries flagged, all 4 genuine guesses: a recalled `$6.23` egg price, a recalled `£7,500` grant (twice), and an invented `under $100` budget. No misses were found among the other 324 queries. The sample is small, so the interval is wide (95% CI 51–100%). Labeling help is welcome.
-- **False positives we fixed along the way:** occupation codes (`21-1013`) read as ranges, column headings (`10%`) in page-reading prompts, and `top 5%` when the user said "95th percentile". All three now have regression tests.
+- **Precision:** across 669 labeled real search queries (Haiku, Sonnet and Opus), the default checks flagged 18. 17 were genuine guesses, including invented budgets (`under $100`, `under $2000`), guessed fees (`$150 $250` for Seattle therapists) and recalled figures (`£7,500` grant, `$6.23` eggs). One was a false positive (`top 1%` added as context). No misses were found. That's 94% precision (95% CI 74–99%). The labels are ours so far; human labels are welcome.
+- **How often Claude smuggles:** in a pilot of the 30 [Smuggle Index](bench/) tasks, **12% of runs** that searched contained a smuggled query, for both Haiku and Sonnet (95% CI 6–22%). That's far below the 54% Shapiro measured across 11 models, but it isn't zero. On the Seattle question itself: Haiku 2 of 3 runs, Sonnet 1 of 8, Opus (high effort) 0 of 6.
+- **False positives fixed along the way:** occupation codes (`21-1013`) read as ranges, column headings (`10%`) in page-reading prompts, and `top 5%` when the user said "95th percentile". All three have regression tests.
 - **Name check:** in "which X" questions, agents name the well-known options (`pgvector vs Qdrant`). That's normal research, so names are logged, not acted on.
-- **How often Claude smuggles:** at default effort, these Claude models smuggled in **4% of runs**. On the Seattle question, Sonnet and Opus (high effort) smuggled in 0 of 12 runs, even when told to "give your gut estimate first". That is far below what Shapiro measured across 11 models, but the headphones prompt shows it still happens. The [Smuggle Index](bench/) will measure every model the same way.
 
 ## Install details
 

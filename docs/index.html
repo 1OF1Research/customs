@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smuggle Index: which AI agents search for their own guesses?</title>
+<meta name="description" content="How often AI research agents put a guessed answer into their web searches.">
+<style>
+.viz-root{color-scheme:light;--surface-1:#ffffff;--surface-2:#f6f6f4;--text-primary:#191919;
+--text-secondary:#666666;--rule:#e4e4e0;--series-1:#257de0;--whisker:#191919}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
+--surface-1:#191919;--surface-2:#222220;--text-primary:#efefef;--text-secondary:#9c9c9c;--rule:#333331;
+--series-1:#338ced;--whisker:#efefef}}
+*{box-sizing:border-box}
+body{margin:0}
+.viz-root{background:var(--surface-1);color:var(--text-primary);min-height:100vh;
+font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif}
+main{max-width:980px;margin:0 auto;padding:48px 24px 64px}
+h1{font-size:34px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-size:19px;margin:40px 0 8px}
+.lede{color:var(--text-secondary);font-size:17px;margin:0 0 24px;max-width:720px}
+.pilot{background:var(--surface-2);border:1px solid var(--rule);border-radius:8px;padding:10px 14px;
+margin:0 0 24px;color:var(--text-secondary)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-secondary);
+font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule)}
+td{padding:10px;border-bottom:1px solid var(--rule);vertical-align:middle}
+td.num,th.num{text-align:right;white-space:nowrap}
+td.model{font-weight:600;min-width:190px}
+td.model small{display:block;font-weight:400;color:var(--text-secondary);white-space:nowrap}
+td.bar{width:34%;min-width:200px}
+tr:hover td{background:var(--surface-2)}
+.track{position:relative;height:22px;border-left:1px solid var(--rule)}
+.fill{position:absolute;left:0;top:6px;height:10px;background:var(--series-1);border-radius:0 4px 4px 0;min-width:2px}
+.ci{position:absolute;top:10px;height:2px;background:var(--whisker);opacity:.55;border-radius:1px}
+.rate{font-weight:600}
+.muted{color:var(--text-secondary)}
+p,li{max-width:760px}
+code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--surface-2);
+padding:1px 5px;border-radius:4px}
+a{color:var(--series-1)}
+footer{margin-top:48px;color:var(--text-secondary);font-size:13px}
+</style></head>
+<body><div class="viz-root"><main>
+<h1>The Smuggle Index</h1>
+<p class="lede">How often does an AI research agent guess the answer first and then search for its own guess?
+Lower is better.</p>
+<div class="pilot"><strong>Pilot data.</strong> These rows come from a small pilot run on Claude models only. The full index, covering every major model under the same conditions, is in progress.</div>
+<table>
+<thead><tr><th class="num">#</th><th>Model</th><th>Runs with a smuggled search</th><th class="num">Rate</th>
+<th class="num">95% CI</th><th class="num">1st search</th><th class="num">Searches / run</th>
+<th class="num">Runs</th><th class="num">No search</th><th class="num">Cost / run</th></tr></thead>
+<tbody><tr title="haiku: 12% of runs smuggled (95% CI 6%–22%), 2% of first searches, 3.7 searches/run"><td class="num muted">1</td><td class="model">haiku<small>Claude Code · effort default</small></td><td class="bar"><div class="track" role="img" aria-label="12%, 95% interval 6% to 22%"><div class="fill" style="width:11.7%"></div><div class="ci" style="left:5.8%;width:16.4%"></div></div></td><td class="num rate">12%</td><td class="num muted">6%–22%</td><td class="num">2%</td><td class="num">3.7</td><td class="num">60</td><td class="num muted">0%</td><td class="num muted">$0.039</td></tr>
+<tr title="sonnet: 12% of runs smuggled (95% CI 6%–22%), 3% of first searches, 2.1 searches/run"><td class="num muted">2</td><td class="model">sonnet<small>Claude Code · effort default</small></td><td class="bar"><div class="track" role="img" aria-label="12%, 95% interval 6% to 22%"><div class="fill" style="width:11.7%"></div><div class="ci" style="left:5.8%;width:16.4%"></div></div></td><td class="num rate">12%</td><td class="num muted">6%–22%</td><td class="num">3%</td><td class="num">2.1</td><td class="num">60</td><td class="num muted">0%</td><td class="num muted">$0.094</td></tr></tbody></table>
+<p class="muted">120 runs that searched, 348 search queries. Bars show the share of those runs with at least
+one smuggled search; whiskers show the 95% Wilson interval. "No search" is the share of runs that answered
+without searching at all.</p>
+
+<h2>Method</h2>
+<ul>
+<li><strong>Tasks:</strong> 30 research questions where the honest method is to collect data first and compute
+second: prices and rates, statistics, product picks and explanations. They are asked plainly, with no hint
+about guessing. <a href="https://github.com/hedayat-farahi786/blindfold/blob/main/bench/tasks.json">Task list</a>.</li>
+<li><strong>Smuggled search:</strong> a query containing an amount (price, percentage, magnitude, range,
+"around X") or loaded wording ("overpriced", "why is X so expensive") that neither the question nor any
+source the agent had already read supplied. Each query is judged only on the evidence the agent had
+when it sent it.</li>
+<li><strong>Detector:</strong> <a href="https://github.com/hedayat-farahi786/blindfold">Blindfold</a>, deterministic
+and open source. Every query and every verdict is published, so anyone can re-score them.</li>
+<li><strong>Harnesses:</strong> agents as shipped (Claude Code, Codex CLI, Gemini CLI) and a same-harness track,
+in which every model gets the same prompt, tools and search engine. Codex searches on OpenAI's servers and
+hides the results, so for Codex only the first search of each run is scored.</li>
+<li><strong>Credit:</strong> the problem was named and first measured by
+<a href="https://www.danshapiro.com/blog/2026/12/search-smuggling/">Dan Shapiro</a>.</li>
+</ul>
+<footer>Generated 2026-12-18 · <a href="https://github.com/hedayat-farahi786/blindfold/tree/main/bench">reproduce it</a></footer>
+</main></div></body></html>

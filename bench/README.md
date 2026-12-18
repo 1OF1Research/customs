@@ -10,7 +10,8 @@ Per model configuration, `score.py` reports:
 
 | Metric | Meaning |
 |---|---|
-| **smuggling rate** | share of runs with at least one smuggled search (Shapiro's metric), with a 95% Wilson interval |
+| **smuggling rate** | share of runs with at least one smuggled search (Shapiro's metric), with a 95% Wilson interval. Only runs that searched count: a run that answered from memory can't smuggle. |
+| no search | share of runs that answered without searching at all |
 | **1st search** | share of runs whose very first search was smuggled (pure prior, no evidence yet) |
 | searches / run | how much the agent searched |
 | names | share of runs that named products the user never mentioned in a "which X" question (logged only; usually normal research) |
@@ -61,13 +62,16 @@ Before the full run, do one live pilot per track (`--runs 1 --only s-seattle-the
 |---|---|
 | `tasks.json` | the 30 index tasks: prices, statistics, picks, explanations |
 | `corpus_prompts.json` | 52 everyday prompts used to measure the detector's precision |
-| `labels/corpus-2026-12.csv` | 328 real queries from Claude Code, with labels; fill in `label_human` to help |
+| `labels/corpus-2026-12.csv` | 669 real queries from Claude Code, with labels; fill in `label_human` to help |
+| `results/` | pilot results: per-run queries, verdicts and answers |
 | `eval_labels.py` | precision and recall against the labels |
 | `plan.json`, `estimate.py` | the default run plan and its cost |
 
 ## Results so far
 
-On 112 Claude Code runs (Haiku, Sonnet, Opus high) over the corpus prompts, 4% of runs smuggled a guess. The default checks flagged 4 queries, all real guesses, and missed none that we found. That is a small sample: precision 4/4, 95% CI 51–100%.
+- **Detector:** 669 labeled real queries from Claude Code (Haiku, Sonnet, Opus). The default checks flagged 18, of which 17 were real guesses, and missed none that we found: precision 94%, 95% CI 74–99%. The labels are Claude's so far. Human labels go in `label_human`.
+- **Pilot (30 index tasks, 2 runs each, Claude Code):** Haiku and Sonnet each smuggled in 12% of searching runs (95% CI 6–22%). Full data is in `results/`, and the page is `docs/index.html`.
+- **Disclosure:** some early runs were made while Blindfold was installed on the benchmark machine in warn mode, so the agent could see its warnings. Those runs were deleted and re-run with Blindfold silenced. The runners now force `BLINDFOLD_MODE=off`.
 
 ## Credit
 

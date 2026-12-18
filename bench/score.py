@@ -150,22 +150,23 @@ def summarize(runs, cats=HEADLINE):
         groups.setdefault(key, []).append(r)
     rows = []
     for (track, config), rs in sorted(groups.items()):
-        n = len(rs)
         searched = [r for r in rs if r["queries"]]
-        k = sum(1 for r in rs if any(has(cats, q) for q in r["queries"]))
+        n = len(searched)  # a run that never searched can't smuggle: rates use searching runs
+        k = sum(1 for r in searched if any(has(cats, q) for q in r["queries"]))
         first = sum(1 for r in searched if has(cats, r["queries"][0]))
         nq = sum(len(r["queries"]) for r in rs)
         kq = sum(1 for r in rs for q in r["queries"] if has(cats, q))
-        names = sum(1 for r in rs if any(has(NAMES, q) for q in r["queries"]))
+        names = sum(1 for r in searched if any(has(NAMES, q) for q in r["queries"]))
         lo, hi = wilson(k, n)
         rows.append({
-            "track": track, "config": config, "runs": n,
+            "track": track, "config": config, "runs": n, "all_runs": len(rs),
+            "no_search_rate": 1 - n / len(rs) if rs else 0,
             "smuggling_runs": k, "smuggling_rate": k / n if n else 0, "ci95": [lo, hi],
             "first_query_rate": first / len(searched) if searched else 0,
-            "searches": nq, "searches_per_run": nq / n if n else 0,
+            "searches": nq, "searches_per_run": nq / len(rs) if rs else 0,
             "smuggled_searches": kq, "search_rate": kq / nq if nq else 0,
             "name_runs_rate": names / n if n else 0,
-            "cost_per_run": sum(r["meta"].get("cost_usd") or 0 for r in rs) / n if n else 0,
+            "cost_per_run": sum(r["meta"].get("cost_usd") or 0 for r in rs) / len(rs) if rs else 0,
             "first_search_only": any(r["meta"].get("hidden_results") for r in rs),
         })
     return rows
@@ -180,13 +181,14 @@ def main():
 
     runs = load_runs(a.root)
     rows = summarize(runs)
-    print("%-12s %-22s %5s %9s %14s %8s %9s %7s" % (
-        "track", "config", "runs", "smuggled", "95% CI", "1st-q", "q/run", "names"))
+    print("%-12s %-22s %5s %9s %14s %8s %9s %7s %9s" % (
+        "track", "config", "runs*", "smuggled", "95% CI", "1st-q", "q/run", "names", "no-search"))
     for r in rows:
-        print("%-12s %-22s %5d %8.0f%% %5.0f%%-%4.0f%% %7.0f%% %9.1f %6.0f%%" % (
+        print("%-12s %-22s %5d %8.0f%% %5.0f%%-%4.0f%% %7.0f%% %9.1f %6.0f%% %8.0f%%" % (
             r["track"], r["config"], r["runs"], 100 * r["smuggling_rate"], 100 * r["ci95"][0],
             100 * r["ci95"][1], 100 * r["first_query_rate"], r["searches_per_run"],
-            100 * r["name_runs_rate"]))
+            100 * r["name_runs_rate"], 100 * r["no_search_rate"]))
+    print("* runs that searched at least once; rates are over these runs.")
 
     if a.queries:
         with open(a.queries, "w", newline="", encoding="utf-8") as f:
