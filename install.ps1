@@ -1,5 +1,5 @@
 # Customs installer for Windows (PowerShell 5.1+ or 7+).
-#   irm https://raw.githubusercontent.com/hedayat-farahi786/customs/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex
 # Options (environment variables):
 #   CUSTOMS_REF=main          git branch or tag to install from
 #   CUSTOMS_PROJECT=C:\path   install into that project's .claude\settings.json instead of ~\.claude
@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $Ref = if ($env:CUSTOMS_REF) { $env:CUSTOMS_REF } else { 'main' }
-$Src = if ($env:CUSTOMS_SOURCE) { $env:CUSTOMS_SOURCE } else { "https://raw.githubusercontent.com/hedayat-farahi786/customs/$Ref" }
+$Src = if ($env:CUSTOMS_SOURCE) { $env:CUSTOMS_SOURCE } else { "https://raw.githubusercontent.com/HedayatFarahi/customs/$Ref" }
 # Same home folder Python and Claude Code use on Windows (%USERPROFILE%).
 $UserHome = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
 $Dir = if ($env:CUSTOMS_HOME) { $env:CUSTOMS_HOME } else { Join-Path $UserHome '.customs' }

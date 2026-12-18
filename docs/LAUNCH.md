@@ -2,7 +2,7 @@
 
 ## Going public: exact clicks
 
-All of these are on https://github.com/hedayat-farahi786/customs.
+All of these are on https://github.com/HedayatFarahi/customs.
 
 1. **Make `main` the default branch.** The install links and the plugin read `main`. Settings → General → **Default branch** → the switch icon → pick `main` → **Update**. Then delete the old `claude/sleepy-ritchie-f2c3fj` branch.
 2. **Turn on private vulnerability reporting** (SECURITY.md points people to it). Settings → **Code security** → **Private vulnerability reporting** → **Enable**.
@@ -14,7 +14,7 @@ All of these are on https://github.com/hedayat-farahi786/customs.
 5. **Make it public.** Settings → General → **Danger Zone** → **Change repository visibility** → **Make public**.
 6. **Turn on the web pages.** Settings → **Pages** → Source: **Deploy from a branch** → Branch: **main**, folder **/docs** → **Save**. The site serves the Smuggle Index (`index.html`) and the community board (`community.html`).
 7. **Check that it works**, in a fresh terminal on your Windows machine:
-   - `irm https://raw.githubusercontent.com/hedayat-farahi786/customs/main/install.ps1 | iex`
+   - `irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex`
    - Open Claude Code and ask a research question.
    - Run `customs report`, then `customs report --share`.
    - That opens a pre-filled issue. Click **Create**. Within a minute the **Actions** tab runs "community leaderboard" and your row appears in `docs/community.html`.
@@ -43,11 +43,11 @@ Things we learned building it:
 
 The benchmark harness is in the repo, so anyone with API keys can run the same 30 tasks on GPT, Gemini or open models. Every query is published so anyone can re-score it. There's also an opt-in `customs report --share`, which posts just your model, search count and percentage to a community leaderboard.
 
-Repo: https://github.com/hedayat-farahi786/customs
+Repo: https://github.com/HedayatFarahi/customs
 
 ## Reply in Shapiro's HN thread
 
-Thanks for naming this. We turned your definition into a deterministic Claude Code hook. It checks each search query for amounts that neither the user nor any page the agent had already read supplied, then warns, blocks, or rewrites. Your "Read this first" line is a great fix when you write the prompt; a hook enforces the same rule whatever the prompt says. Code, and 669 labeled real queries: https://github.com/hedayat-farahi786/customs
+Thanks for naming this. We turned your definition into a deterministic Claude Code hook. It checks each search query for amounts that neither the user nor any page the agent had already read supplied, then warns, blocks, or rewrites. Your "Read this first" line is a great fix when you write the prompt; a hook enforces the same rule whatever the prompt says. Code, and 669 labeled real queries: https://github.com/HedayatFarahi/customs
 
 ## Short post (X / LinkedIn)
 
@@ -57,4 +57,4 @@ Asked for "budget noise-cancelling headphones", it searched "under $100". Nobody
 
 Customs is an open-source hook that blocks guessed answers in Claude Code's web searches. It runs locally, makes no model calls, and works on Windows, macOS and Linux.
 
-github.com/hedayat-farahi786/customs (h/t @danshapiro for naming "search smuggling")
+github.com/HedayatFarahi/customs (h/t @danshapiro for naming "search smuggling")

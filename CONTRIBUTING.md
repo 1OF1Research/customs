@@ -2,7 +2,7 @@
 
 Thanks for helping. Three ways to contribute, from easiest to hardest:
 
-1. **Share your score.** Run `customs report --share` after a week of normal use. It adds three numbers to the [community leaderboard](https://hedayat-farahi786.github.io/customs/community.html) and nothing else.
+1. **Share your score.** Run `customs report --share` after a week of normal use. It adds three numbers to the [community leaderboard](https://hedayatfarahi.github.io/customs/community.html) and nothing else.
 2. **Report a wrong call.** If customs held a search that was fine, or let a guess through, [open an issue](../../issues/new) with the query and what you had asked the agent. False positives are bugs.
 3. **Add models to the Smuggle Index.** The harness in [`bench/`](bench/) runs Codex CLI, Gemini CLI and any OpenRouter model. See [bench/README.md](bench/README.md).
 

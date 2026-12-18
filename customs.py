@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# customs: https://github.com/hedayat-farahi786/customs
+# customs: https://github.com/HedayatFarahi/customs
 # Copyright 2026 Hedayat Farahi and contributors
 # SPDX-License-Identifier: Apache-2.0
 """Customs: catch "search smuggling" in AI research agents.
@@ -1174,7 +1174,7 @@ def render_report(session_id):
     return "\n".join(lines)
 
 
-REPO_URL = "github.com/hedayat-farahi786/customs"
+REPO_URL = "github.com/HedayatFarahi/customs"
 
 
 def _parse_ts(ts):
@@ -1265,7 +1265,7 @@ def render_card(days=7, ascii_only=False, color=False):
     return out
 
 
-SHARE_REPO = "hedayat-farahi786/customs"
+SHARE_REPO = "HedayatFarahi/customs"
 MIN_SHARE_SEARCHES = 10
 
 

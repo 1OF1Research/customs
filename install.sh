@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Customs installer for macOS and Linux (Windows: see install.ps1).
-#   curl -fsSL https://raw.githubusercontent.com/hedayat-farahi786/customs/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.sh | sh
 # Options (environment variables):
 #   CUSTOMS_REF=main          git branch or tag to install from
 #   CUSTOMS_PROJECT=/path     install into that project's .claude/settings.json instead of ~/.claude
@@ -8,7 +8,7 @@
 set -eu
 
 REF="${CUSTOMS_REF:-main}"
-SRC="${CUSTOMS_SOURCE:-https://raw.githubusercontent.com/hedayat-farahi786/customs/${REF}}"
+SRC="${CUSTOMS_SOURCE:-https://raw.githubusercontent.com/HedayatFarahi/customs/${REF}}"
 DIR="${CUSTOMS_HOME:-$HOME/.customs}"
 
 PY=""

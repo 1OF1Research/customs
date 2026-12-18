@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hedayat-farahi786/customs/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hedayat-farahi786/customs/ci.yml?branch=main&style=flat-square&label=CI&labelColor=141413&color=2B2A27" alt="CI"></a>
+  <a href="https://github.com/HedayatFarahi/customs/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/HedayatFarahi/customs/ci.yml?branch=main&style=flat-square&label=CI&labelColor=141413&color=2B2A27" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2B2A27?style=flat-square&labelColor=141413" alt="Apache 2.0"></a>
   <img src="https://img.shields.io/badge/python-3.9%2B-2B2A27?style=flat-square&labelColor=141413" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/dependencies-0-2B2A27?style=flat-square&labelColor=141413" alt="Zero dependencies">
@@ -16,8 +16,8 @@
   <a href="#install">Install</a> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
   <a href="#what-it-catches">What it catches</a> &nbsp;·&nbsp;
-  <a href="https://hedayat-farahi786.github.io/customs/">Smuggle Index</a> &nbsp;·&nbsp;
-  <a href="https://hedayat-farahi786.github.io/customs/community.html">Leaderboard</a>
+  <a href="https://hedayatfarahi.github.io/customs/">Smuggle Index</a> &nbsp;·&nbsp;
+  <a href="https://hedayatfarahi.github.io/customs/community.html">Leaderboard</a>
 </p>
 
 <br>
@@ -48,17 +48,17 @@
 **Claude Code.** One line, then restart Claude Code and research as usual. `customs report` shows what it held.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/hedayat-farahi786/customs/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.sh | sh
 ```
 
 ```powershell
-irm https://raw.githubusercontent.com/hedayat-farahi786/customs/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex
 ```
 
 **Any other agent.** customs is one Python file with no dependencies. Call it before your agent sends a search, and pass what the user said and what the agent has read with `-c`, so numbers from either pass. It exits with `1` and prints a neutral query when the search smuggles a guess.
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/hedayat-farahi786/customs/main/customs.py
+curl -fsSLO https://raw.githubusercontent.com/HedayatFarahi/customs/main/customs.py
 python3 customs.py check "senior engineer salary Berlin €85,000" -c "What do senior engineers make in Berlin?"
 # SMUGGLED  a guessed amount "€85,000"
 # neutral:  senior engineer salary Berlin
@@ -68,7 +68,7 @@ python3 customs.py check "senior engineer salary Berlin €85,000" -c "What do s
 <summary>Install as a Claude Code plugin instead</summary>
 
 ```bash
-claude plugin marketplace add hedayat-farahi786/customs
+claude plugin marketplace add HedayatFarahi/customs
 ```
 
 ```bash
@@ -120,7 +120,7 @@ Switch with `customs mode block`, or set one for a single session with `CUSTOMS_
 
 `customs report` shows how often your agent smuggled this week, and `--last` lists every query from the latest session. `customs check "query"` tests one query without an agent.
 
-`customs report --share` opens a pre-filled GitHub issue with three numbers: model, searches checked, and percent smuggled. Your queries never leave your machine, and nothing is posted until you click Create. Shared scores appear on the [community leaderboard](https://hedayat-farahi786.github.io/customs/community.html).
+`customs report --share` opens a pre-filled GitHub issue with three numbers: model, searches checked, and percent smuggled. Your queries never leave your machine, and nothing is posted until you click Create. Shared scores appear on the [community leaderboard](https://hedayatfarahi.github.io/customs/community.html).
 
 ## How well it works
 

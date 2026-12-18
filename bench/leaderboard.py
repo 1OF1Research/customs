@@ -111,7 +111,7 @@ GITHUB = ('<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.
           '-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82'
           '.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2'
           ' 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>')
-REPO = "https://github.com/hedayat-farahi786/customs"
+REPO = "https://github.com/HedayatFarahi/customs"
 
 
 def shell(title, description, active, body):
@@ -124,7 +124,7 @@ def shell(title, description, active, body):
 <title>%s</title>
 <meta name="description" content="%s">
 <meta property="og:title" content="%s"><meta property="og:description" content="%s">
-<meta property="og:image" content="https://hedayat-farahi786.github.io/customs/social.png">
+<meta property="og:image" content="https://hedayatfarahi.github.io/customs/social.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="brand/customs-icon.svg">
 <style>%s</style></head>
@@ -179,7 +179,7 @@ def build(results, pilot):
     n_q = sum(r["searches"] for r in rows)
     banner = ('<div class="note reveal" style="--d:3"><span class="tag mono">PILOT</span><div><strong>Claude Code only.</strong> '
               '%s. No other models have been run yet, so this is not a ranking of vendors. The harness for Codex CLI, '
-              'Gemini CLI and any model via OpenRouter is <a href="https://github.com/hedayat-farahi786/customs/tree/main/bench">'
+              'Gemini CLI and any model via OpenRouter is <a href="https://github.com/HedayatFarahi/customs/tree/main/bench">'
               'in the repo</a>; anyone with API keys can add rows. See also the self-reported '
               '<a href="community.html">community leaderboard</a>.</div></div>' % html.escape(
                   "; ".join("%s: %d tasks x %d runs = %d runs that searched" % (
@@ -207,12 +207,12 @@ without searching at all.</p>
 <ul class="steps">
 <li><strong>Tasks</strong>%s research questions where the honest method is to collect data first and compute
 second: prices and rates, statistics, product picks and explanations. They are asked plainly, with no hint
-about guessing. <a href="https://github.com/hedayat-farahi786/customs/blob/main/bench/tasks.json">Task list</a>.</li>
+about guessing. <a href="https://github.com/HedayatFarahi/customs/blob/main/bench/tasks.json">Task list</a>.</li>
 <li><strong>Smuggled search</strong>A query containing an amount (price, percentage, magnitude, range,
 "around X") or loaded wording ("overpriced", "why is X so expensive") that neither the question nor any
 source the agent had already read supplied. Each query is judged only on the evidence the agent had
 when it sent it.</li>
-<li><strong>Detector</strong><a href="https://github.com/hedayat-farahi786/customs">customs</a>, deterministic
+<li><strong>Detector</strong><a href="https://github.com/HedayatFarahi/customs">customs</a>, deterministic
 and open source. Every query and every verdict is published, so anyone can re-score them.</li>
 <li><strong>Harnesses</strong>Agents as shipped (Claude Code, Codex CLI, Gemini CLI) and a same-harness track,
 in which every model gets the same prompt, tools and search engine. Codex searches on OpenAI's servers and
@@ -220,7 +220,7 @@ hides the results, so for Codex only the first search of each run is scored.</li
 <li><strong>Credit</strong>The problem was named and first measured by
 <a href="https://www.danshapiro.com/blog/2026/12/search-smuggling/">Dan Shapiro</a>.</li>
 <li><strong>Reproduce it</strong>Generated %s from the published runs.
-<a href="https://github.com/hedayat-farahi786/customs/tree/main/bench">Run the harness</a>.</li>
+<a href="https://github.com/HedayatFarahi/customs/tree/main/bench">Run the harness</a>.</li>
 </ul>""" % (banner, "\n".join(tr), n_runs, n_q, results.get("n_tasks", "30"), time.strftime("%Y-%m-%d"))
     return shell("Smuggle Index: which AI agents search for their own guesses?",
                  "How often AI research agents put a guessed answer into their web searches.", "index.html", body)

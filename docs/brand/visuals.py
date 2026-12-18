@@ -459,7 +459,7 @@ def social():
     b += search_bar(80, 378, 830, 88, EXAMPLE[0], EXAMPLE[1], 25, c, 25, lift=0.14, animate=False)
     b.append(sans(950, 414, "customs catches it", 21, c["ink"], 650, ls=-0.3))
     b.append(sans(950, 444, "before it goes out.", 21, c["muted"], ls=-0.3))
-    b.append(mono(80, 556, "github.com/hedayat-farahi786/customs", 14, c["faint"], 500))
+    b.append(mono(80, 556, "github.com/HedayatFarahi/customs", 14, c["faint"], 500))
     b.append(mono(1200, 556, "LOCAL \u00b7 INSTANT \u00b7 ZERO DEPENDENCIES", 13, c["faint"], 500, anchor="end"))
     return svg(W, H, "\n".join(b), "customs", "customs. " + HEAD1 + " " + HEAD2)
 

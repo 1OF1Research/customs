@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the community leaderboard from "score" issues.
 
-    GITHUB_TOKEN=... python3 bench/community.py --repo hedayat-farahi786/customs
+    GITHUB_TOKEN=... python3 bench/community.py --repo HedayatFarahi/customs
     python3 bench/community.py --issues issues.json      # from a saved API response
 
 Issue bodies are untrusted input: every field is parsed strictly, validated,
@@ -116,7 +116,7 @@ The queries themselves never leave their machines. Each person counts once per m
 tasks differ from person to person. For a controlled comparison, see the <a href="index.html">Smuggle Index
 pilot</a>.</div></div>
 <div class="card reveal" style="--d:4"><div class="table-wrap">%s</div></div>
-<p class="caption">Updated %s · <a href="https://github.com/hedayat-farahi786/customs/issues?q=label%%3Ascore">all
+<p class="caption">Updated %s · <a href="https://github.com/HedayatFarahi/customs/issues?q=label%%3Ascore">all
 score issues</a> · close your issue any time to remove your score.</p>""" % (
         table, time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()))
     return shell("customs community leaderboard",
