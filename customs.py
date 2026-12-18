@@ -1343,8 +1343,18 @@ def exec_handler(python=None, script=None):
 
 
 def _is_ours(group):
-    return any("customs" in (str(h.get("command", "")) + " " + " ".join(map(str, h.get("args", []))))
-               for h in group.get("hooks", []))
+    """A hook group that runs this script (or its earlier name, blindfold.py).
+
+    Matched on the script's file name, not on the word "customs" anywhere:
+    install and uninstall remove what this matches, and another tool's hook
+    must never be removed by accident."""
+    for h in group.get("hooks", []):
+        parts = [str(h.get("command", ""))] + [str(a) for a in h.get("args", [])]
+        for part in parts:
+            for token in re.split(r"[\s\"']+", part):
+                if re.split(r"[\\/]", token)[-1] in ("customs.py", "blindfold.py"):
+                    return True
+    return False
 
 
 def settings_path(project):

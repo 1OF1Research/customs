@@ -314,6 +314,19 @@ class Hook(unittest.TestCase):
 
 
 class Install(unittest.TestCase):
+    def test_only_our_hooks_are_recognised(self):
+        ours = [{"hooks": [{"command": "/usr/bin/python3", "args": ["/home/a/.customs/customs.py", "hook"]}]},
+                {"hooks": [{"command": 'python3 "C:/Users/a/.customs/customs.py" hook'}]},
+                {"hooks": [{"command": "C:\\Python\\python.exe", "args": ["C:\\Users\\a\\.customs\\customs.py", "hook"]}]},
+                {"hooks": [{"command": 'python3 "/home/a/.blindfold/blindfold.py" hook'}]}]
+        theirs = [{"hooks": [{"command": "/opt/customs-broker/check.sh"}]},
+                  {"hooks": [{"command": "python3", "args": ["/srv/customs/declare.py"]}]},
+                  {"hooks": [{"command": "echo customs.py.bak"}]}]
+        for g in ours:
+            self.assertTrue(bf._is_ours(g), g)
+        for g in theirs:
+            self.assertFalse(bf._is_ours(g), g)
+
     def test_install_merges_and_uninstall_restores(self):
         with tempfile.TemporaryDirectory() as proj:
             sp = os.path.join(proj, ".claude", "settings.json")

@@ -15,10 +15,10 @@ import time
 
 CSS = """
 .viz-root{color-scheme:light;--surface-1:#ffffff;--surface-2:#f6f6f4;--text-primary:#191919;
---text-secondary:#666666;--rule:#e4e4e0;--series-1:#1c1c1c;--whisker:#191919}
+--text-secondary:#666666;--rule:#e4e4e0;--series-1:#1c1c1c;--whisker:#8a8a86}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
 --surface-1:#191919;--surface-2:#222220;--text-primary:#efefef;--text-secondary:#9c9c9c;--rule:#333331;
---series-1:#d9d9d6;--whisker:#efefef}}
+--series-1:#d9d9d6;--whisker:#7a7a76}}
 *{box-sizing:border-box}
 .brand{display:inline-block;margin:0 0 28px}.brand img{display:block}
 body{margin:0}
@@ -32,16 +32,18 @@ h2{font-size:19px;margin:40px 0 8px}
 margin:0 0 24px;color:var(--text-secondary)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-secondary);
-font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule)}
-td{padding:10px;border-bottom:1px solid var(--rule);vertical-align:middle}
+font-weight:600;text-align:left;padding:8px 7px;border-bottom:1px solid var(--rule)}
+td{padding:10px 7px;border-bottom:1px solid var(--rule);vertical-align:middle}
 td.num,th.num{text-align:right;white-space:nowrap}
-td.model{font-weight:600;min-width:190px}
+td.model{font-weight:600;min-width:170px}
 td.model small{display:block;font-weight:400;color:var(--text-secondary);white-space:nowrap}
-td.bar{width:34%;min-width:200px}
+td.bar{width:24%;min-width:120px}
+.table-wrap{overflow-x:auto;margin:0 -10px;padding:0 10px}
 tr:hover td{background:var(--surface-2)}
 .track{position:relative;height:22px;border-left:1px solid var(--rule)}
 .fill{position:absolute;left:0;top:6px;height:10px;background:var(--series-1);border-radius:0 4px 4px 0;min-width:2px}
-.ci{position:absolute;top:10px;height:2px;background:var(--whisker);opacity:.55;border-radius:1px}
+.ci{position:absolute;top:10px;height:2px;background:var(--whisker);border-radius:1px;
+box-shadow:0 0 0 2px var(--surface-1)}
 .rate{font-weight:600}
 .muted{color:var(--text-secondary)}
 p,li{max-width:760px}
@@ -106,11 +108,11 @@ def build(results, pilot):
 <p class="lede">How often does an AI research agent guess the answer first and then search for its own guess?
 Lower is better.</p>
 %s
-<table>
+<div class="table-wrap"><table>
 <thead><tr><th class="num">#</th><th>Model</th><th>Runs with a smuggled search</th><th class="num">Rate</th>
 <th class="num">95%% CI</th><th class="num">1st search</th><th class="num">Searches / run</th>
 <th class="num">Runs</th><th class="num">No search</th><th class="num">Cost / run</th></tr></thead>
-<tbody>%s</tbody></table>
+<tbody>%s</tbody></table></div>
 <p class="muted">%d runs that searched, %d search queries. Bars show the share of those runs with at least
 one smuggled search; whiskers show the 95%% Wilson interval. "No search" is the share of runs that answered
 without searching at all.</p>

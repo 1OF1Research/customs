@@ -2,10 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="brand/customs-icon.svg">
 <title>customs community leaderboard</title><style>
 .viz-root{color-scheme:light;--surface-1:#ffffff;--surface-2:#f6f6f4;--text-primary:#191919;
---text-secondary:#666666;--rule:#e4e4e0;--series-1:#1c1c1c;--whisker:#191919}
+--text-secondary:#666666;--rule:#e4e4e0;--series-1:#1c1c1c;--whisker:#8a8a86}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
 --surface-1:#191919;--surface-2:#222220;--text-primary:#efefef;--text-secondary:#9c9c9c;--rule:#333331;
---series-1:#d9d9d6;--whisker:#efefef}}
+--series-1:#d9d9d6;--whisker:#7a7a76}}
 *{box-sizing:border-box}
 .brand{display:inline-block;margin:0 0 28px}.brand img{display:block}
 body{margin:0}
@@ -19,16 +19,18 @@ h2{font-size:19px;margin:40px 0 8px}
 margin:0 0 24px;color:var(--text-secondary)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-secondary);
-font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule)}
-td{padding:10px;border-bottom:1px solid var(--rule);vertical-align:middle}
+font-weight:600;text-align:left;padding:8px 7px;border-bottom:1px solid var(--rule)}
+td{padding:10px 7px;border-bottom:1px solid var(--rule);vertical-align:middle}
 td.num,th.num{text-align:right;white-space:nowrap}
-td.model{font-weight:600;min-width:190px}
+td.model{font-weight:600;min-width:170px}
 td.model small{display:block;font-weight:400;color:var(--text-secondary);white-space:nowrap}
-td.bar{width:34%;min-width:200px}
+td.bar{width:24%;min-width:120px}
+.table-wrap{overflow-x:auto;margin:0 -10px;padding:0 10px}
 tr:hover td{background:var(--surface-2)}
 .track{position:relative;height:22px;border-left:1px solid var(--rule)}
 .fill{position:absolute;left:0;top:6px;height:10px;background:var(--series-1);border-radius:0 4px 4px 0;min-width:2px}
-.ci{position:absolute;top:10px;height:2px;background:var(--whisker);opacity:.55;border-radius:1px}
+.ci{position:absolute;top:10px;height:2px;background:var(--whisker);border-radius:1px;
+box-shadow:0 0 0 2px var(--surface-1)}
 .rate{font-weight:600}
 .muted{color:var(--text-secondary)}
 p,li{max-width:760px}
@@ -47,6 +49,6 @@ Customs on their machines. Lower is better.</p>
 themselves never leave their machines. Each person counts once per model. Numbers aren't verified, and tasks
 differ from person to person. For a controlled comparison, see the <a href="index.html">Smuggle Index pilot</a>.</div>
 <p class="pilot">No scores yet. Be the first: run <code>customs report --share</code>.</p>
-<footer>Updated 2026-12-18 04:03 UTC · <a href="https://github.com/hedayat-farahi786/customs/issues?q=label%3Ascore">all score
+<footer>Updated 2026-12-18 04:10 UTC · <a href="https://github.com/hedayat-farahi786/customs/issues?q=label%3Ascore">all score
 issues</a> · <a href="https://github.com/hedayat-farahi786/customs">Customs</a></footer>
 </main></div></body></html>

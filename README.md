@@ -165,7 +165,7 @@ All numbers below come from real Claude Code runs. Each query was judged only on
 
 ## Install details
 
-- **Requirements:** Python 3.9+ (tested on 3.9–3.13 on Linux, macOS and Windows) and Claude Code. No other dependencies.
+- **Requirements:** Python 3.9+ and Claude Code. No other dependencies. CI tests Python 3.10 and 3.13 on Linux, macOS and Windows, and 3.9 on macOS.
 - **What the installers do:** download `customs.py` and a word list to `~/.customs`, and add three hooks to `~/.claude/settings.json`. Your other settings are kept and backed up first. The hooks call your Python directly, so they work in Git Bash, PowerShell and sh alike.
   - Single project only: set `CUSTOMS_PROJECT=/path` before running the installer.
   - Remove: `customs uninstall`.

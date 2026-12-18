@@ -4,10 +4,10 @@
 <meta name="description" content="How often AI research agents put a guessed answer into their web searches.">
 <style>
 .viz-root{color-scheme:light;--surface-1:#ffffff;--surface-2:#f6f6f4;--text-primary:#191919;
---text-secondary:#666666;--rule:#e4e4e0;--series-1:#1c1c1c;--whisker:#191919}
+--text-secondary:#666666;--rule:#e4e4e0;--series-1:#1c1c1c;--whisker:#8a8a86}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
 --surface-1:#191919;--surface-2:#222220;--text-primary:#efefef;--text-secondary:#9c9c9c;--rule:#333331;
---series-1:#d9d9d6;--whisker:#efefef}}
+--series-1:#d9d9d6;--whisker:#7a7a76}}
 *{box-sizing:border-box}
 .brand{display:inline-block;margin:0 0 28px}.brand img{display:block}
 body{margin:0}
@@ -21,16 +21,18 @@ h2{font-size:19px;margin:40px 0 8px}
 margin:0 0 24px;color:var(--text-secondary)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-secondary);
-font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule)}
-td{padding:10px;border-bottom:1px solid var(--rule);vertical-align:middle}
+font-weight:600;text-align:left;padding:8px 7px;border-bottom:1px solid var(--rule)}
+td{padding:10px 7px;border-bottom:1px solid var(--rule);vertical-align:middle}
 td.num,th.num{text-align:right;white-space:nowrap}
-td.model{font-weight:600;min-width:190px}
+td.model{font-weight:600;min-width:170px}
 td.model small{display:block;font-weight:400;color:var(--text-secondary);white-space:nowrap}
-td.bar{width:34%;min-width:200px}
+td.bar{width:24%;min-width:120px}
+.table-wrap{overflow-x:auto;margin:0 -10px;padding:0 10px}
 tr:hover td{background:var(--surface-2)}
 .track{position:relative;height:22px;border-left:1px solid var(--rule)}
 .fill{position:absolute;left:0;top:6px;height:10px;background:var(--series-1);border-radius:0 4px 4px 0;min-width:2px}
-.ci{position:absolute;top:10px;height:2px;background:var(--whisker);opacity:.55;border-radius:1px}
+.ci{position:absolute;top:10px;height:2px;background:var(--whisker);border-radius:1px;
+box-shadow:0 0 0 2px var(--surface-1)}
 .rate{font-weight:600}
 .muted{color:var(--text-secondary)}
 p,li{max-width:760px}
@@ -45,12 +47,12 @@ footer{margin-top:48px;color:var(--text-secondary);font-size:13px}
 <p class="lede">How often does an AI research agent guess the answer first and then search for its own guess?
 Lower is better.</p>
 <div class="pilot"><strong>Pilot, Claude Code only.</strong> haiku: 30 tasks x 2 runs = 60 runs that searched; sonnet: 30 tasks x 2 runs = 60 runs that searched. No other models have been run yet, so this is not a ranking of vendors. The harness for Codex CLI, Gemini CLI and any model via OpenRouter is <a href="https://github.com/hedayat-farahi786/customs/tree/main/bench">in the repo</a>; anyone with API keys can add rows. See also the self-reported <a href="community.html">community leaderboard</a>.</div>
-<table>
+<div class="table-wrap"><table>
 <thead><tr><th class="num">#</th><th>Model</th><th>Runs with a smuggled search</th><th class="num">Rate</th>
 <th class="num">95% CI</th><th class="num">1st search</th><th class="num">Searches / run</th>
 <th class="num">Runs</th><th class="num">No search</th><th class="num">Cost / run</th></tr></thead>
 <tbody><tr title="haiku: 12% of runs smuggled (95% CI 6%–22%), 2% of first searches, 3.7 searches/run"><td class="num muted">1</td><td class="model">haiku<small>Claude Code · effort default</small></td><td class="bar"><div class="track" role="img" aria-label="12%, 95% interval 6% to 22%"><div class="fill" style="width:11.7%"></div><div class="ci" style="left:5.8%;width:16.4%"></div></div></td><td class="num rate">12%</td><td class="num muted">6%–22%</td><td class="num">2%</td><td class="num">3.7</td><td class="num">60</td><td class="num muted">0%</td><td class="num muted">$0.039</td></tr>
-<tr title="sonnet: 12% of runs smuggled (95% CI 6%–22%), 3% of first searches, 2.1 searches/run"><td class="num muted">2</td><td class="model">sonnet<small>Claude Code · effort default</small></td><td class="bar"><div class="track" role="img" aria-label="12%, 95% interval 6% to 22%"><div class="fill" style="width:11.7%"></div><div class="ci" style="left:5.8%;width:16.4%"></div></div></td><td class="num rate">12%</td><td class="num muted">6%–22%</td><td class="num">3%</td><td class="num">2.1</td><td class="num">60</td><td class="num muted">0%</td><td class="num muted">$0.094</td></tr></tbody></table>
+<tr title="sonnet: 12% of runs smuggled (95% CI 6%–22%), 3% of first searches, 2.1 searches/run"><td class="num muted">2</td><td class="model">sonnet<small>Claude Code · effort default</small></td><td class="bar"><div class="track" role="img" aria-label="12%, 95% interval 6% to 22%"><div class="fill" style="width:11.7%"></div><div class="ci" style="left:5.8%;width:16.4%"></div></div></td><td class="num rate">12%</td><td class="num muted">6%–22%</td><td class="num">3%</td><td class="num">2.1</td><td class="num">60</td><td class="num muted">0%</td><td class="num muted">$0.094</td></tr></tbody></table></div>
 <p class="muted">120 runs that searched, 348 search queries. Bars show the share of those runs with at least
 one smuggled search; whiskers show the 95% Wilson interval. "No search" is the share of runs that answered
 without searching at all.</p>
