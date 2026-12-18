@@ -18,6 +18,7 @@ network calls, no model calls. Usage:
     blindfold.py check QUERY [-c TEXT]  # test a query from the terminal
     blindfold.py report [--days N|--all] [--ascii]  # shareable summary
     blindfold.py report --last | SESSION | --sessions # full receipts
+    blindfold.py report --share [--model NAME]        # opt-in: post your % to the community board
     blindfold.py mode [off|observe|warn|block|rewrite] [--strict|--no-strict]
                       [--act-on=amount,loaded,name,loaded-weak,hypothesis,number]
     blindfold.py install [--project DIR] / uninstall [--project DIR]
@@ -731,8 +732,14 @@ def evidence_from_line(d):
                 yield "user", s
 
 
-def _scan_file(fp, offset, ev):
-    """Read transcript lines from offset into ev; return the new offset."""
+MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,79}$")
+
+
+def _scan_file(fp, offset, ev, models=None):
+    """Read transcript lines from offset into ev; return the new offset.
+
+    models (optional dict) gets the model that wrote the file's latest
+    assistant message, so a search can be attributed to its model."""
     try:
         size = os.path.getsize(fp)
     except OSError:
@@ -755,6 +762,10 @@ def _scan_file(fp, offset, ev):
         if isinstance(d, dict):
             for source, s in evidence_from_line(d):
                 ev.add(s, source)
+            if models is not None and d.get("type") == "assistant":
+                m = (d.get("message") or {}).get("model")
+                if isinstance(m, str) and MODEL_RE.match(m) and not m.startswith("<"):
+                    models[fp] = m
     return offset + last_nl + 1
 
 
@@ -799,10 +810,20 @@ def store_evidence(st, ev):
 
 def gather_evidence(inp, st):
     ev = state_evidence(st)
+    models = st.setdefault("models", {})
     for fp in transcript_files(inp.get("transcript_path"), inp.get("agent_transcript_path")):
-        st["offsets"][fp] = _scan_file(fp, st["offsets"].get(fp, 0), ev)
+        st["offsets"][fp] = _scan_file(fp, st["offsets"].get(fp, 0), ev, models)
     store_evidence(st, ev)
     return ev
+
+
+def current_model(inp, st):
+    """The model that sent this search, as far as the transcript says."""
+    m = inp.get("model")
+    if isinstance(m, str) and MODEL_RE.match(m):
+        return m
+    models = st.get("models", {})
+    return models.get(inp.get("agent_transcript_path")) or models.get(inp.get("transcript_path"))
 
 
 # --------------------------------------------------------------------------
@@ -876,6 +897,7 @@ def handle_pretooluse(inp, cfg):
     sid = inp.get("session_id")
     st = load_state(sid)
     ev = gather_evidence(inp, st)
+    model = current_model(inp, st)
 
     checked = []
     for loc, text in queries:
@@ -971,6 +993,7 @@ def handle_pretooluse(inp, cfg):
             "rewritten_to": rewritten.get(loc),
             "cwd": inp.get("cwd"),
             "agent_id": inp.get("agent_id"),
+            "model": model,
         })
     return output
 
@@ -1202,6 +1225,69 @@ def render_card(days=7, ascii_only=False, color=False):
     return out
 
 
+SHARE_REPO = "hedayat-farahi786/blindfold"
+MIN_SHARE_SEARCHES = 10
+
+
+def share_stats(days=7):
+    """Per-model totals: the only numbers `report --share` ever sends."""
+    per = {}
+    for rows in collect(days).values():
+        for r in rows:
+            m = r.get("model")
+            if not m:
+                continue
+            n, k = per.get(m, (0, 0))
+            per[m] = (n + 1, k + (r.get("verdict") == "smuggled"))
+    out = [{"model": m, "searches": n, "smuggled_pct": round(100.0 * k / n, 1),
+            "period_days": days or 0, "version": __version__} for m, (n, k) in per.items()]
+    return sorted(out, key=lambda x: -x["searches"])
+
+
+def share_url(stat):
+    from urllib.parse import urlencode as _enc
+    params = [("template", "score.yml"),
+              ("title", "Score: %s, %s%% of %d searches" % (stat["model"], stat["smuggled_pct"], stat["searches"]))]
+    params += [(k, str(stat[k])) for k in ("model", "searches", "smuggled_pct", "period_days", "version")]
+    return "https://github.com/%s/issues/new?%s" % (SHARE_REPO, _enc(params))
+
+
+def share(days, model=None, assume_yes=False):
+    stats = [s for s in share_stats(days) if s["searches"] >= MIN_SHARE_SEARCHES]
+    if model:
+        stats = [s for s in stats if s["model"] == model]
+    if not stats:
+        print("Nothing to share yet: Blindfold needs at least %d checked searches from one model%s."
+              % (MIN_SHARE_SEARCHES, " (%s)" % model if model else ""))
+        return 0
+    stat = stats[0]
+    others = [s["model"] for s in share_stats(days)[1:] if s["searches"] >= MIN_SHARE_SEARCHES and s != stat]
+    period = "all time" if not days else "last %d days" % days
+    print("Share my score. Only these numbers are sent, as a public GitHub issue under your account:\n")
+    print("  model:     %s" % stat["model"])
+    print("  searches:  %d" % stat["searches"])
+    print("  smuggled:  %s%%" % stat["smuggled_pct"])
+    print("  period:    %s" % period)
+    print("  version:   %s\n" % stat["version"])
+    print("Your queries, prompts and answers never leave your machine.")
+    if others and not model:
+        print("Other models you can share instead: %s (use --model NAME)" % ", ".join(others))
+    url = share_url(stat)
+    if sys.stdin.isatty() and sys.stdout.isatty() and not assume_yes:
+        try:
+            ok = input("\nOpen GitHub to review and post it? [y/N] ").strip().lower() in ("y", "yes")
+        except EOFError:
+            ok = False
+        if not ok:
+            print("Nothing was shared.")
+            return 0
+        import webbrowser
+        webbrowser.open(url)
+        print("Opened your browser. Nothing is posted until you click Create on GitHub.")
+    print("\nReview and post it here:\n%s" % url)
+    return 0
+
+
 def render_summary():
     sessions = list_sessions()
     tot = smug = 0
@@ -1331,6 +1417,7 @@ def main(argv):
         return 1 if acted else 0
     if cmd == "report":
         days, ascii_only, target = 7, False, None
+        do_share, share_model, assume_yes = False, None, False
         it = iter(args)
         for a in it:
             if a == "--days":
@@ -1342,8 +1429,16 @@ def main(argv):
             elif a == "--sessions":
                 print(render_summary())
                 return 0
+            elif a == "--share":
+                do_share = True
+            elif a == "--model":
+                share_model = next(it, None)
+            elif a == "--yes":
+                assume_yes = True
             else:
                 target = a
+        if do_share:
+            return share(days, share_model, assume_yes)
         if target:  # one session's full receipt
             sessions = list_sessions()
             if not sessions:
@@ -1358,6 +1453,8 @@ def main(argv):
         if color and os.name == "nt":
             os.system("")  # turn on ANSI escape handling in the Windows console
         print(render_card(days, ascii_only, color))
+        if sys.stdout.isatty() and any(s["searches"] >= MIN_SHARE_SEARCHES for s in share_stats(days)):
+            print("Add your score to the community leaderboard (opt-in, numbers only): blindfold report --share")
         return 0
     if cmd == "mode":
         cfg = read_json(path("config.json"), {})

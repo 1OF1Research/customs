@@ -42,7 +42,7 @@ footer{margin-top:48px;color:var(--text-secondary);font-size:13px}
 <h1>The Smuggle Index</h1>
 <p class="lede">How often does an AI research agent guess the answer first and then search for its own guess?
 Lower is better.</p>
-<div class="pilot"><strong>Pilot data.</strong> These rows come from a small pilot run on Claude models only. The full index, covering every major model under the same conditions, is in progress.</div>
+<div class="pilot"><strong>Pilot, Claude Code only.</strong> haiku: 30 tasks x 2 runs = 60 runs that searched; sonnet: 30 tasks x 2 runs = 60 runs that searched. No other models have been run yet, so this is not a ranking of vendors. The harness for Codex CLI, Gemini CLI and any model via OpenRouter is <a href="https://github.com/hedayat-farahi786/blindfold/tree/main/bench">in the repo</a>; anyone with API keys can add rows. See also the self-reported <a href="community.html">community leaderboard</a>.</div>
 <table>
 <thead><tr><th class="num">#</th><th>Model</th><th>Runs with a smuggled search</th><th class="num">Rate</th>
 <th class="num">95% CI</th><th class="num">1st search</th><th class="num">Searches / run</th>

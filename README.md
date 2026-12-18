@@ -98,6 +98,8 @@ blindfold report
 
 With the plugin, run `/blindfold:report` inside Claude Code.
 
+**Share your score (opt-in).** `blindfold report --share` opens a pre-filled GitHub issue with three numbers: model name, searches checked, and percent smuggled. Your queries never leave your machine. You review the issue and click Create yourself, and it shows your GitHub username. A workflow adds each score to the [community leaderboard](docs/community.html). Close the issue any time to remove it.
+
 - `blindfold report --all` covers all time; `--days 30` covers the last 30 days.
 - `blindfold report --last` prints the full receipt for the latest session: every query, what was flagged, and what was rewritten.
 - `blindfold check "query" -c "context"` tests a single query without an agent.
@@ -107,7 +109,7 @@ With the plugin, run `/blindfold:report` inside Claude Code.
 All numbers below come from real Claude Code runs. Each query was judged only on the evidence the agent had when it sent it. The prompts, runs, labels and scorer are in [`bench/`](bench/).
 
 - **Precision:** across 669 labeled real search queries (Haiku, Sonnet and Opus), the default checks flagged 18. 17 were genuine guesses, including invented budgets (`under $100`, `under $2000`), guessed fees (`$150 $250` for Seattle therapists) and recalled figures (`£7,500` grant, `$6.23` eggs). One was a false positive (`top 1%` added as context). No misses were found. That's 94% precision (95% CI 74–99%). The labels are ours so far; human labels are welcome.
-- **How often Claude smuggles:** in a pilot of the 30 [Smuggle Index](bench/) tasks, **12% of runs** that searched contained a smuggled query, for both Haiku and Sonnet (95% CI 6–22%). That's far below the 54% Shapiro measured across 11 models, but it isn't zero. On the Seattle question itself: Haiku 2 of 3 runs, Sonnet 1 of 8, Opus (high effort) 0 of 6.
+- **How often Claude smuggles (pilot):** on the 30 [Smuggle Index](bench/) tasks, 2 runs each in Claude Code, **12% of runs** that searched contained a smuggled query, for both Haiku and Sonnet (7 of 60 runs each; 95% CI 6–22%). That's far below the 54% Shapiro measured across 11 models, but it isn't zero. On the Seattle question: Haiku 2 of 3 runs, Sonnet 1 of 8, Opus (high effort) 0 of 6. These are small samples from one vendor's models, so treat them as a pilot, not a ranking.
 - **False positives fixed along the way:** occupation codes (`21-1013`) read as ranges, column headings (`10%`) in page-reading prompts, and `top 5%` when the user said "95th percentile". All three have regression tests.
 - **Name check:** in "which X" questions, agents name the well-known options (`pgvector vs Qdrant`). That's normal research, so names are logged, not acted on.
 
@@ -148,7 +150,7 @@ Blindfold makes no network calls and no model calls. Everything stays in `~/.bli
 
 ## Roadmap
 
-1. **Smuggle Index**: a public leaderboard of how often each model smuggles, using Shapiro-style tasks ([`bench/`](bench/))
+1. **More models in the Smuggle Index**: the harness in [`bench/`](bench/) runs Codex CLI, Gemini CLI and any OpenRouter model. Anyone with API keys can add rows.
 2. Gemini CLI and Cursor hooks
 3. Source-poisoning check: user-generated pages that introduce names no independent source mentions
 4. Research receipts that link each claim in a report to its evidence

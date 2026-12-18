@@ -85,9 +85,15 @@ def build(results, pilot):
                 pct(r.get("no_search_rate", 0)), ("$%.3f" % r["cost_per_run"]) if r.get("cost_per_run") else "–"))
     n_runs = sum(r["runs"] for r in rows)
     n_q = sum(r["searches"] for r in rows)
-    banner = ('<div class="pilot"><strong>Pilot data.</strong> These rows come from a small pilot run '
-              'on Claude models only. The full index, covering every major model under the same conditions, '
-              'is in progress.</div>' if pilot else "")
+    banner = ('<div class="pilot"><strong>Pilot, Claude Code only.</strong> %s. No other models have been run '
+              'yet, so this is not a ranking of vendors. The harness for Codex CLI, Gemini CLI and any model via '
+              'OpenRouter is <a href="https://github.com/hedayat-farahi786/blindfold/tree/main/bench">in the repo</a>; '
+              'anyone with API keys can add rows. See also the self-reported '
+              '<a href="community.html">community leaderboard</a>.</div>' % html.escape(
+                  "; ".join("%s: %d tasks x %d runs = %d runs that searched" % (
+                      r["config"].rsplit("-", 1)[0], results.get("n_tasks", 30),
+                      max(1, round(r["all_runs"] / max(1, results.get("n_tasks", 30)))), r["runs"])
+                      for r in rows)) if pilot else "")
     return """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Smuggle Index: which AI agents search for their own guesses?</title>

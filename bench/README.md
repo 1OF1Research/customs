@@ -65,7 +65,8 @@ Before the full run, do one live pilot per track (`--runs 1 --only s-seattle-the
 | `labels/corpus-2026-12.csv` | 669 real queries from Claude Code, with labels; fill in `label_human` to help |
 | `results/` | pilot results: per-run queries, verdicts and answers |
 | `eval_labels.py` | precision and recall against the labels |
-| `plan.json`, `estimate.py` | the default run plan and its cost |
+| `plan.json`, `estimate.py` | the default run plan and its cost (not run yet: about $730 lean, $1,460 full) |
+| `community.py` | builds the self-reported community leaderboard from `score` issues |
 
 ## Results so far
 

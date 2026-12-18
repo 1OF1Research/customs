@@ -85,5 +85,72 @@ class Pipeline(unittest.TestCase):
         self.assertEqual([q["query"] for q in runs[0]["queries"]], ["rent austin"])
 
 
+import community  # noqa: E402
+
+sys.path.insert(0, ROOT)
+import blindfold as bf  # noqa: E402
+
+
+def issue(user, body, state="open", created="2026-12-20T00:00:00Z"):
+    return {"user": {"login": user}, "body": body, "state": state, "created_at": created}
+
+
+def form(model="claude-sonnet-5-5", searches="164", pct="14.0", days="7", version="0.2.0"):
+    return ("### Model\n\n%s\n\n### Searches checked\n\n%s\n\n### Smuggled (%%)\n\n%s\n\n"
+            "### Period (days, 0 = all time)\n\n%s\n\n### Blindfold version\n\n%s" % (model, searches, pct, days, version))
+
+
+class Community(unittest.TestCase):
+    def test_parse_valid(self):
+        self.assertEqual(community.parse_body(form()),
+                         {"model": "claude-sonnet-5-5", "searches": 164, "smuggled": 23, "period_days": 7,
+                          "version": "0.2.0"})
+
+    def test_rejects_hostile_or_bad_input(self):
+        for body in [form(model="<script>alert(1)</script>"), form(model="a b"), form(searches="-5"),
+                     form(searches="5"), form(pct="140"), form(pct="abc"), form(version="$(rm -rf /)"),
+                     "### Model\n\nx", "", None]:
+            with self.subTest(body=body):
+                self.assertIsNone(community.parse_body(body))
+
+    def test_one_report_per_user_and_model_and_closed_removed(self):
+        rows = community.aggregate([
+            issue("ann", form(searches="100", pct="10"), created="2026-12-20T00:00:00Z"),
+            issue("ann", form(searches="200", pct="20"), created="2026-12-21T00:00:00Z"),  # latest wins
+            issue("bob", form(searches="100", pct="0")),
+            issue("eve", form(searches="1000", pct="100"), state="closed"),  # moderated away
+            issue("cat", form(model="gpt-x", searches="50", pct="50")),
+        ])
+        son = [r for r in rows if r["model"] == "claude-sonnet-5-5"][0]
+        self.assertEqual((son["reports"], son["searches"], son["smuggled"]), (2, 300, 40))
+        html = community.page(rows)
+        self.assertIn("gpt-x", html)
+        self.assertEqual(sum(r["searches"] for r in rows), 350)  # eve's closed report is excluded
+
+
+class Share(unittest.TestCase):
+    def test_share_sends_only_numbers(self):
+        with tempfile.TemporaryDirectory() as home:
+            os.environ["BLINDFOLD_HOME"] = home
+            try:
+                for i in range(12):
+                    bf.append_log("s", {"ts": time_now(), "event": "query", "query": "secret query %d $999" % i,
+                                        "verdict": "smuggled" if i < 3 else "clean", "model": "claude-x"})
+                stats = bf.share_stats(7)
+            finally:
+                del os.environ["BLINDFOLD_HOME"]
+        self.assertEqual(stats, [{"model": "claude-x", "searches": 12, "smuggled_pct": 25.0,
+                                  "period_days": 7, "version": bf.__version__}])
+        url = bf.share_url(stats[0])
+        self.assertNotIn("secret", url)
+        self.assertNotIn("999", url)
+        self.assertIn("template=score.yml", url)
+
+
+def time_now():
+    import time
+    return time.strftime("%Y-%m-%dT%H:%M:%S+0000")
+
+
 if __name__ == "__main__":
     unittest.main()
