@@ -18,7 +18,9 @@ class Onboarding(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.home = self.tmp.name
         self.env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, NO_COLOR="1",
-                        CUSTOMS_HOME=os.path.join(self.home, ".customs"), CUSTOMS_NO_MODIFY_PATH="1")
+                        CUSTOMS_HOME=os.path.join(self.home, ".customs"), CUSTOMS_NO_MODIFY_PATH="1",
+                        CODEX_HOME=os.path.join(self.home, ".codex"),
+                        XDG_CONFIG_HOME=os.path.join(self.home, ".config"))
         for k in ("CUSTOMS_MODE", "CUSTOMS_DRY_RUN", "MSYSTEM"):
             self.env.pop(k, None)
         self.sp = os.path.join(self.home, ".claude", "settings.json")
@@ -86,9 +88,22 @@ class Onboarding(unittest.TestCase):
         self.assertIn("Did you mean `demo`?", self.run_cli("demoo", code=2))
 
     def test_doctor_exits_1_until_set_up(self):
-        self.assertIn("problem", self.run_cli("doctor", code=1))
+        self.assertIn("to fix", self.run_cli("doctor", code=1))
         self.run_cli("install")
-        self.assertIn("Everything is set up.", self.run_cli("doctor"))
+        out = self.run_cli("doctor")
+        self.assertIn("Everything is set up.", out)
+        self.assertIn("Claude Code     on, and it caught a test guess", out)  # a real search went through the hook
+
+    def test_doctor_finds_a_broken_hook(self):
+        import shutil
+        copy = os.path.join(self.home, "copy", "customs.py")
+        os.makedirs(os.path.dirname(copy))
+        shutil.copy(SCRIPT, copy)
+        p = subprocess.run([sys.executable, copy, "install"], env=self.env, capture_output=True, stdin=subprocess.DEVNULL)
+        self.assertEqual(p.returncode, 0)
+        os.remove(copy)  # the hook now runs a file that is gone
+        out = self.run_cli("doctor", code=1)
+        self.assertIn("the customs.py its hook runs is missing", out)
 
     def test_moved_script_does_not_block(self):
         """The hook must never exit 2 (Claude Code's "block") when customs.py is gone."""
@@ -100,7 +115,7 @@ class Onboarding(unittest.TestCase):
         table = customs.agents_table_md()
         for a in customs.AGENTS:
             self.assertIn("| %s |" % a["name"], table)
-        self.assertEqual([a["id"] for a in customs.AGENTS if a["status"] == "hook"], ["claude-code", "gemini"])
+        self.assertEqual([a["id"] for a in customs.AGENTS if a["status"] == "hook"], ["claude-code", "codex", "gemini", "opencode"])
 
 
 if __name__ == "__main__":

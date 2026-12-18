@@ -57,12 +57,13 @@ def lockup(theme, cut="display", h=32):
 
 
 def banner(theme):
-    """README banner: the lockup centred on a band three times the mark's height."""
+    """README banner: the lockup centred on a band three times the mark's height. No background of its
+    own, so it sits on GitHub's light or dark page without a visible box."""
     body, right = word(INK[theme], "display")
     W, H, s = 1200, 360, 3.75  # the mark is 120 px tall on a 360 px band
     x, y = (W - right * s) / 2, (H - 32 * s) / 2
-    return svg(W, H, '<rect width="{}" height="{}" rx="16" fill="{}"/><g transform="translate({:.1f} {:.1f}) scale({})">{}{}</g>'.format(
-        W, H, PAPER[theme], x, y, s, mark(INK[theme], RED[theme]), body),
+    return svg(W, H, '<g transform="translate({:.1f} {:.1f}) scale({})">{}{}</g>'.format(
+        x, y, s, mark(INK[theme], RED[theme]), body),
         "customs: catches guesses in your AI agent's web searches")
 
 

@@ -1,0 +1,33 @@
+name: release
+
+# Push a tag like v0.4.0 to publish a release. Its files are what the installers download,
+# so the release's download counts are how installs are counted (customs itself sends nothing).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag matches customs.py
+        run: |
+          v=$(python3 -c "import re;print(re.search(r'__version__ = \"([^\"]+)\"', open('customs.py').read()).group(1))")
+          test "v$v" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME but customs.py says $v"; exit 1; }
+      - name: Tests
+        run: python3 -m unittest discover -s tests < /dev/null
+      - name: Release notes from CHANGELOG.md
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## \\[?"v"\\]?" {on=1; next} /^## / && on {exit} on' CHANGELOG.md > notes.md
+          test -s notes.md || echo "See CHANGELOG.md." > notes.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum customs.py customs_words.txt install.sh install.ps1 > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" customs.py customs_words.txt install.sh install.ps1 SHA256SUMS \
+            --title "customs $GITHUB_REF_NAME" --notes-file notes.md

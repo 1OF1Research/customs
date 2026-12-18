@@ -1,7 +1,8 @@
 # customs installer for Windows. Works from PowerShell 5.1+ and from CMD:
-#   powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex"
+#   irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex
+#   (from CMD: powershell -c "irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex")
 # Options (environment variables):
-#   CUSTOMS_REF=v0.3.0          git branch or tag to install from (default: main)
+#   CUSTOMS_REF=v0.4.0          git branch or tag to install from (default: the latest release)
 #   CUSTOMS_PROJECT=C:\path     install into that project's .claude\settings.json instead of ~\.claude
 #   CUSTOMS_SOURCE=dir|url      where to fetch files from (default: GitHub at CUSTOMS_REF)
 #   CUSTOMS_DRY_RUN=1           show every file and setting it would change, and change nothing
@@ -21,21 +22,29 @@
     function Stop-Install([string]$message) { throw [System.OperationCanceledException]::new($message) }
 
     function Get-File([string]$src, [string]$name, [string]$dest) {
-        try {
-            if ($src -match '^https?://') {
-                Invoke-WebRequest -UseBasicParsing -Uri "$src/$name" -OutFile $dest
-            } else {
-                Copy-Item -Path (Join-Path $src $name) -Destination $dest
+        # The latest release first (GitHub counts its downloads), then main if there is no release yet.
+        $bases = @($src) + $(if ($fallback) { @($fallback) } else { @() })
+        foreach ($b in $bases) {
+            try {
+                if ($b -match '^https?://') {
+                    Invoke-WebRequest -UseBasicParsing -Uri "$b/$name" -OutFile $dest
+                } else {
+                    Copy-Item -Path (Join-Path $b $name) -Destination $dest
+                }
+                return
+            } catch {
+                $last = $_.Exception.Message
             }
-        } catch {
-            Remove-Item -Force -ErrorAction SilentlyContinue $dest
-            Stop-Install "could not get $name from $src ($($_.Exception.Message))"
         }
+        Stop-Install "could not get $name from $src ($last)"
     }
 
     try {
-        $ref = if ($env:CUSTOMS_REF) { $env:CUSTOMS_REF } else { 'main' }
-        $src = if ($env:CUSTOMS_SOURCE) { $env:CUSTOMS_SOURCE } else { "https://raw.githubusercontent.com/HedayatFarahi/customs/$ref" }
+        $raw = 'https://raw.githubusercontent.com/HedayatFarahi/customs'
+        $fallback = $null
+        if ($env:CUSTOMS_SOURCE) { $src = $env:CUSTOMS_SOURCE }
+        elseif ($env:CUSTOMS_REF) { $src = "$raw/$($env:CUSTOMS_REF)" }
+        else { $src = 'https://github.com/HedayatFarahi/customs/releases/latest/download'; $fallback = "$raw/main" }
         # Same home folder Python and Claude Code use on Windows (%USERPROFILE%).
         $userHome = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
         $dir = if ($env:CUSTOMS_HOME) { $env:CUSTOMS_HOME } else { Join-Path $userHome '.customs' }

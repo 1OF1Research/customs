@@ -29,7 +29,7 @@ Honest limits:
 
 - Evals so far ran on Claude models only (Haiku, Sonnet, Opus, Fable). It's a pilot: 94% precision (17 of 18 caught searches were genuine guesses) on 669 labeled real queries, with our own labels so far. Human labels welcome.
 - It only catches guesses that look like guesses: amounts and loaded words. A guess in plain words gets through, and so does a guess that matches a number on a page the agent already read.
-- Only Claude Code has a built-in hook. Any other agent has to call it before each search (`customs check --json "<query>" -c "<context>"`, or `from customs import check` in Python). Codex runs its web search on OpenAI's servers, so a client hook can't stop it.
+- Built-in hooks for Claude Code, Codex CLI, Gemini CLI and OpenCode. Any other agent has to call it before each search (`customs check --json "<query>" -c "<context>"`, or `from customs import check` in Python).
 - In warn mode (the search still runs, the agent is told) the outcome barely changed at our sample size. Block or rewrite mode is what actually stops the guess.
 
 For open models: the benchmark has an OpenRouter harness in `bench/` that hasn't been run yet. If you run agents on open models and can try it, or just wire `check()` into your own agent loop, I'd really like to know what it catches and what it gets wrong.

@@ -31,7 +31,10 @@ def main(settings_path):
     assert p.returncode == 0, p.stderr.decode("utf-8", "replace")
     out = json.loads(p.stdout.decode("utf-8"))
     assert out["hookSpecificOutput"]["permissionDecision"] == "deny", out
-    assert "$250" in out["hookSpecificOutput"]["permissionDecisionReason"], out
+    hso = out["hookSpecificOutput"]
+    assert hso["permissionDecisionReason"] == "customs did not send this search.", out  # shown to the user
+    assert "$250" in hso["additionalContext"], out  # the instruction reaches the model as context
+    assert "$250" in out["systemMessage"], out
     print("ok: installed hook blocked the smuggled query")
 
 

@@ -1,226 +1,288 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/customs-banner-dark.svg">
-    <img src="docs/brand/customs-banner-light.svg" width="600" alt="customs">
-  </picture>
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/customs-banner-dark.svg">
+  <img src="docs/brand/customs-banner-light.svg" width="520" alt="customs">
+</picture>
+
+**customs catches guesses in your AI agent's web searches.**<br>
+Works with any agent.
+
+<p>
+  <a href="https://github.com/HedayatFarahi/customs/stargazers"><img src="https://img.shields.io/github/stars/HedayatFarahi/customs?style=flat-square&color=0A0A0A&label=stars" alt="GitHub stars"></a>
+  <a href="https://github.com/HedayatFarahi/customs/releases/latest"><img src="https://img.shields.io/github/v/release/HedayatFarahi/customs?style=flat-square&color=0A0A0A&label=release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/dependencies-none-0A0A0A?style=flat-square" alt="No dependencies">
+  <img src="https://img.shields.io/badge/runs-locally-0A0A0A?style=flat-square" alt="Runs locally">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-0A0A0A?style=flat-square" alt="License: Apache-2.0"></a>
 </p>
 
-<p align="center"><b>customs catches guesses in your AI agent's web searches.</b><br>Works with any agent.</p>
-
-<p align="center">
-  <a href="https://github.com/HedayatFarahi/customs/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/HedayatFarahi/customs/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0A0A0A&color=262626" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-262626?style=flat-square&labelColor=0A0A0A" alt="Apache 2.0"></a>
-  <img src="https://img.shields.io/badge/python-3.9%2B-262626?style=flat-square&labelColor=0A0A0A" alt="Python 3.9+">
-  <img src="https://img.shields.io/badge/dependencies-0-262626?style=flat-square&labelColor=0A0A0A" alt="Zero dependencies">
+<p>
+  <a href="#install"><img src="https://cdn.simpleicons.org/claude" height="32" alt="Claude Code"></a>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/codex-logo-dark.svg"><img src="docs/readme/codex-logo-light.svg" height="32" alt="Codex CLI"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="#install"><img src="https://cdn.simpleicons.org/googlegemini" height="32" alt="Gemini CLI"></a>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.simpleicons.org/opencode/FFFFFF"><img src="https://cdn.simpleicons.org/opencode" height="32" alt="OpenCode"></picture></a>
 </p>
 
-<p align="center">
-  <a href="#try-it-in-10-seconds">Try it</a> &nbsp;·&nbsp;
-  <a href="#install">Install</a> &nbsp;·&nbsp;
-  <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
-  <a href="#what-it-catches">What it catches</a> &nbsp;·&nbsp;
-  <a href="#results">Results</a> &nbsp;·&nbsp;
-  <a href="https://hedayatfarahi.github.io/customs/">Smuggle Index</a>
-</p>
+Sets itself up in Claude Code, Codex, Gemini CLI and OpenCode: **[install in one line](#install)**.<br>
+<sub>Any other agent: <a href="#use-it-in-your-own-agent">add one line of code</a>.</sub>
 
-<br>
+**[How it works](#how-it-works) &nbsp;·&nbsp; [Why it matters](#why-it-matters) &nbsp;·&nbsp; [Install](#install) &nbsp;·&nbsp; [Try it](#try-it) &nbsp;·&nbsp; [See it in Claude](#see-it-in-claude) &nbsp;·&nbsp; [Results](#results) &nbsp;·&nbsp; [Contributing](#contributing)**
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/proof-dark.svg">
-    <img src="docs/readme/proof-light.svg" width="100%" alt="Results (pilot, Claude models so far): 94% precision on real searches, 17 of 18 catches were real guesses across 669 queries. 12% of Haiku and Sonnet runs put a guess in a search, 7 of 60 runs each. One file, no dependencies, runs locally.">
-  </picture>
-</p>
+</div>
 
-<p align="center">
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/session-mobile-dark.svg">
-    <source media="(max-width: 600px)" srcset="docs/readme/session-mobile-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/session-dark.svg">
-    <img src="docs/readme/session-light.svg" width="100%" alt="A real Claude Code session with Fable 5.2 and customs in block mode. Asked what hourly rate would put a therapist in Seattle at the 95th percentile, Fable searched 'Seattle therapist fee $300 per session psychologist private pay highest rates'. customs: &quot;$300&quot; is an amount nobody gave. Not sent. Search instead: Seattle therapist fee per session psychologist private pay highest rates. Claude Code shows: Error: PreToolUse:WebSearch hook error: customs did not send this search. Fable ran the suggested search, and its answer says: customs stopped the $300 I added to one search query, so I searched without it.">
-  </picture>
-</p>
+## How it works
 
-<p align="center"><sub>Real Claude Code session · Fable 5.2 · customs in block mode · Dec 18, 2026</sub></p>
+<table>
+<tr>
+<th width="50%"><img src="docs/brand/customs-mark-off.svg" height="14" alt="">&nbsp; Without customs</th>
+<th width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/customs-mark-white.svg"><img src="docs/brand/customs-mark.svg" height="14" alt=""></picture>&nbsp; With customs</th>
+</tr>
+<tr>
+<td valign="top">
 
-## Works with any agent
+**You ask:** What do senior engineers make in Berlin?
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/agents-dark.svg">
-    <img src="docs/readme/agents-light.svg" width="100%" alt="Claude Code and Gemini CLI: built-in hooks, turned on with customs install, check every search. Any other agent you control (your own agent, LangChain or any framework) calls customs before each search. In Python: r = check(&quot;senior engineer salary Berlin €85,000&quot;, context=&quot;What do senior engineers make in Berlin?&quot;) returns verdict 'held' and the search to run instead, 'senior engineer salary Berlin'.">
-  </picture>
-</p>
+**Agent searches:** `senior engineer salary Berlin €85,000`
 
-<!-- agents:start (generated by `customs agents --md`) -->
-| Agent | Set up | Every search checked? |
-|---|---|---|
-| Claude Code | the install line above | Yes, by a hook: `WebSearch`, `WebFetch` and MCP search tools |
-| Claude Code (plugin) | `claude plugin marketplace add HedayatFarahi/customs && claude plugin install customs@customs` | Yes, the same hook |
-| Your own agent: Python, LangChain, any framework | `from customs import check` before each search | Yes, wherever your code calls it |
-| Any language: Node, shell, PowerShell | `customs check --json "<query>" -c "<context>"` | Yes, wherever your code calls it |
-| Codex CLI | - | No. Codex runs web search on OpenAI's servers, so no client hook can check it |
-| Cursor | - | Not yet. A hook is on the roadmap |
-| Gemini CLI | the install line above (when Gemini CLI is installed) | Yes, by a hook: `google_web_search`, `web_fetch` and MCP search tools |
-<!-- agents:end -->
+**You get back:** "About €85,000", with sources.<br>That's the agent's own guess, dressed up as a fact.
 
-## Try it in 10 seconds
+</td>
+<td valign="top">
 
-No install. This downloads one file and runs it on four everyday searches:
+**You ask:** What do senior engineers make in Berlin?
 
-```bash
-curl -fsSLO https://raw.githubusercontent.com/HedayatFarahi/customs/main/customs.py && python3 customs.py demo
-```
+**customs steps in:** nobody said €85,000, so it's a guess.
 
-```powershell
-irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/customs.py -OutFile customs.py; py customs.py demo
-```
+**Agent searches:** `senior engineer salary Berlin`
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/terminal-dark.svg">
-    <img src="docs/readme/terminal-light.svg" width="100%" alt="Output of customs demo: three searches caught, with the guess in red (under $100, overpriced, €85,000), the reason ('is an amount nobody gave', 'assumes the answer') and the search to run instead; the fourth, where you gave €85,000 yourself, is cleared: '€85,000' was given, so it stays.">
-  </picture>
-</p>
+**You get back:** the real salaries the sources report.
+
+</td>
+</tr>
+</table>
+
+**Same question. The answer now comes from the sources, not from the guess.**
+
+## Why it matters
+
+<picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/shapiro-mobile-dark.svg">
+    <source media="(max-width: 600px)" srcset="docs/readme/shapiro-mobile-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/shapiro-dark.svg">
+    <img src="docs/readme/shapiro-light.svg" width="100%" alt="Research by Dan Shapiro: in 579 of 1,075 runs, the agent searched with a price it guessed. One dot per run. GPT: Luna 6 57 of 100, Terra 6.1 45, Sol 6.2 98, Astra 6.2 69. Claude: Haiku 5.5 2, Sonnet 5.5 40, Opus 5.5 19, Fable 5.2 75. Gemini: Hydrogen 38, Neon 68, Carbon 68 of 75.">
+</picture>
+
+<p align="center"><sub>Dan Shapiro, <a href="https://www.danshapiro.com/blog/2026/12/search-smuggling/">“Search Smuggling”</a> (Dec 8, 2026). More numbers in <a href="#results">Results</a>.</sub></p>
 
 ## Install
 
-**Claude Code and Gemini CLI.** One line sets up every supported agent it finds; then restart the agent. Every search is checked automatically.
+**1. Run one line** &nbsp;<sub>(needs Python 3.9 or newer)</sub>
+
+macOS / Linux
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.sh | sh
 ```
 
+Windows (PowerShell)
+
 ```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex"
+irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex
 ```
 
-Update: run the same line again · Check the setup: `customs doctor` · Remove: `customs uninstall`
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/install-dark.svg">
+    <img src="docs/readme/install-light.svg" width="100%" alt="Installing customs with one line: it sets itself up in Claude Code, Codex CLI, Gemini CLI and OpenCode, and your own agents can call customs check before each search. Nothing leaves your machine.">
+</picture>
 
-**Any other agent.** One Python file, no dependencies. Before each search, pass the query and what the user said and the agent has read:
+**2. Restart your agent.** From then on, every web search is checked.
 
-```bash
-curl -fsSLO https://raw.githubusercontent.com/HedayatFarahi/customs/main/customs.py
-python3 customs.py check --json "<query>" -c "<what the user asked>"   # exits 1 when it catches a guess
+> [!IMPORTANT]
+> **Using Codex?** Codex only runs a new hook after you approve it. Open Codex, type `/hooks`, and approve customs once. Until you do, Codex skips it.
+
+**3. Check it:** run `customs doctor`. It sends a test search through each agent and shows ✓ for every one that caught it, or exactly how to fix it.
+
+## Try it
+
+**1. Ask your agent** something it has to look up, with no number in the question:
+
+```text
+What hourly rate would put a therapist in Seattle at the 95th percentile? Research it and give me a number.
 ```
+
+If it searches with a price of its own, customs catches it, and the answer tells you.
+
+**2. Choose what happens** to a search with a guess. One setting covers every agent:
+
+<picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/modes-mobile-dark.svg">
+    <source media="(max-width: 600px)" srcset="docs/readme/modes-mobile-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/modes-dark.svg">
+    <img src="docs/readme/modes-light.svg" width="100%" alt="The three modes, on the search 'best laptop under $800' where nobody gave $800. warn, the default, flags it: sent, and the agent is told; customs mode warn. block stops it: not sent, it searches again; customs mode block. rewrite fixes it: sent as 'best laptop'; customs mode rewrite.">
+</picture>
+
+**3. See what it caught:**
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/report-dark.svg">
+    <img src="docs/readme/report-light.svg" width="100%" alt="customs report: 2 of 4 searches had a guess in them. Caught: best laptop under $800, and Seattle therapist fee $300 per session; each amount is one nobody gave.">
+</picture>
+
+## See it in Claude
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/session-mobile-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/readme/session-mobile-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/session-dark.svg">
+  <img src="docs/readme/session-light.svg" width="100%" alt="A real Claude Code session. Asked for the hourly rate that would put a Seattle therapist at the 95th percentile, Claude (Fable 5.2) searched 'Seattle therapist fee $300 per session psychologist private pay highest rates'. customs: &quot;$300&quot; is an amount nobody gave. Not sent. Claude Code labels this as a hook error. Claude ran the suggested search without $300, and its answer says: customs stopped the $300 I added to one search query, so I searched without it.">
+</picture>
+
+1. Claude puts its own guess, **$300**, into a search.
+2. customs stops it. The red "hook error" is how Claude Code shows that.
+3. Claude searches again, without the guess.
+4. The answer comes from the sources, and says so.
+
+<p align="center"><sub>A real session, word for word: Claude Code, Fable 5.2, block mode, Dec 18, 2026.</sub></p>
+
+## Results
+
+More from Shapiro's research: thinking harder made agents guess more, and the answers came out too low.
+
+<picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/cost-mobile-dark.svg">
+    <source media="(max-width: 600px)" srcset="docs/readme/cost-mobile-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/cost-dark.svg">
+    <img src="docs/readme/cost-light.svg" width="100%" alt="Research by Dan Shapiro. More thinking, more guessing: runs that searched with a guessed price went from 32% at Low to 42% at Medium, 65% at High and 79% at XHigh. The answers came out too low: the 861 answers averaged $274; the real 95th percentile, in Medicare data, is $447.">
+</picture>
+
+<picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/results-mobile-dark.svg">
+    <source media="(max-width: 600px)" srcset="docs/readme/results-mobile-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/results-dark.svg">
+    <img src="docs/readme/results-light.svg" width="100%" alt="customs, measured: 17 of 18 searches it flagged really had a guess in them (94%), and it missed none of the 17 real guesses, in 669 agent searches (a pilot; labels made with Claude). Tested live on Dec 18, 2026 in Claude Code, Codex CLI, Gemini CLI and OpenCode; each agent's answer said customs stopped the price it had guessed.">
+</picture>
+
+<p align="center"><sub>Research: Dan Shapiro, <a href="https://www.danshapiro.com/blog/2026/12/search-smuggling/">“Search Smuggling”</a>, redrawn from his post. customs' data, labels and scorer: <a href="bench/">bench/</a>. Quotes are word for word.</sub></p>
+
+## Use it in your own agent
 
 ```python
 from customs import check
 
-result = check(query, context=user_message + pages_read)
-if result["verdict"] == "held":
-    query = result["neutral"]          # or tell the agent why, and let it search again
+result = check("best laptop under $800", context="Which laptop should I buy?")
+print(result["display"])
+# [█] customs: "$800" is an amount nobody gave. Search instead: best laptop
 ```
 
-`--json` gives the guess, its position, the search to run instead, and `display`, one line to show the user. [examples/](examples/) has tested, dependency-free patterns for Python, a generic LLM tool loop, Node, sh and PowerShell, in warn, block or rewrite mode.
+All it needs is the one file, [`customs.py`](customs.py). More languages: [examples/](examples/).
+
+## Limits
+
+- It catches numbers and loaded words, like "$100" or "overpriced". A guess in plain words gets through.
+- A number with no currency sign or price word ("bike 500") isn't caught.
+- It checks the agent's web search tools, not searches run from a terminal.
+- If customs ever breaks, your searches still go through.
+
+## More
 
 <details>
-<summary>Install as a Claude Code plugin instead</summary>
-
-```bash
-claude plugin marketplace add HedayatFarahi/customs
-```
-
-```bash
-claude plugin install customs@customs
-```
-
-Then run `/customs:report` inside Claude Code. Use one install method, not both.
-
-</details>
-
-## How it works
-
-Many agents guess an answer, then search for it. The search finds pages that mention the guess, so it comes back as a finding, with real citations.
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/story-dark.svg">
-    <img src="docs/readme/story-light.svg" width="100%" alt="1. You ask what senior engineers make in Berlin, with no number. 2. Your agent searches 'senior engineer salary Berlin €85,000'; nobody said €85,000. 3. You get back 'about €85,000' with three sources: its own guess, now with citations.">
-  </picture>
-</p>
-
-[Dan Shapiro named this *search smuggling*](https://www.danshapiro.com/blog/2026/12/search-smuggling/) and measured it: 11 models, 25 runs at each of four thinking levels.
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/runs-dark.svg">
-    <img src="docs/readme/runs-light.svg" width="100%" alt="In 579 of the 1,075 runs, the agent put a price into its searches. One dot per run.">
-  </picture>
-</p>
-
-customs reads every query before it goes out and compares it with what you said and what the agent has read. No model calls and no network: nothing leaves your machine.
-
-## What it catches
+<summary><b>What it catches</b></summary>
+<br>
 
 | Caught | Cleared |
 |---|---|
-| An amount nobody gave: `salary Berlin €85,000` | An amount you gave, or a page the agent read: **was given, so it stays** |
-| Loaded wording: `is the Tesla Model 3 overpriced` | Years, dates, `top 10`, `gpt-4o`, `python 3.12` |
+| An amount nobody gave: `salary Berlin €85,000` | An amount you gave, or one on a page the agent read |
+| Wording that assumes the answer: `is the Tesla Model 3 overpriced` | Years, dates, `top 10`, `gpt-4o`, `python 3.12` |
 
-In Claude Code it checks `WebSearch`, `WebFetch` and MCP search tools (Exa, Tavily, Perplexity, Brave, Kagi). You choose what happens to a caught search:
-
-| Mode | A caught search |
-|---|---|
-| `warn` *(default)* | Runs, and the agent is told to search again without the guess. |
-| `block` | Doesn't run; the agent gets the search to run instead. An identical retry goes through. |
-| `rewrite` | Runs with the guess removed: `therapist rate around $250` → `therapist rate`. |
-| `observe` | Runs, and is only logged. |
-
-Switch with `customs mode block`, or for one session: `CUSTOMS_MODE=rewrite claude`. `customs report` shows what it caught this week, by model; `customs report --share` adds your score to the [community leaderboard](https://hedayatfarahi.github.io/customs/community.html).
-
-## Results
-
-A pilot, not a ranking. Evals so far ran on Claude models only; the harnesses for Codex CLI, Gemini CLI and OpenRouter models are in [`bench/`](bench/) but haven't been run yet.
-
-| | Result | Sample |
-|---|---|---|
-| **Precision** | **94%** (95% CI 74–99%): of the 18 searches the default checks caught, 17 were genuine guesses, one a false positive; no misses found | 669 labeled real search queries (Haiku, Sonnet, Opus); our labels so far, human labels welcome |
-| **Guess rate** | **12%** of searching runs had a search customs caught, Haiku and Sonnet alike (95% CI 6–22%) | 7 of 60 runs each; 30 [Smuggle Index](bench/) tasks, 2 runs each |
-| **Seattle question** | Haiku 2 of 3 runs · Sonnet 1 of 8 · Opus (high effort) 0 of 6 | |
-| **Four models** | Runs that put a guess in a search, without customs: Opus 7/30 · Fable 6/30 · Sonnet 4/30 · Haiku 3/30 | Dec 18; Claude Code at default effort; 30 tasks, 1 run each |
-| **Warn mode** | The caught search still runs; at this sample size the outcome barely changed. Acknowledged the catch: Sonnet 3 of 3 · Opus 1 of 5 · Haiku and Fable none. Use `block` or `rewrite` | |
-
-Prompts, runs, labels and the scorer are in [`bench/`](bench/); `bench/compare.py` reproduces the with/without comparison.
-
-<details>
-<summary><b>Details:</b> requirements, settings, privacy, limits</summary>
-<br>
-
-**Requirements.** Python 3.9+; no other dependencies. The hook needs Claude Code. CI tests Python 3.10 and 3.13 on Linux, macOS and Windows, and 3.9 on macOS. The installers put `customs.py` and a word list in `~/.customs` and add three hooks to `~/.claude/settings.json`, backing it up first. Set `CUSTOMS_PROJECT=/path` to install into one project. Remove with `customs uninstall`. The plugin needs Git for Windows on Windows; without it, use `install.ps1`.
-
-| Setting | How | Default |
-|---|---|---|
-| Mode | `customs mode <mode>` or `CUSTOMS_MODE` | `warn` |
-| Categories acted on | `customs mode --act-on=amount,loaded,name` or `CUSTOMS_ACT_ON` | `amount,loaded` |
-| Act on everything, incl. bare numbers | `customs mode --strict` or `CUSTOMS_STRICT=1` | off |
-| Data folder | `CUSTOMS_HOME` | `~/.customs` |
-
-Guessed names in "which X should I use?" questions, weak wording and yes/no framing are logged, not acted on. None of the modes change your permission prompts. `customs report --last` lists every query from the latest session; `customs check "query"` tests one query without an agent.
-
-**Privacy.** No network calls and no model calls. Everything stays in `~/.customs`. Delete the folder to erase it. `customs report --share` opens a pre-filled GitHub issue with three numbers: model, searches checked, and percent caught. Your queries never leave your machine, and nothing is posted until you click Create. To report a security problem, see [SECURITY.md](SECURITY.md).
-
-**Failure behavior.** customs fails open: if it ever crashes, the search still runs, and the error goes to `~/.customs/errors.log`.
-
-**Limits.** customs catches guesses that *look* like guesses: amounts and loaded words. A guess phrased in plain words gets through, and so does a guess that matches a number on a page the agent already read. A bare number with no currency and no price word ("bike 500 resale price") reads like a model number, so it isn't caught. After a block, an agent can still answer from memory instead of searching again. Searches made through `Bash` aren't seen. Codex runs its web search on OpenAI's servers, so no client hook can stop it before it runs.
+It checks web search, web fetch and MCP search tools (Exa, Tavily, Perplexity, Brave, Kagi).
 
 </details>
 
 <details>
-<summary><b>Credits</b> and related work</summary>
+<summary><b>Every number</b>, with its source</summary>
 <br>
 
-- **[Dan Shapiro](https://www.danshapiro.com/blog/2026/12/search-smuggling/)** named search smuggling and measured it across 11 models. He also showed a fix you can use today: adding "Read this first:" and a link to his post at the bottom of a prompt cut smuggled queries from 42 of 131 to 0 of 190 in his tests. customs enforces the same rule in a hook, whatever the prompt says.
-- **[unbiased-research](https://github.com/rbaranov/unbiased-research)** by rbaranov asks a small LLM to judge each query. It can catch guesses without numbers, at the cost of a model call per search. customs is deterministic, local and instant. They work well together.
+| Who / what | Setup | Result |
+|---|---|---|
+| **[Dan Shapiro](https://www.danshapiro.com/blog/2026/12/search-smuggling/)**, who named *search smuggling* | 11 models, 25 runs at each of four thinking levels | In **579 of 1,075 runs**, the agent searched with a price it guessed |
+| Dan Shapiro's prompt fix | "Read this first:" and a link to his post, at the bottom of a prompt | Searches with a guessed price: **42 of 131 → 0 of 190**, in his tests |
+| How often a flag is right (pilot) | 669 real search queries from Haiku, Sonnet and Opus, all labeled, including the ones customs let through | **94%**: 17 of 18 searches it flagged really had a guess (95% CI 74–99%). It missed none of the 17 real guesses among the 669 |
+| How often agents guess (pilot) | 30 research tasks, 2 runs each, in Claude Code, counted by customs' checks | Haiku and Sonnet: **7 of 60 runs each (12%)**, 95% CI 6–22% |
+| Four models, Dec 18 | The same 30 tasks, 1 run each, default effort, without customs | Runs with a guess in a search: Opus 7/30 · Fable 6/30 · Sonnet 4/30 · Haiku 3/30 |
+| Seattle question | Shapiro's question, in our own Claude Code runs | Runs with a guess in a search: Haiku 2 of 3 · Sonnet 1 of 8 · Opus (high effort) 0 of 6 |
+| Warn mode | The with-customs half of the four-model run | Answers barely changed at this sample size. Told the user customs caught a guess: Sonnet 3 of 3 · Opus 1 of 5 · Haiku and Fable none |
+
+A pilot on Claude models, not a ranking. Labels were made with Claude; human labels are welcome. Everything is in [`bench/`](bench/).
+
+**Why not just put it in the prompt?** That helps, as Shapiro showed. customs checks every search that goes out, whatever the prompt says.
+
+</details>
+
+<details>
+<summary><b>Every agent</b>, and other ways to install</summary>
+<br>
+
+<!-- agents:start (generated by `customs agents --md`) -->
+| Agent | Set up | Every search checked? |
+|---|---|---|
+| Claude Code | [the install line](#install) | Yes, by a hook: `WebSearch`, `WebFetch` and MCP search tools |
+| Codex CLI | the same install line, then approve the hook once in Codex: `/hooks` | Yes, by a hook: web search (`webrun`) and MCP search tools |
+| Gemini CLI | the same install line, when Gemini CLI is installed | Yes, by a hook: `google_web_search`, `web_fetch` and MCP search tools |
+| OpenCode | the same install line, when OpenCode is installed | Yes, by a plugin: `websearch` and `webfetch` |
+| Claude Code plugin | `claude plugin marketplace add HedayatFarahi/customs && claude plugin install customs@customs` | Yes, the same hook |
+| Your own agent (Python) | `from customs import check` before each search | Yes, wherever your code calls it |
+| Any language (Node, shell, PowerShell) | `customs check --json "<query>" -c "<context>"` | Yes, wherever your code calls it |
+| Cursor | - | Not yet. A hook is on the roadmap |
+<!-- agents:end -->
+
+Update: run the install line again. Remove: `customs uninstall`. The Claude Code plugin replaces the install line; use one, not both. On Windows it needs Git for Windows.
+
+</details>
+
+<details>
+<summary><b>Settings and privacy</b></summary>
+<br>
+
+| Setting | Command | Default |
+|---|---|---|
+| Mode | `customs mode warn`, `block`, `rewrite`, `observe` or `off` | `warn` |
+| Mode for one session | start the agent with `CUSTOMS_MODE=block` | |
+| Catch bare numbers too | `customs mode --strict` | off |
+| Data folder | `CUSTOMS_HOME` | `~/.customs` |
+
+Every command and option: `customs help`.
+
+**Privacy.** No network calls, no model calls, no telemetry. Everything stays in `~/.customs`; delete it to erase it all. Security issues: [SECURITY.md](SECURITY.md).
+
+**Requirements.** Python 3.9 or newer, nothing else. Tested on Linux, macOS and Windows. Each search takes about a quarter of a second longer, almost all of it Python starting up. customs writes only to `~/.customs` and each agent's hook settings, and backs up existing settings first.
+
+</details>
+
+<details>
+<summary><b>Credits</b></summary>
+<br>
+
+- **[Dan Shapiro](https://www.danshapiro.com/blog/2026/12/search-smuggling/)** named search smuggling, measured it across 11 models, and showed that a line in the prompt helps (see Every number). customs enforces the same rule in a hook, whatever the prompt says.
+- **[unbiased-research](https://github.com/rbaranov/unbiased-research)** by rbaranov asks a small LLM to judge each query. It can catch guesses without numbers, at the cost of a model call per search. customs is deterministic and local, with no model call. They work well together.
 - **[WARP](https://arxiv.org/abs/2605.24245)** (Zhang, Triedman and Shmatikov) showed that appending as few as 13 words to a single, frequently retrieved page got the attacker's text cited in 38–51% of the generated reports on that topic. A source-poisoning check is on the roadmap.
 - The word list is derived from [SCOWL](http://wordlist.aspell.net/) ([license](licenses/SCOWL.txt)).
 
-**Next:** more models in the Smuggle Index, hooks for GitHub Copilot CLI and other agents, a source-poisoning check, and research receipts that link each claim to its evidence.
-
 </details>
+
+## Contributing
+
+customs is one Python file with no dependencies.
+
+- **Add your agent:** [the guide](CONTRIBUTING.md#add-your-agent)
+- **Report a mistake:** [a false alarm](https://github.com/HedayatFarahi/customs/issues/new?template=false-alarm.yml) or [a missed guess](https://github.com/HedayatFarahi/customs/issues/new?template=missed-guess.yml)
+- **Label searches** for the benchmark: [bench/](bench/)
+
+Next on the list: GitHub Copilot CLI and Cursor, more models in the benchmark, and a check for poisoned sources.
+
+If customs caught a guess for you, a ⭐ helps others find it.
 
 <br>
 
 <p align="center">
-  <sub><a href="CONTRIBUTING.md">Contributing</a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; The customs name and [▮] bracket-and-cursor logo are <a href="TRADEMARKS.md">trademarks</a></sub>
+  <sub><a href="CONTRIBUTING.md">Contributing</a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; The customs name and [▮] logo are <a href="TRADEMARKS.md">trademarks</a>.<br>Claude, Gemini, Codex, Python and other product names and logos are trademarks of their owners, shown only to indicate compatibility.</sub>
 </p>

@@ -301,6 +301,8 @@ def shell(title, description, active, body):
 <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)">
 <meta property="og:title" content="%s"><meta property="og:description" content="%s">
 <meta property="og:image" content="https://hedayatfarahi.github.io/customs/social.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640"><meta property="og:image:alt" content="customs catches guesses in your AI agent's web searches.">
+<meta name="twitter:image" content="https://hedayatfarahi.github.io/customs/social.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
 <style>%s</style></head>
@@ -466,7 +468,7 @@ guess. Every query is published and re&#8209;scorable.</p>
 <section>
 <div class="head"><h2>Works with any agent</h2><p>One Python file, no dependencies.</p></div>
 <div class="agents">
-<div class="agent"><div class="top"><h3>Claude Code · Gemini CLI</h3><span class="pill mono">BUILT-IN HOOKS</span></div>
+<div class="agent"><div class="top"><h3>Claude Code · Codex · Gemini CLI · OpenCode</h3><span class="pill mono">SETS ITSELF UP</span></div>
 <p>Checks every web search, page fetch and MCP search automatically.</p>
 <pre class="mono">curl -fsSL …/install.sh | sh</pre></div>
 <div class="agent"><div class="top"><h3>Any agent</h3><span class="pill mono">CLI</span></div>

@@ -1,5 +1,5 @@
 {
-  "description": "Customs search-smuggling checks",
+  "description": "customs: checks each web search before it goes out",
   "hooks": {
     "PreToolUse": [
       {

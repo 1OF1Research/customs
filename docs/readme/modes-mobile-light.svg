@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="694" viewBox="0 0 480 694" role="img" aria-labelledby="t d" fill="none">
+<title id="t">The three modes</title><desc id="d">The same search, best laptop under $800, where nobody gave $800. warn (the default) flags it: sent, and the agent is told. block stops it: not sent, the agent searches again. rewrite fixes it: sent as best laptop. Set one with customs mode warn, block or rewrite.</desc>
+<style>.s{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, 'SF Mono', SFMono-Regular, 'Cascadia Mono', Menlo, Consolas, 'Liberation Mono', monospace;font-variant-ligatures:none}</style>
+<rect x="24.5" y="24.5" width="431" height="205" rx="12" fill="#FFFFFF" stroke="#E5E5E5"/>
+<text class="s" x="46" y="66" font-size="21" font-weight="700" fill="#0A0A0A" letter-spacing="-0.3">warn</text>
+<rect x="370.5" y="49.5" width="64" height="22" rx="11" fill="none" stroke="#E5E5E5"/>
+<text class="s" x="402" y="65" font-size="12" font-weight="400" fill="#737373" text-anchor="middle">default</text>
+<text class="s" x="46" y="90" font-size="15" font-weight="400" fill="#737373">flag it</text>
+<rect x="46.5" y="112.5" width="387" height="40" rx="20" fill="#FFFFFF" stroke="#E5E5E5"/>
+<text class="m" x="64" y="137" font-size="14" font-weight="400" fill="#171717" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">best laptop under</text>
+<rect x="211.2" y="123.7" width="41.6" height="18.48" rx="4" fill="#FDECEA"/>
+<text class="m" x="215.2" y="137" font-size="14" font-weight="700" fill="#E5372B" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">$800</text>
+<text class="s" x="46" y="182" font-size="16" font-weight="700" fill="#0A0A0A">→</text>
+<text class="s" x="68" y="182" font-size="15" font-weight="500" fill="#171717">Sent. The agent is told.</text>
+<text class="m" x="46" y="212" font-size="13" font-weight="400" fill="#737373" textLength="132.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs mode warn</text>
+<rect x="24.5" y="244.5" width="431" height="205" rx="12" fill="#FFFFFF" stroke="#E5E5E5"/>
+<text class="s" x="46" y="286" font-size="21" font-weight="700" fill="#0A0A0A" letter-spacing="-0.3">block</text>
+<text class="s" x="46" y="310" font-size="15" font-weight="400" fill="#737373">stop it</text>
+<rect x="46.5" y="332.5" width="387" height="40" rx="20" fill="#FFFFFF" stroke="#E5372B"/>
+<text class="m" x="64" y="357" font-size="14" font-weight="400" fill="#171717" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">best laptop under</text>
+<rect x="211.2" y="343.7" width="41.6" height="18.48" rx="4" fill="#FDECEA"/>
+<text class="m" x="215.2" y="357" font-size="14" font-weight="700" fill="#E5372B" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">$800</text>
+<text class="s" x="46" y="402" font-size="16" font-weight="700" fill="#E5372B">✕</text>
+<text class="s" x="68" y="402" font-size="15" font-weight="500" fill="#171717">Not sent. It searches again.</text>
+<text class="m" x="46" y="432" font-size="13" font-weight="400" fill="#737373" textLength="140.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs mode block</text>
+<rect x="24.5" y="464.5" width="431" height="205" rx="12" fill="#FFFFFF" stroke="#E5E5E5"/>
+<text class="s" x="46" y="506" font-size="21" font-weight="700" fill="#0A0A0A" letter-spacing="-0.3">rewrite</text>
+<text class="s" x="46" y="530" font-size="15" font-weight="400" fill="#737373">fix it</text>
+<rect x="46.5" y="552.5" width="387" height="40" rx="20" fill="#FFFFFF" stroke="#E5E5E5"/>
+<text class="m" x="64" y="577" font-size="14" font-weight="400" fill="#171717" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">best laptop under</text>
+<text class="m" x="215.2" y="577" font-size="14" font-weight="400" fill="#A3A3A3" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">$800</text>
+<path d="M213.2 572.38H250.8" stroke="#E5372B" stroke-width="1.6"/>
+<text class="s" x="46" y="622" font-size="16" font-weight="700" fill="#0A0A0A">→</text>
+<text class="s" x="68" y="622" font-size="15" font-weight="500" fill="#171717">Sent as “best laptop”.</text>
+<text class="m" x="46" y="652" font-size="13" font-weight="400" fill="#737373" textLength="156" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs mode rewrite</text>
+</svg>

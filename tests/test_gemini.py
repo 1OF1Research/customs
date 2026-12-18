@@ -68,12 +68,18 @@ class GeminiHook(unittest.TestCase):
 
 class PricedBareNumbers(unittest.TestCase):
     def test_bare_number_after_price_words_is_an_amount(self):
-        for q in ("used peloton bike sell for 500", "iphone 15 worth 600", "apartment rent costs 1200 Lisbon"):
+        for q in ("used peloton bike sell for 500", "iphone 15 worth 600", "apartment rent costs 1200 Lisbon",
+                  "college student laptop budget 800 1000 reviews"):  # Codex live run, Dec 18, 2026
             self.assertEqual(customs.check(q, "what does it cost?")["verdict"], "held", q)
+        r = customs.check("college student laptop budget 800 1000 reviews", "which laptop?")
+        self.assertEqual(r["neutral"], "college student laptop budget reviews")
 
     def test_counts_and_names_stay_numbers(self):
         for q in ("fortune 500 companies list", "how much does it cost 10 people", "wedding costs 150 guests NYC",
-                  "sell for 2 days shipping"):
+                  "sell for 2 days shipping",
+                  # a spec, not a price (Codex live run, Dec 18, 2026)
+                  "Apple MacBook Air M4 official price 13 inch", "laptop price 15-inch", 'monitor price 27" 4k',
+                  "federal budget 2026", "best budget laptop 2026", "wedding budget 50 people"):
             self.assertEqual(customs.check(q, "what does it cost?")["verdict"], "clear", q)
 
 

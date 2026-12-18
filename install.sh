@@ -2,7 +2,7 @@
 # customs installer for macOS, Linux and Git Bash (PowerShell: see install.ps1).
 #   curl -fsSL https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.sh | sh
 # Options (environment variables):
-#   CUSTOMS_REF=v0.3.0        git branch or tag to install from (default: main)
+#   CUSTOMS_REF=v0.4.0        git branch or tag to install from (default: the latest release)
 #   CUSTOMS_PROJECT=/path     install into that project's .claude/settings.json instead of ~/.claude
 #   CUSTOMS_SOURCE=dir|url    where to fetch files from (default: GitHub at CUSTOMS_REF)
 #   CUSTOMS_DRY_RUN=1         show every file and setting it would change, and change nothing
@@ -11,8 +11,13 @@
 # Update: run the same line again. Remove everything:  customs uninstall
 set -eu
 
-REF="${CUSTOMS_REF:-main}"
-SRC="${CUSTOMS_SOURCE:-https://raw.githubusercontent.com/HedayatFarahi/customs/${REF}}"
+# Default: the latest GitHub release (GitHub counts its downloads: that is how installs are
+# counted, with nothing sent from customs itself). Before the first release, main is used.
+RAW="https://raw.githubusercontent.com/HedayatFarahi/customs"
+if [ -n "${CUSTOMS_REF:-}" ]; then SRC="${CUSTOMS_SOURCE:-$RAW/$CUSTOMS_REF}"
+else SRC="${CUSTOMS_SOURCE:-https://github.com/HedayatFarahi/customs/releases/latest/download}"; fi
+FALLBACK=""
+[ -z "${CUSTOMS_SOURCE:-}" ] && [ -z "${CUSTOMS_REF:-}" ] && FALLBACK="$RAW/main"
 DIR="${CUSTOMS_HOME:-$HOME/.customs}"
 DRY="${CUSTOMS_DRY_RUN:-}"
 [ "$DRY" = 0 ] && DRY=""
@@ -29,14 +34,17 @@ done
 [ -n "$PY" ] || fail "needs Python 3.9 or newer. Install it (python.org, or your package manager), then run this again."
 if command -v cygpath >/dev/null 2>&1; then PY=$(cygpath -u "$PY"); fi
 
-fetch() {  # fetch NAME DEST
-  case "$SRC" in
+get() {  # get BASE NAME DEST
+  case "$1" in
     http://*|https://*)
-      if command -v curl >/dev/null 2>&1; then curl -fsSL "$SRC/$1" -o "$2"
-      elif command -v wget >/dev/null 2>&1; then wget -qO "$2" "$SRC/$1"
+      if command -v curl >/dev/null 2>&1; then curl -fsSL "$1/$2" -o "$3"
+      elif command -v wget >/dev/null 2>&1; then wget -qO "$3" "$1/$2"
       else return 1; fi ;;
-    *) cp "$SRC/$1" "$2" ;;
+    *) cp "$1/$2" "$3" ;;
   esac
+}
+fetch() {  # fetch NAME DEST: the latest release, or main if there is no release yet
+  get "$SRC" "$1" "$2" 2>/dev/null || { [ -n "$FALLBACK" ] && get "$FALLBACK" "$1" "$2"; }
 }
 
 # Where `customs` goes: the first of ~/.local/bin or ~/bin that is already on

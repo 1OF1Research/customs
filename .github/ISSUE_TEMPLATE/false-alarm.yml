@@ -1,0 +1,32 @@
+name: customs caught something it shouldn't
+description: A search was caught, but the number or word wasn't a guess.
+title: "False alarm: "
+labels: ["detection", "false alarm"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you: reports like this make customs better for everyone. Paste only what you're happy to make public.
+        `customs check --json "<the search>" -c "<what you asked>"` reproduces most cases.
+  - type: textarea
+    id: query
+    attributes:
+      label: The search that was caught
+      placeholder: senior engineer salary Berlin €85,000
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What the user asked (or what the agent had read)
+      description: Why the value wasn't a guess.
+  - type: textarea
+    id: output
+    attributes:
+      label: What customs said
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version and agent
+      placeholder: customs 0.4.0, Claude Code (or Gemini CLI, or your own agent)

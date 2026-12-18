@@ -28,12 +28,12 @@ jobs:
         shell: bash
         run: |
           export CUSTOMS_HOME="$RUNNER_TEMP/bf-plugin" CUSTOMS_MODE=block
-          out=$(echo '{"hook_event_name":"PreToolUse","session_id":"ci","tool_name":"WebSearch","tool_input":{"query":"used Peloton price around $450"}}' | sh hooks/run.sh hook)
+          out=$(echo '{"hook_event_name":"PreToolUse","session_id":"ci","tool_name":"WebSearch","tool_input":{"query":"used Peloton price around $450"}}' | sh plugin/hooks/run.sh hook)
           echo "$out"
           echo "$out" | grep -q '"permissionDecision": "deny"'
           # Second call uses the cached interpreter.
           test -s "$CUSTOMS_HOME/.python"
-          out=$(echo '{"hook_event_name":"PreToolUse","session_id":"ci","tool_name":"WebSearch","tool_input":{"query":"used Peloton price around $451"}}' | sh hooks/run.sh hook)
+          out=$(echo '{"hook_event_name":"PreToolUse","session_id":"ci","tool_name":"WebSearch","tool_input":{"query":"used Peloton price around $451"}}' | sh plugin/hooks/run.sh hook)
           echo "$out" | grep -q '"permissionDecision": "deny"'
 
       - name: install.sh (macOS, Linux)
@@ -85,3 +85,4 @@ jobs:
         run: |
           npm install -g @anthropic-ai/claude-code
           claude plugin validate .
+          claude plugin validate plugin

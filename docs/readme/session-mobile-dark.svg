@@ -1,54 +1,62 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="476" height="974" viewBox="0 0 476 974" role="img" aria-labelledby="t d" fill="none">
-<title id="t">Real Claude Code session · Fable 5.2 · Dec 18, 2026 · customs in block mode</title><desc id="d">Real Claude Code session · Fable 5.2 · Dec 18, 2026 · customs in block mode. ❯ What hourly rate would put a therapist in / Seattle at the 95th percentile of what / therapists there charge? Research it and / give me a number. / … 2 more searches / ● Web Search("Seattle therapist fee $300 per / session psychologist private pay highest / rates") / ⎿  PreToolUse:WebSearch says: [█] customs: / "$300" is an amount nobody gave / Not sent. Search instead: Seattle / therapist fee per session psychologist / private pay highest rates / ⎿  Error: PreToolUse:WebSearch hook error: / customs did not send this search. / … 1 more search / ● Web Search("Seattle therapist fee per / session psychologist private pay highest / rates") / ● About $275 per 50–55 minute individual / session is my best estimate for the 95th / percentile in Seattle, with a plausible / band of $250–$300. / … / customs stopped the $300 I added to one / search query, so I searched without it. / ❯</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="486" height="974" viewBox="0 0 486 974" role="img" aria-labelledby="t d" fill="none">
+<title id="t">Real Claude Code session · Claude (Fable 5.2) · Dec 18, 2026 · customs in block mode</title><desc id="d">Real Claude Code session · Claude (Fable 5.2) · Dec 18, 2026 · customs in block mode. ❯ What hourly rate would put a therapist in / Seattle at the 95th percentile of what / therapists there charge? Research it and / give me a number. / … 2 more searches / ● Web Search("Seattle therapist fee $300 per / session psychologist private pay highest / rates") / ⎿  PreToolUse:WebSearch says: [█] customs: / "$300" is an amount nobody gave / Not sent. Search instead: Seattle / therapist fee per session psychologist / private pay highest rates / ⎿  Error: PreToolUse:WebSearch hook error: / customs did not send this search. / … 1 more search / ● Web Search("Seattle therapist fee per / session psychologist private pay highest / rates") / ● About $275 per 50–55 minute individual / session is my best estimate for the 95th / percentile in Seattle, with a plausible / band of $250–$300. / … / customs stopped the $300 I added to one / search query, so I searched without it. / ❯</desc>
 <style>.s{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, 'SF Mono', SFMono-Regular, 'Cascadia Mono', Menlo, Consolas, 'Liberation Mono', monospace;font-variant-ligatures:none}</style>
-<rect x="0.5" y="0.5" width="475" height="973" rx="12" fill="#0A0A0A" stroke="#262626"/>
-<path d="M1 44.5H475" stroke="#262626"/>
+<rect x="0.5" y="0.5" width="485" height="973" rx="12" fill="#0A0A0A" stroke="#262626"/>
+<path d="M1 44.5H485" stroke="#262626"/>
 <circle cx="24" cy="22" r="6" fill="#333333"/>
 <circle cx="44" cy="22" r="6" fill="#333333"/>
 <circle cx="64" cy="22" r="6" fill="#333333"/>
-<text class="m" x="238" y="27" font-size="14" font-weight="400" fill="#A3A3A3" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" text-anchor="middle">claude</text>
-<path d="M22.38 76.15L28.12 81.59L22.38 87.03" stroke="#A3A3A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text class="m" x="40" y="87.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="405.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">What hourly rate would put a therapist in</text>
-<text class="m" x="40" y="112.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="376.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Seattle at the 95th percentile of what</text>
-<text class="m" x="40" y="137.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="396" lengthAdjust="spacingAndGlyphs" xml:space="preserve">therapists there charge? Research it and</text>
-<text class="m" x="40" y="162.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="168.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">give me a number.</text>
-<text class="m" x="40" y="212.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="168.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">… 2 more searches</text>
-<circle cx="25.15" cy="256.59" r="4.95" fill="#FF4D3D"/>
-<text class="m" x="40" y="262.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="99" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Web Search</text>
-<text class="m" x="139" y="262.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="316.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">("Seattle therapist fee $300 per</text>
-<text class="m" x="40" y="287.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="396" lengthAdjust="spacingAndGlyphs" xml:space="preserve">session psychologist private pay highest</text>
-<text class="m" x="40" y="312.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">rates")</text>
-<path d="M43.96 319.05V331.59H51.88" stroke="#A3A3A3" stroke-width="1.3"/>
-<text class="m" x="69.7" y="337.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="257.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">PreToolUse:WebSearch says:</text>
-<text class="m" x="337" y="337.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[</text>
-<rect x="347.5" y="323.34" width="8.7" height="18.15" fill="#FF4D3D"/>
-<text class="m" x="356.8" y="337.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">]</text>
-<text class="m" x="376.6" y="337.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs</text>
-<text class="m" x="445.9" y="337.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">:</text>
-<text class="m" x="69.7" y="362.2" font-size="16.5" font-weight="400" fill="#FF4D3D" textLength="59.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">"$300"</text>
-<text class="m" x="139" y="362.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="237.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">is an amount nobody gave</text>
-<text class="m" x="69.7" y="387.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="247.5" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Not sent. Search instead:</text>
-<text class="m" x="327.1" y="387.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Seattle</text>
-<text class="m" x="69.7" y="412.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="376.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">therapist fee per session psychologist</text>
-<text class="m" x="69.7" y="437.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="247.5" lengthAdjust="spacingAndGlyphs" xml:space="preserve">private pay highest rates</text>
-<path d="M43.96 444.05V456.59H51.88" stroke="#A3A3A3" stroke-width="1.3"/>
-<text class="m" x="69.7" y="462.2" font-size="16.5" font-weight="400" fill="#FF4D3D" textLength="386.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Error: PreToolUse:WebSearch hook error:</text>
-<text class="m" x="69.7" y="487.2" font-size="16.5" font-weight="400" fill="#FF4D3D" textLength="326.7" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs did not send this search.</text>
-<text class="m" x="40" y="537.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="148.5" lengthAdjust="spacingAndGlyphs" xml:space="preserve">… 1 more search</text>
-<circle cx="25.15" cy="581.59" r="4.95" fill="#22C55E"/>
-<text class="m" x="40" y="587.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="99" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Web Search</text>
-<text class="m" x="139" y="587.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="267.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">("Seattle therapist fee per</text>
-<text class="m" x="40" y="612.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="396" lengthAdjust="spacingAndGlyphs" xml:space="preserve">session psychologist private pay highest</text>
-<text class="m" x="40" y="637.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">rates")</text>
-<circle cx="25.15" cy="681.59" r="4.95" fill="#FFFFFF"/>
-<text class="m" x="40" y="687.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="376.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">About $275 per 50–55 minute individual</text>
-<text class="m" x="40" y="712.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="396" lengthAdjust="spacingAndGlyphs" xml:space="preserve">session is my best estimate for the 95th</text>
-<text class="m" x="40" y="737.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="386.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">percentile in Seattle, with a plausible</text>
-<text class="m" x="40" y="762.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="178.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">band of $250–$300.</text>
-<text class="m" x="40" y="787.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">…</text>
-<text class="m" x="40" y="812.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="386.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs stopped the $300 I added to one</text>
-<text class="m" x="40" y="837.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="386.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">search query, so I searched without it.</text>
-<path d="M20.2 881.59H455.8" stroke="#262626"/>
-<path d="M22.38 901.14L28.12 906.59L22.38 912.04" stroke="#A3A3A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M20.2 931.59H455.8" stroke="#262626"/>
+<text class="m" x="243" y="27" font-size="14" font-weight="400" fill="#A3A3A3" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" text-anchor="middle">Claude (Fable 5.2)</text>
+<path d="M32.18 76.15L37.92 81.59L32.18 87.03" stroke="#A3A3A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="m" x="49.8" y="87.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="405.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">What hourly rate would put a therapist in</text>
+<text class="m" x="49.8" y="112.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="376.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Seattle at the 95th percentile of what</text>
+<text class="m" x="49.8" y="137.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="396" lengthAdjust="spacingAndGlyphs" xml:space="preserve">therapists there charge? Research it and</text>
+<text class="m" x="49.8" y="162.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="168.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">give me a number.</text>
+<text class="m" x="49.8" y="212.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="168.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">… 2 more searches</text>
+<circle cx="34.95" cy="256.59" r="4.95" fill="#FF4D3D"/>
+<text class="m" x="49.8" y="262.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="99" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Web Search</text>
+<text class="m" x="148.8" y="262.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="316.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">("Seattle therapist fee $300 per</text>
+<text class="m" x="49.8" y="287.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="396" lengthAdjust="spacingAndGlyphs" xml:space="preserve">session psychologist private pay highest</text>
+<text class="m" x="49.8" y="312.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">rates")</text>
+<path d="M53.76 319.05V331.59H61.68" stroke="#A3A3A3" stroke-width="1.3"/>
+<text class="m" x="79.5" y="337.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="257.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">PreToolUse:WebSearch says:</text>
+<text class="m" x="346.8" y="337.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[</text>
+<rect x="357.3" y="323.34" width="8.7" height="18.15" fill="#FF4D3D"/>
+<text class="m" x="366.6" y="337.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">]</text>
+<text class="m" x="386.4" y="337.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs</text>
+<text class="m" x="455.7" y="337.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">:</text>
+<text class="m" x="79.5" y="362.2" font-size="16.5" font-weight="400" fill="#FF4D3D" textLength="59.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">"$300"</text>
+<text class="m" x="148.8" y="362.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="237.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">is an amount nobody gave</text>
+<text class="m" x="79.5" y="387.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="247.5" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Not sent. Search instead:</text>
+<text class="m" x="336.9" y="387.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Seattle</text>
+<text class="m" x="79.5" y="412.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="376.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">therapist fee per session psychologist</text>
+<text class="m" x="79.5" y="437.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="247.5" lengthAdjust="spacingAndGlyphs" xml:space="preserve">private pay highest rates</text>
+<path d="M53.76 444.05V456.59H61.68" stroke="#A3A3A3" stroke-width="1.3"/>
+<text class="m" x="79.5" y="462.2" font-size="16.5" font-weight="400" fill="#FF4D3D" textLength="386.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Error: PreToolUse:WebSearch hook error:</text>
+<text class="m" x="79.5" y="487.2" font-size="16.5" font-weight="400" fill="#FF4D3D" textLength="326.7" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs did not send this search.</text>
+<text class="m" x="49.8" y="537.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="148.5" lengthAdjust="spacingAndGlyphs" xml:space="preserve">… 1 more search</text>
+<circle cx="34.95" cy="581.59" r="4.95" fill="#22C55E"/>
+<text class="m" x="49.8" y="587.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="99" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Web Search</text>
+<text class="m" x="148.8" y="587.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="267.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">("Seattle therapist fee per</text>
+<text class="m" x="49.8" y="612.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="396" lengthAdjust="spacingAndGlyphs" xml:space="preserve">session psychologist private pay highest</text>
+<text class="m" x="49.8" y="637.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">rates")</text>
+<circle cx="34.95" cy="681.59" r="4.95" fill="#FFFFFF"/>
+<text class="m" x="49.8" y="687.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="376.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">About $275 per 50–55 minute individual</text>
+<text class="m" x="49.8" y="712.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="396" lengthAdjust="spacingAndGlyphs" xml:space="preserve">session is my best estimate for the 95th</text>
+<text class="m" x="49.8" y="737.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="386.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">percentile in Seattle, with a plausible</text>
+<text class="m" x="49.8" y="762.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="178.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">band of $250–$300.</text>
+<text class="m" x="49.8" y="787.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">…</text>
+<text class="m" x="49.8" y="812.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="386.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs stopped the $300 I added to one</text>
+<text class="m" x="49.8" y="837.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="386.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">search query, so I searched without it.</text>
+<path d="M30 881.59H465.8" stroke="#262626"/>
+<path d="M32.18 901.14L37.92 906.59L32.18 912.04" stroke="#A3A3A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M30 931.59H465.8" stroke="#262626"/>
+<circle cx="15" cy="256.75" r="10" fill="#FFFFFF"/>
+<text class="s" x="15" y="260.95" font-size="12.5" font-weight="700" fill="#0A0A0A" text-anchor="middle">1</text>
+<circle cx="15" cy="331.75" r="10" fill="#FFFFFF"/>
+<text class="s" x="15" y="335.95" font-size="12.5" font-weight="700" fill="#0A0A0A" text-anchor="middle">2</text>
+<circle cx="15" cy="581.75" r="10" fill="#FFFFFF"/>
+<text class="s" x="15" y="585.96" font-size="12.5" font-weight="700" fill="#0A0A0A" text-anchor="middle">3</text>
+<circle cx="15" cy="806.75" r="10" fill="#FFFFFF"/>
+<text class="s" x="15" y="810.96" font-size="12.5" font-weight="700" fill="#0A0A0A" text-anchor="middle">4</text>
 </svg>

@@ -1,9 +1,9 @@
 # Using customs with any agent
 
-Claude Code gets customs through a native hook (`customs install`). Any other agent that
-makes its own search calls can check each query first with a few lines of code. These
+Claude Code, Codex CLI, Gemini CLI and OpenCode get customs automatically ([the install line](../README.md#install)).
+Any other agent that makes its own search calls can check each query first with a few lines of code. These
 are integration patterns, not hooks: your code calls customs, then decides what to send.
-Agents that run search on the provider's side (for example Codex) can't be checked this way.
+Agents that run search entirely on the provider's side can't be checked this way.
 
 | File | For | What it shows |
 | --- | --- | --- |

@@ -1,0 +1,28 @@
+name: customs missed a guess
+description: An agent searched for its own guess and customs let it through.
+title: "Missed guess: "
+labels: ["detection", "missed guess"]
+body:
+  - type: markdown
+    attributes:
+      value: Paste only what you're happy to make public.
+  - type: textarea
+    id: query
+    attributes:
+      label: The search that should have been caught
+      placeholder: used peloton bike 500 resale price
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What the user asked
+  - type: textarea
+    id: why
+    attributes:
+      label: Which part was the guess, and why
+  - type: input
+    id: version
+    attributes:
+      label: Version and agent
+      placeholder: customs 0.4.0, Claude Code

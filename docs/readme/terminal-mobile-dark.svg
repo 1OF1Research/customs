@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="476" height="824" viewBox="0 0 476 824" role="img" aria-labelledby="t d" fill="none">
+<title id="t">customs demo</title><desc id="d">The last two searches of python3 customs.py demo: you asked What do senior engineers make in Berlin? / [█] caught senior engineer salary Berlin €85,000 / "€85,000" is an amount nobody gave. / search instead: senior engineer salary Berlin / you asked I was offered €85,000 in Berlin. Is that fair? / [█] cleared senior engineer salary Berlin €85,000 / "€85,000" was given, so it stays.</desc>
+<style>.s{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, 'SF Mono', SFMono-Regular, 'Cascadia Mono', Menlo, Consolas, 'Liberation Mono', monospace;font-variant-ligatures:none}</style>
+<rect x="0.5" y="0.5" width="475" height="823" rx="12" fill="#0A0A0A" stroke="#262626"/>
+<path d="M1 44.5H475" stroke="#262626"/>
+<circle cx="24" cy="22" r="6" fill="#333333"/>
+<circle cx="44" cy="22" r="6" fill="#333333"/>
+<circle cx="64" cy="22" r="6" fill="#333333"/>
+<text class="m" x="238" y="27" font-size="14" font-weight="400" fill="#A3A3A3" textLength="193.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" text-anchor="middle">python3 customs.py demo</text>
+<text class="m" x="20.2" y="87.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">$</text>
+<text class="m" x="40" y="87.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="227.7" lengthAdjust="spacingAndGlyphs" xml:space="preserve">python3 customs.py demo</text>
+<text class="m" x="40" y="137.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs</text>
+<text class="m" x="129.1" y="137.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="257.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">catches guesses in your AI</text>
+<text class="m" x="40" y="162.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="198" lengthAdjust="spacingAndGlyphs" xml:space="preserve">agent's web searches</text>
+<text class="m" x="40" y="212.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="168.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">… 2 more searches</text>
+<text class="m" x="40" y="262.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="89.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you asked</text>
+<text class="m" x="59.8" y="287.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="396" lengthAdjust="spacingAndGlyphs" xml:space="preserve">What do senior engineers make in Berlin?</text>
+<text class="m" x="40" y="312.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[</text>
+<rect x="50.5" y="298.34" width="8.7" height="18.15" fill="#FF4D3D"/>
+<text class="m" x="59.8" y="312.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">]</text>
+<text class="m" x="79.6" y="312.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="59.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">caught</text>
+<text class="m" x="59.8" y="337.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="287.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">senior engineer salary Berlin</text>
+<text class="m" x="356.8" y="337.2" font-size="16.5" font-weight="700" fill="#FF4D3D" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">€85,000</text>
+<text class="m" x="59.8" y="362.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">"</text>
+<text class="m" x="69.7" y="362.2" font-size="16.5" font-weight="700" fill="#FF4D3D" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">€85,000</text>
+<text class="m" x="139" y="362.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="267.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">" is an amount nobody gave.</text>
+<text class="m" x="40" y="387.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="148.5" lengthAdjust="spacingAndGlyphs" xml:space="preserve">search instead:</text>
+<text class="m" x="59.8" y="412.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="287.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">senior engineer salary Berlin</text>
+<text class="m" x="40" y="462.2" font-size="16.5" font-weight="400" fill="#A3A3A3" textLength="89.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you asked</text>
+<text class="m" x="59.8" y="487.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="396" lengthAdjust="spacingAndGlyphs" xml:space="preserve">I was offered €85,000 in Berlin. Is that</text>
+<text class="m" x="59.8" y="512.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="49.5" lengthAdjust="spacingAndGlyphs" xml:space="preserve">fair?</text>
+<text class="m" x="40" y="537.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[</text>
+<rect x="50.5" y="523.34" width="8.7" height="18.15" fill="#22C55E"/>
+<text class="m" x="59.8" y="537.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">]</text>
+<text class="m" x="79.6" y="537.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">cleared</text>
+<text class="m" x="59.8" y="562.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="366.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">senior engineer salary Berlin €85,000</text>
+<text class="m" x="59.8" y="587.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">"</text>
+<text class="m" x="69.7" y="587.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">€85,000</text>
+<text class="m" x="139" y="587.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="247.5" lengthAdjust="spacingAndGlyphs" xml:space="preserve">" was given, so it stays.</text>
+<text class="m" x="40" y="637.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="386.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">A search with a guess in it finds pages</text>
+<text class="m" x="40" y="662.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="257.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">that agree with the guess.</text>
+<text class="m" x="40" y="687.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="336.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs catches it, and your agent</text>
+<text class="m" x="40" y="712.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="257.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">searches again without it.</text>
+<text class="m" x="40" y="762.2" font-size="16.5" font-weight="400" fill="#EDEDED" textLength="128.7" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Try your own:</text>
+<text class="m" x="188.5" y="762.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="237.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">python3 customs.py check</text>
+<text class="m" x="40" y="787.2" font-size="16.5" font-weight="700" fill="#FFFFFF" textLength="326.7" lengthAdjust="spacingAndGlyphs" xml:space="preserve">'your search' -c 'what was asked'</text>
+</svg>

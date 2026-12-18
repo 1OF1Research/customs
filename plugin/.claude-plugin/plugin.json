@@ -1,10 +1,21 @@
 {
   "name": "customs",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Catches guesses in your AI agent's web searches: an amount nobody gave, or wording that assumes the answer. Checked before each search goes out.",
-  "author": { "name": "Hedayat Farahi" },
+  "author": {
+    "name": "Hedayat Farahi"
+  },
   "homepage": "https://github.com/HedayatFarahi/customs",
   "repository": "https://github.com/HedayatFarahi/customs",
   "license": "Apache-2.0",
-  "keywords": ["search", "research", "hooks", "bias", "search-smuggling"]
+  "keywords": [
+    "web-search",
+    "research",
+    "hooks",
+    "guardrails",
+    "hallucination",
+    "fact-checking",
+    "search-smuggling"
+  ],
+  "icon": "./.claude-plugin/icon.png"
 }
