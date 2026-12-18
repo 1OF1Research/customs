@@ -10,6 +10,7 @@ Works with any agent.
 
 <p>
   <a href="https://github.com/HedayatFarahi/customs/stargazers"><img src="https://img.shields.io/github/stars/HedayatFarahi/customs?style=flat-square&color=0A0A0A&label=stars" alt="GitHub stars"></a>
+  <a href="https://github.com/HedayatFarahi/customs/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/HedayatFarahi/customs/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
   <a href="https://github.com/HedayatFarahi/customs/releases/latest"><img src="https://img.shields.io/github/v/release/HedayatFarahi/customs?style=flat-square&color=0A0A0A&label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/dependencies-none-0A0A0A?style=flat-square" alt="No dependencies">
   <img src="https://img.shields.io/badge/runs-locally-0A0A0A?style=flat-square" alt="Runs locally">
