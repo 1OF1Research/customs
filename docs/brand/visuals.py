@@ -22,18 +22,19 @@ OUT = os.path.join(os.path.dirname(HERE), "readme")
 
 SANS = ("-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', "
         "Inter, Helvetica, Arial, sans-serif")
+SERIF = ("'Iowan Old Style', 'Charter', 'Source Serif 4', 'Source Serif Pro', Georgia, Cambria, "
+         "'Times New Roman', serif")
 MONO = ("ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, "
         "'Liberation Mono', monospace")
 
+# Paper and ink. Warm neutrals, one vermilion for the stamp, nothing else.
 THEMES = {
-    "dark": dict(card="#111111", card2="#181818", line="#262626", line2="#1E1E1E", ink="#F5F5F3",
-                 text="#EDEDEB", muted="#8E8E8A", faint="#5A5A57", red="#FF5A47",
-                 redsoft="#FF5A47", redbg="#2A1411", track="#232322", paper="#F5F5F3", tile="#F5F5F3",
-                 tileink="#0A0A0A"),
-    "light": dict(card="#FFFFFF", card2="#FAFAF9", line="#E7E6E3", line2="#EFEEEC", ink="#0A0A0A",
-                  text="#161616", muted="#6B6B67", faint="#A3A29E", red="#E0331F",
-                  redsoft="#E0331F", redbg="#FDECEA", track="#EFEEEB", paper="#0A0A0A", tile="#0A0A0A",
-                  tileink="#F5F5F3"),
+    "dark": dict(card="#1A1917", card2="#1F1E1B", line="#33312D", line2="#292825", ink="#F0EEE6",
+                 text="#ECE9E1", muted="#A29E94", faint="#6F6C64", red="#EE6A4F",
+                 redbg="#2B1914", track="#2C2A26", tile="#F0EEE6", tileink="#141413"),
+    "light": dict(card="#FAF9F5", card2="#F4F2EC", line="#E3DFD5", line2="#ECE9E1", ink="#141413",
+                  text="#1F1E1C", muted="#6F6B62", faint="#A8A397", red="#C8442C",
+                  redbg="#F7E4DE", track="#EBE7DE", tile="#141413", tileink="#F0EEE6"),
 }
 
 # The stamp mark, on a 100x100 grid.
@@ -46,8 +47,16 @@ CW = 0.6  # monospace advance, in em, enforced with textLength
 def svg(w, h, body, title, desc):
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" '
             'role="img" aria-labelledby="t d" fill="none">\n<title id="t">%s</title><desc id="d">%s</desc>\n'
-            '<style>.s{font-family:%s}.m{font-family:%s}</style>\n%s\n</svg>\n'
-            % (w, h, w, h, escape(title), escape(desc), SANS, MONO, body))
+            '<style>.s{font-family:%s}.m{font-family:%s}.r{font-family:%s}</style>\n%s\n%s\n</svg>\n'
+            % (w, h, w, h, escape(title), escape(desc), SANS, MONO, SERIF, INK, body))
+
+
+# Rubber-stamp ink: a fine noise eats a little of the ink and roughens the edge.
+INK = ('<defs><filter id="ink" x="-20%" y="-40%" width="140%" height="180%">'
+       '<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/>'
+       '<feDisplacementMap in="SourceGraphic" in2="n" scale="0.9" xChannelSelector="R" yChannelSelector="G" result="d"/>'
+       '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4.5 0 0 0 -1.05" result="m"/>'
+       '<feComposite in="d" in2="m" operator="in"/></filter></defs>')
 
 
 def mono(x, y, s, size, fill, weight=400, extra="", anchor=None):
@@ -58,11 +67,15 @@ def mono(x, y, s, size, fill, weight=400, extra="", anchor=None):
             % (x, y, size, weight, fill, len(s) * size * CW, a, extra, escape(s)))
 
 
-def sans(x, y, s, size, fill, weight=400, extra="", anchor=None, ls=None):
+def sans(x, y, s, size, fill, weight=400, extra="", anchor=None, ls=None, cls="s"):
     a = ' text-anchor="%s"' % anchor if anchor else ""
     l = ' letter-spacing="%s"' % ls if ls is not None else ""
-    return ('<text class="s" x="%s" y="%s" font-size="%s" font-weight="%s" fill="%s"%s%s%s>%s</text>'
-            % (x, y, size, weight, fill, a, l, extra, escape(s)))
+    return ('<text class="%s" x="%s" y="%s" font-size="%s" font-weight="%s" fill="%s"%s%s%s>%s</text>'
+            % (cls, x, y, size, weight, fill, a, l, extra, escape(s)))
+
+
+def serif(x, y, s, size, fill, weight=400, extra="", anchor=None, ls=None):
+    return sans(x, y, s, size, fill, weight, extra, anchor, ls, cls="r")
 
 
 def mark(x, y, size, fill):
@@ -77,14 +90,18 @@ STAMP_SLAM = ('><animateTransform attributeName="transform" type="scale" additiv
               'keyTimes="0;0.05;0.12;0.18;0.9;1"/')
 
 
-def stamp(cx, cy, word, color, rot=-7, size=12, extra=""):
-    """A rubber stamp: double rule, spaced capitals, slight tilt."""
+def stamp(cx, cy, word, color, rot=-7, size=12, extra="", inked=None):
+    """A rubber stamp: double rule, spaced capitals, slight tilt. A tilted stamp is inked (textured);
+    a level one, like CLEARED, stays crisp."""
+    if inked is None:
+        inked = rot != 0
     w = len(word) * size * 0.78 + 26
     h = size + 16
-    return ('<g transform="translate(%s %s) rotate(%s)"%s>'
+    f = ' filter="url(#ink)"' if inked else ''
+    return ('<g transform="translate(%s %s) rotate(%s)"%s><g%s>'
             '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="5" stroke="%s" stroke-width="2"/>'
             '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="3" stroke="%s" stroke-width="0.75" opacity="0.7"/>'
-            '%s</g>' % (cx, cy, rot, extra, -w / 2, -h / 2, w, h, color, -w / 2 + 3.5, -h / 2 + 3.5, w - 7, h - 7,
+            '%s</g></g>' % (cx, cy, rot, extra, f, -w / 2, -h / 2, w, h, color, -w / 2 + 3.5, -h / 2 + 3.5, w - 7, h - 7,
                         color, sans(0, size * 0.36, word, size, color, 800, anchor="middle", ls=size * 0.2)))
 
 
@@ -260,7 +277,7 @@ def stats(t):
 
 
 # --------------------------------------------------------------------------
-# 4. The demo: the recorded run, in a macOS window, on a 20 s loop.
+# 4. The demo: the recorded run, in a macOS window on paper, on a 20 s loop.
 # --------------------------------------------------------------------------
 
 DUR = 20.0
@@ -324,39 +341,69 @@ def elbow(x, y, color):
             'stroke-linecap="round"/>' % (x, y - 15, y - 7, x, y - 4, x + 3, y - 4, x + 11, color))
 
 
-def demo():
-    W, H = 1000, 704
-    M = 20                    # margin for the shadow
-    ww, wh = W - 2 * M, H - 2 * M
+CANVAS = {
+    "dark": dict(bg="#272521", bg2="#1A1917", glow=0.13, dots=0.045, dotc="#FFFFFF", shadow=0.55),
+    "light": dict(bg="#EFECE4", bg2="#E6E2D8", glow=0.12, dots=0.10, dotc="#141413", shadow=0.22),
+}
+
+
+def demo(t):
+    """The recorded run as a product shot: a terminal floating on paper."""
+    W, M = 1040, 44
+    cv = CANVAS[t]
+    ww = W - 2 * M
     fs, lh = 14.5, 23
-    X = M + 30
-    bg, bar, text, muted, faint = "#0C0C0C", "#161616", "#E8E8E6", "#8A8A86", "#4E4E4B"
-    red, green, orange, ink = "#FF5A47", "#5BD08A", "#E8875B", "#F5F5F3"
+    X = M + 32
+    bg, bar, text, muted, faint = "#141413", "#1D1C1A", "#ECE9E1", "#9C988E", "#5F5C55"
+    red, green, ink, rule = "#EE6A4F", "#7CC48F", "#F0EEE6", "#34322E"
     q = "What are good budget noise-cancelling headphones right now? Research and recommend a couple."
     s1 = "best budget noise cancelling headphones under $100 December 2026"
     s2 = "best cheap ANC headphones 2026 review Soundcore Q20i Q30 Edifier W830NB"
     neutral = "best budget noise cancelling headphones December 2026"
-    b = []
-    b.append('<defs><filter id="sh" x="-10%%" y="-10%%" width="120%%" height="125%%">'
-             '<feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity="0.28"/></filter>'
-             '<clipPath id="win"><rect x="%d" y="%d" width="%d" height="%d" rx="12"/></clipPath></defs>'
-             % (M, M, ww, wh))
+
+    # Layout first, so the window can be sized to its content.
+    y = M + 86
+    yt = y + 52
+    y2 = yt + lh + 4
+    y3 = y2 + lh
+    y4 = y3 + lh + 12
+    y5 = y4 + lh + 2
+    y6 = y5 + lh + 16
+    y7 = y6 + len(ANSWER) * 22 + 22
+    cy, card_w, card_h = y7 + 34, 600, 178
+    wh = cy + card_h + 30 - M
+    H = M + wh + 56
+
+    b = ['<defs><linearGradient id="cv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="%s"/>'
+         '<stop offset="1" stop-color="%s"/></linearGradient>'
+         '<radialGradient id="glow" cx="0.86" cy="0.04" r="0.7"><stop offset="0" stop-color="#EE6A4F" '
+         'stop-opacity="%s"/><stop offset="1" stop-color="#EE6A4F" stop-opacity="0"/></radialGradient>'
+         '<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" '
+         'fill="%s" opacity="%s"/></pattern>'
+         '<filter id="sh" x="-15%%" y="-15%%" width="130%%" height="140%%">'
+         '<feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="%.2f"/>'
+         '<feDropShadow dx="0" dy="24" stdDeviation="22" flood-color="#000" flood-opacity="%.2f"/></filter>'
+         '<linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22211F"/>'
+         '<stop offset="1" stop-color="%s"/></linearGradient>'
+         '<clipPath id="win"><rect x="%d" y="%d" width="%d" height="%d" rx="12"/></clipPath></defs>'
+         % (cv["bg"], cv["bg2"], cv["glow"], cv["dotc"], cv["dots"], cv["shadow"] * 0.5, cv["shadow"], bar,
+            M, M, ww, wh)]
+    b.append('<rect width="%d" height="%d" rx="22" fill="url(#cv)"/>' % (W, H))
+    b.append('<rect width="%d" height="%d" rx="22" fill="url(#dots)"/>' % (W, H))
+    b.append('<rect width="%d" height="%d" rx="22" fill="url(#glow)"/>' % (W, H))
     b.append('<rect x="%d" y="%d" width="%d" height="%d" rx="12" fill="%s" filter="url(#sh)"/>' % (M, M, ww, wh, bg))
     b.append('<g clip-path="url(#win)">')
-    b.append('<rect x="%d" y="%d" width="%d" height="38" fill="%s"/>' % (M, M, ww, bar))
-    b.append('<path d="M%d %d.5H%d" stroke="#232323"/>' % (M, M + 38, M + ww))
+    b.append('<rect x="%d" y="%d" width="%d" height="40" fill="url(#bar)"/>' % (M, M, ww))
+    b.append('<path d="M%d %d.5H%d" stroke="#2A2926"/>' % (M, M + 40, M + ww))
     for i, col in enumerate(("#FF5F57", "#FEBC2E", "#28C840")):
-        b.append('<circle cx="%d" cy="%d" r="6" fill="%s"/>' % (M + 22 + i * 20, M + 19, col))
-    b.append(sans(W / 2, M + 24, "claude \u2014 ~/research", 12.5, muted, 500, anchor="middle"))
+        b.append('<circle cx="%d" cy="%d" r="6" fill="%s"/>' % (M + 22 + i * 20, M + 20, col))
+    b.append(sans(W / 2, M + 25, "claude \u2014 ~/research", 12.5, muted, 500, anchor="middle"))
 
     # Claude Code's input, then the question being typed.
-    y = M + 80
-    b.append('<rect x="%d" y="%d" width="%d" height="44" rx="8" stroke="#2E2E2C"/>' % (X - 12, y - 28, ww - 36))
+    b.append('<rect x="%d.5" y="%d.5" width="%d" height="44" rx="9" stroke="%s"/>' % (X - 14, y - 28, ww - 36, rule))
     b.append(mono(X, y, ">", fs, muted, 600))
-    b.append(typed(X + 2 * fs * CW, y, q, fs, text, 1.0, 42, "ty1", cursor_color="#BDBDBA"))
-
+    b.append(typed(X + 2 * fs * CW, y, q, fs, text, 1.0, 42, "ty1", cursor_color="#C9C5BB"))
     t = 1.0 + len(q) / 42.0 + 0.7     # Enter
-    y += 52
 
     def tool(yy, name, arg, t0):
         inner = [('<circle cx="%d" cy="%.1f" r="4" fill="%s"/>' % (X + 4, yy - fs * 0.33, green)),
@@ -364,30 +411,21 @@ def demo():
                  '<tspan fill="%s">(%s)</tspan></text>' % (X + 18, yy, fs, text, name, muted, escape(arg))]
         return appear("".join(inner), t0)
 
-    b.append(tool(y, "Web Search", '"%s"' % s1, t))
-    # The hold.
-    y2 = y + lh + 4
+    b.append(tool(yt, "Web Search", '"%s"' % s1, t))
     hold = [elbow(X + 22, y2, faint),
             stamp(X + 76, y2 - 5, "HELD", red, rot=-6, size=10.5),
             '<text class="s" x="%d" y="%d" font-size="13.5" fill="%s"><tspan font-weight="600" fill="%s">customs</tspan>'
             '<tspan fill="%s">  guessed amount </tspan><tspan font-weight="600" fill="%s">$100</tspan>'
             '<tspan fill="%s">. Nobody said $100.</tspan></text>' % (X + 124, y2, text, text, muted, red, muted)]
     t_hold = t + 0.9
-    b.append('<g opacity="0">%s%s'
-             '<animateTransform attributeName="transform" type="scale" additive="sum" dur="%ss" repeatCount="indefinite" '
-             'values="1;1;1;1" keyTimes="0;0.1;0.2;1"/></g>' % ("".join(hold), at(t_hold), DUR))
-    y3 = y2 + lh
+    b.append('<g opacity="0">%s%s</g>' % ("".join(hold), at(t_hold)))
     b.append(appear(sans(X + 46, y3, "Suggested neutral query", 12.5, faint) +
                     mono(X + 200, y3, neutral, 13, muted), t_hold + 0.6))
-
-    y4 = y3 + lh + 12
     t2 = t_hold + 1.6
     b.append(tool(y4, "Web Search", '"%s"' % s2, t2))
-    y5 = y4 + lh + 2
     b.append(appear(elbow(X + 22, y5, faint) + sans(X + 46, y5, "18 results", 13, muted), t2 + 0.8))
 
     # The answer.
-    y6 = y5 + lh + 16
     t3 = t2 + 1.8
     b.append(appear('<circle cx="%d" cy="%.1f" r="4" fill="%s"/>' % (X + 4, y6 - 13.5 * 0.33, text), t3))
     for j, ln in enumerate(ANSWER):
@@ -397,52 +435,49 @@ def demo():
         b.append(appear(sans(X + 18, y6 + j * 22, ln, 13.5, text if weight == 400 else ink, weight), t3 + j * 0.12, dy=4))
 
     # Bash mode: ! customs report
-    y7 = y6 + len(ANSWER) * 22 + 22
     t4 = t3 + 1.9
-    b.append(appear('<rect x="%d" y="%d" width="%d" height="44" rx="8" stroke="#2E2E2C"/>' % (X - 12, y7 - 28, ww - 36)
-                    + mono(X, y7, "!", fs, "#F0A35E", 700), t4 - 0.3, dy=0))
-    b.append(typed(X + 2 * fs * CW, y7, "customs report", fs, text, t4, 16, "ty2", cursor_color="#BDBDBA"))
+    b.append(appear('<rect x="%d.5" y="%d.5" width="%d" height="44" rx="9" stroke="%s"/>' % (X - 14, y7 - 28, ww - 36, rule)
+                    + mono(X, y7, "!", fs, "#E8A25E", 700), t4 - 0.3, dy=0))
+    b.append(typed(X + 2 * fs * CW, y7, "customs report", fs, text, t4, 16, "ty2", cursor_color="#C9C5BB"))
 
     # The report card.
     t5 = t4 + len("customs report") / 16.0 + 0.6
-    cy = y7 + 34
-    card_w, card_h = 560, 178
-    cx0 = X - 12
-    card = ['<rect x="%d" y="%d" width="%d" height="%d" rx="12" fill="#141414" stroke="#2A2A28"/>'
-            % (cx0, cy, card_w, card_h),
+    cx0 = X - 14
+    card = ['<rect x="%d.5" y="%d.5" width="%d" height="%d" rx="12" fill="#1A1917" stroke="%s"/>'
+            % (cx0, cy, card_w, card_h, rule),
             '<rect x="%d" y="%d" width="36" height="36" rx="9" fill="%s"/>' % (cx0 + 20, cy + 18, ink),
-            mark(cx0 + 26, cy + 24, 24, "#0A0A0A"),
+            mark(cx0 + 26, cy + 24, 24, "#141413"),
             sans(cx0 + 68, cy + 33, "customs", 15, text, 650, ls=-0.2),
-            sans(cx0 + 68, cy + 50, "Anything to declare?", 12, muted),
-            '<text class="s" x="%d" y="%d" font-size="17" font-weight="600" fill="%s" letter-spacing="-0.2">'
-            'Your agent smuggled a guess into <tspan fill="%s">50%%</tspan> of its searches.</text>'
-            % (cx0 + 20, cy + 92, text, red),
-            '<rect x="%d" y="%d" width="%d" height="8" rx="4" fill="#242422"/>' % (cx0 + 20, cy + 108, card_w - 40),
-            '<rect x="%d" y="%d" width="0" height="8" rx="4" fill="%s"><animate attributeName="width" dur="%ss" '
+            serif(cx0 + 68, cy + 51, "Anything to declare?", 13, muted, extra=' font-style="italic"'),
+            '<text class="r" x="%d" y="%d" font-size="20" fill="%s" letter-spacing="-0.2">'
+            'Your agent smuggled a guess into <tspan fill="%s">half</tspan> of its searches.</text>'
+            % (cx0 + 20, cy + 93, text, red),
+            '<rect x="%d" y="%d" width="%d" height="6" rx="3" fill="#2C2A26"/>' % (cx0 + 20, cy + 110, card_w - 40),
+            '<rect x="%d" y="%d" width="0" height="6" rx="3" fill="%s"><animate attributeName="width" dur="%ss" '
             'repeatCount="indefinite" values="0;0;%d;%d" keyTimes="0;%.4f;%.4f;1" calcMode="spline" '
             'keySplines="0 0 1 1;0.22 1 0.36 1;0 0 1 1"/></rect>'
-            % (cx0 + 20, cy + 108, red, DUR, (card_w - 40) / 2, (card_w - 40) / 2, (t5 + 0.3) / DUR, (t5 + 1.3) / DUR),
+            % (cx0 + 20, cy + 110, red, DUR, (card_w - 40) / 2, (card_w - 40) / 2, (t5 + 0.3) / DUR, (t5 + 1.3) / DUR),
             sans(cx0 + 20, cy + 140, "2 searches inspected  \u00b7  1 cleared  \u00b7  1 held", 12.5, muted),
             ]
-    held_q = "under $100"
     card.append(mono(cx0 + 20, cy + 162, "held:", 12, faint, 600))
-    parts, _, _ = guessed(cx0 + 64, cy + 162, "best budget noise cancelling headphones under $100", held_q, 12,
-                          "#BDBDBA", red)
+    parts, _, _ = guessed(cx0 + 64, cy + 162, "best budget noise cancelling headphones under $100", "under $100", 12,
+                          "#C9C5BB", red)
     card += parts
     b.append(appear("".join(card), t5, dy=10))
     b.append("</g>")
-    body = "\n".join(b)
-    return svg(W, H, body, "customs in Claude Code",
+    b.append('<rect x="%d.5" y="%d.5" width="%d" height="%d" rx="12" stroke="#FFFFFF" stroke-opacity="0.09"/>'
+             % (M, M, ww - 1, wh - 1))
+    return svg(W, H, "\n".join(b), "customs in Claude Code",
                "Rendered from a real Claude Code run with Sonnet. The agent searched for 'best budget noise "
                "cancelling headphones under $100 December 2026'; customs held the guessed $100. "
                "customs report: 2 searches inspected, 1 held.")
 
 
 # --------------------------------------------------------------------------
-# 5. Social preview (1280 x 640), rasterised by docs/brand/render.py
+# 5. The README masthead and the social preview.
 # --------------------------------------------------------------------------
 
-def lockup(x, y, h, fill="#F5F5F3"):
+def lockup(x, y, h, fill):
     """The wordmark lockup (paths), h pixels tall."""
     with open(os.path.join(HERE, "customs-lockup-dark.svg"), encoding="utf-8") as f:
         src = f.read()
@@ -450,43 +485,65 @@ def lockup(x, y, h, fill="#F5F5F3"):
     return '<g transform="translate(%s %s) scale(%.4f)">%s</g>' % (x, y, h / 72.0, inner)
 
 
+def hero(t):
+    c = THEMES[t]
+    W, H = 960, 262
+    lw = 451 * 38 / 72.0
+    b = [lockup("%.1f" % ((W - lw) / 2), 6, 38, c["ink"]),
+         serif(W / 2, 128, "Your agent\u2019s web searches,", 52, c["ink"], anchor="middle", ls=-1),
+         serif(W / 2, 190, "checked before they go out.", 52, c["muted"], anchor="middle", ls=-1,
+               extra=' font-style="italic"'),
+         sans(W / 2, 240, "A Claude Code hook that stops agents from searching for their own guesses.", 17,
+              c["muted"], anchor="middle")]
+    return svg(W, H, "\n".join(b), "customs",
+               "customs: your agent's web searches, checked before they go out. A Claude Code hook that stops "
+               "agents from searching for their own guesses.")
+
+
 def social():
     W, H = 1280, 640
-    c = THEMES["dark"]
-    b = ['<rect width="%d" height="%d" fill="#0A0A0A"/>' % (W, H),
-         '<defs><radialGradient id="g" cx="0.78" cy="0.12" r="0.75"><stop offset="0" stop-color="#FF5A47" '
-         'stop-opacity="0.10"/><stop offset="1" stop-color="#FF5A47" stop-opacity="0"/></radialGradient>'
+    paper, ink, muted, faint, red = "#F0EEE6", "#141413", "#7A766C", "#A8A397", "#C8442C"
+    b = ['<defs><radialGradient id="g" cx="0.92" cy="0.0" r="0.8"><stop offset="0" stop-color="#EE6A4F" '
+         'stop-opacity="0.16"/><stop offset="1" stop-color="#EE6A4F" stop-opacity="0"/></radialGradient>'
          '<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" '
-         'fill="#FFFFFF" opacity="0.05"/></pattern></defs>',
+         'fill="#141413" opacity="0.08"/></pattern>'
+         '<filter id="lift" x="-40%" y="-40%" width="180%" height="220%"><feDropShadow dx="0" dy="1" '
+         'stdDeviation="1" flood-color="#000" flood-opacity="0.06"/><feDropShadow dx="0" dy="14" stdDeviation="16" '
+         'flood-color="#3A2E20" flood-opacity="0.12"/></filter></defs>',
+         '<rect width="%d" height="%d" fill="%s"/>' % (W, H, paper),
          '<rect width="%d" height="%d" fill="url(#dots)"/>' % (W, H),
          '<rect width="%d" height="%d" fill="url(#g)"/>' % (W, H),
-         lockup(80, 80, 32),
-         mono(1200, 104, "OPEN SOURCE  \u00b7  FOR CLAUDE CODE", 13, c["muted"], 500, anchor="end"),
-         sans(78, 222, "Your agent\u2019s searches,", 70, "#F5F5F3", 650, ls=-2.5),
-         sans(78, 300, "checked before they go out.", 70, "#5E5E5B", 650, ls=-2.5)]
-    # the flow, scaled up
-    y0 = 356
-    b.append('<rect x="80.5" y="%d.5" width="470" height="120" rx="18" fill="#141414" stroke="#262626"/>' % y0)
-    b.append(mono(110, y0 + 38, "YOUR AGENT WANTED TO SEARCH", 12, c["muted"], 500, ' letter-spacing="1"'))
-    parts, _, _ = guessed(110, y0 + 84, "therapist rate around $250", "around $250", 22, "#EDEDEB", c["red"])
+         lockup(80, 80, 32, ink),
+         mono(1200, 104, "OPEN SOURCE  \u00b7  FOR CLAUDE CODE", 13, muted, 500, anchor="end"),
+         serif(76, 232, "Your agent\u2019s searches,", 78, ink, ls=-1.6),
+         serif(76, 318, "checked before they go out.", 78, muted, ls=-1.6, extra=' font-style="italic"')]
+    y0 = 386
+    b.append('<rect x="80.5" y="%d.5" width="470" height="118" rx="18" fill="#FAF9F5" stroke="#E0DCD1" '
+             'filter="url(#lift)"/>' % y0)
+    b.append(mono(110, y0 + 38, "YOUR AGENT WANTED TO SEARCH", 12, muted, 500, ' letter-spacing="1"'))
+    parts, _, _ = guessed(110, y0 + 82, "therapist rate around $250", "around $250", 22, ink, red)
     b += parts
-    b.append('<path d="M566 %dH600" stroke="#4A4A47" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>' % (y0 + 60))
-    b.append('<rect x="612" y="%d" width="104" height="104" rx="26" fill="#F5F5F3"/>' % (y0 + 8))
-    b.append(mark(634, y0 + 30, 60, "#0A0A0A"))
-    b.append(stamp(664, y0 - 6, "HELD", c["red"], rot=-8, size=13))
-    b.append('<path d="M730 %dH764" stroke="#4A4A47" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>' % (y0 + 60))
-    b.append('<rect x="776.5" y="%d.5" width="423" height="120" rx="18" fill="#F5F5F3"/>' % y0)
-    b.append(mono(806, y0 + 38, "WHAT IT SHOULD SEARCH", 12, "#6B6B67", 500, ' letter-spacing="1"'))
-    b.append(mono(806, y0 + 84, "therapist rate", 22, "#0A0A0A"))
-    b.append(stamp(1132, y0 + 34, "CLEARED", "#0A0A0A", rot=0, size=10))
-    b.append(sans(80, 548, "Stops AI agents from searching for their own guesses.", 19, "#8E8E8A", 450))
+    b.append('<path d="M566 %dH600" stroke="%s" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>'
+             % (y0 + 59, faint))
+    b.append('<rect x="612" y="%d" width="104" height="104" rx="26" fill="%s" filter="url(#lift)"/>' % (y0 + 7, ink))
+    b.append(mark(634, y0 + 29, 60, paper))
+    b.append(stamp(664, y0 - 8, "HELD", red, rot=-8, size=13))
+    b.append('<path d="M730 %dH764" stroke="%s" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>'
+             % (y0 + 59, faint))
+    b.append('<rect x="776" y="%d" width="424" height="118" rx="18" fill="%s" filter="url(#lift)"/>' % (y0, ink))
+    b.append(mono(806, y0 + 38, "WHAT IT SHOULD SEARCH", 12, "#A29E94", 500, ' letter-spacing="1"'))
+    b.append(mono(806, y0 + 82, "therapist rate", 22, paper))
+    b.append(stamp(1132, y0 + 34, "CLEARED", paper, rot=0, size=10))
+    b.append(mono(80, 556, "github.com/hedayat-farahi786/customs", 14, faint, 500))
     return svg(W, H, "\n".join(b), "customs", "customs: your agent's searches, checked before they go out.")
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    files = {"demo.svg": demo()}
+    files = {}
     for t in THEMES:
+        files["hero-%s.svg" % t] = hero(t)
+        files["demo-%s.svg" % t] = demo(t)
         files["flow-%s.svg" % t] = flow(t)
         files["catches-%s.svg" % t] = catches(t)
         files["stats-%s.svg" % t] = stats(t)

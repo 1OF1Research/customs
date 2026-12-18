@@ -1,20 +1,15 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/customs-lockup-dark.svg">
-    <img src="docs/brand/customs-lockup-light.svg" alt="customs" width="240">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg">
+    <img src="docs/readme/hero-light.svg" width="100%" alt="customs. Your agent's web searches, checked before they go out. A Claude Code hook that stops agents from searching for their own guesses.">
   </picture>
 </p>
 
 <p align="center">
-  <b>Your AI agent's web searches, checked before they go out.</b><br>
-  <sub>A Claude Code hook that stops agents from searching for their own guesses.</sub>
-</p>
-
-<p align="center">
-  <a href="https://github.com/hedayat-farahi786/customs/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hedayat-farahi786/customs/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0A0A0A&color=1C1C1C" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-1C1C1C?style=flat-square&labelColor=0A0A0A" alt="Apache 2.0"></a>
-  <img src="https://img.shields.io/badge/python-3.9%2B-1C1C1C?style=flat-square&labelColor=0A0A0A" alt="Python 3.9+">
-  <img src="https://img.shields.io/badge/dependencies-0-1C1C1C?style=flat-square&labelColor=0A0A0A" alt="Zero dependencies">
+  <a href="https://github.com/hedayat-farahi786/customs/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hedayat-farahi786/customs/ci.yml?branch=main&style=flat-square&label=CI&labelColor=141413&color=2B2A27" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2B2A27?style=flat-square&labelColor=141413" alt="Apache 2.0"></a>
+  <img src="https://img.shields.io/badge/python-3.9%2B-2B2A27?style=flat-square&labelColor=141413" alt="Python 3.9+">
+  <img src="https://img.shields.io/badge/dependencies-0-2B2A27?style=flat-square&labelColor=141413" alt="Zero dependencies">
 </p>
 
 <p align="center">
@@ -28,7 +23,10 @@
 <br>
 
 <p align="center">
-  <img src="docs/readme/demo.svg" width="100%" alt="Claude Code searches for 'best budget noise cancelling headphones under $100'; customs holds the guessed $100, then customs report shows 1 of 2 searches held">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/demo-dark.svg">
+    <img src="docs/readme/demo-light.svg" width="100%" alt="Claude Code searches for 'best budget noise cancelling headphones under $100'; customs holds the guessed $100, then customs report shows 1 of 2 searches held">
+  </picture>
 </p>
 
 <p align="center"><sub>Nobody mentioned a price. The agent decided "budget" meant <code>under $100</code> and searched for that, in 12 of 12 recordings.<br>The searches, the hold and the answer are from a real, unscripted Claude Code run (Sonnet).</sub></p>

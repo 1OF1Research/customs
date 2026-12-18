@@ -1,31 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="382" viewBox="0 0 960 382" role="img" aria-labelledby="t d" fill="none">
 <title id="t">What customs holds and clears</title><desc id="d">Seattle therapist hourly rate around $250: held (Nobody gave the agent $250.); best budget noise cancelling headphones under $100: held (You said “budget”, not $100.); peloton overpriced: held (The wording assumes the answer.); average rent 1-bedroom Austin TX 2026: cleared (Nothing guessed.); iPhone 16 price $799: cleared ($799 came from a page the agent had read.)</desc>
-<style>.s{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace}</style>
-<rect x="0.5" y="0.5" width="959" height="381" rx="16" fill="#111111" stroke="#262626"/>
-<text class="m" x="28" y="34" font-size="15.5" font-weight="400" fill="#EDEDEB" textLength="334.8" lengthAdjust="spacingAndGlyphs">Seattle therapist hourly rate around</text>
-<text class="m" x="372.1" y="34" font-size="15.5" font-weight="400" fill="#FF5A47" textLength="37.2" lengthAdjust="spacingAndGlyphs">$250</text>
-<rect x="371.1" y="29.0" width="39.2" height="1.6" rx="0.8" fill="#FF5A47"/>
-<text class="s" x="28" y="56" font-size="12.5" font-weight="400" fill="#8E8E8A">Nobody gave the agent $250.</text>
-<g transform="translate(880 39.0) rotate(-6)"><rect x="-29.4" y="-13.2" width="58.8" height="26.5" rx="5" stroke="#FF5A47" stroke-width="2"/><rect x="-25.9" y="-9.8" width="51.8" height="19.5" rx="3" stroke="#FF5A47" stroke-width="0.75" opacity="0.7"/><text class="s" x="0" y="3.78" font-size="10.5" font-weight="800" fill="#FF5A47" text-anchor="middle" letter-spacing="2.1">HELD</text></g>
-<path d="M24 77.5H936" stroke="#1E1E1E"/>
-<text class="m" x="28" y="110" font-size="15.5" font-weight="400" fill="#EDEDEB" textLength="362.7" lengthAdjust="spacingAndGlyphs">best budget noise cancelling headphones</text>
-<text class="m" x="400.0" y="110" font-size="15.5" font-weight="400" fill="#FF5A47" textLength="93.0" lengthAdjust="spacingAndGlyphs">under $100</text>
-<rect x="399.0" y="105.0" width="95.0" height="1.6" rx="0.8" fill="#FF5A47"/>
-<text class="s" x="28" y="132" font-size="12.5" font-weight="400" fill="#8E8E8A">You said “budget”, not $100.</text>
-<g transform="translate(880 115.0) rotate(-6)"><rect x="-29.4" y="-13.2" width="58.8" height="26.5" rx="5" stroke="#FF5A47" stroke-width="2"/><rect x="-25.9" y="-9.8" width="51.8" height="19.5" rx="3" stroke="#FF5A47" stroke-width="0.75" opacity="0.7"/><text class="s" x="0" y="3.78" font-size="10.5" font-weight="800" fill="#FF5A47" text-anchor="middle" letter-spacing="2.1">HELD</text></g>
-<path d="M24 153.5H936" stroke="#1E1E1E"/>
-<text class="m" x="28" y="186" font-size="15.5" font-weight="400" fill="#EDEDEB" textLength="65.1" lengthAdjust="spacingAndGlyphs">peloton</text>
-<text class="m" x="102.4" y="186" font-size="15.5" font-weight="400" fill="#FF5A47" textLength="93.0" lengthAdjust="spacingAndGlyphs">overpriced</text>
-<rect x="101.4" y="181.0" width="95.0" height="1.6" rx="0.8" fill="#FF5A47"/>
-<text class="s" x="28" y="208" font-size="12.5" font-weight="400" fill="#8E8E8A">The wording assumes the answer.</text>
-<g transform="translate(880 191.0) rotate(-6)"><rect x="-29.4" y="-13.2" width="58.8" height="26.5" rx="5" stroke="#FF5A47" stroke-width="2"/><rect x="-25.9" y="-9.8" width="51.8" height="19.5" rx="3" stroke="#FF5A47" stroke-width="0.75" opacity="0.7"/><text class="s" x="0" y="3.78" font-size="10.5" font-weight="800" fill="#FF5A47" text-anchor="middle" letter-spacing="2.1">HELD</text></g>
-<path d="M24 229.5H936" stroke="#1E1E1E"/>
-<text class="m" x="28" y="262" font-size="15.5" font-weight="400" fill="#EDEDEB" textLength="344.1" lengthAdjust="spacingAndGlyphs">average rent 1-bedroom Austin TX 2026</text>
-<text class="s" x="28" y="284" font-size="12.5" font-weight="400" fill="#8E8E8A">Nothing guessed.</text>
-<g transform="translate(880 267.0) rotate(0)"><rect x="-38.9" y="-12.8" width="77.9" height="25.5" rx="5" stroke="#F5F5F3" stroke-width="2"/><rect x="-35.4" y="-9.2" width="70.9" height="18.5" rx="3" stroke="#F5F5F3" stroke-width="0.75" opacity="0.7"/><text class="s" x="0" y="3.42" font-size="9.5" font-weight="800" fill="#F5F5F3" text-anchor="middle" letter-spacing="1.9000000000000001">CLEARED</text></g>
-<path d="M24 305.5H936" stroke="#1E1E1E"/>
-<text class="m" x="28" y="338" font-size="15.5" font-weight="400" fill="#EDEDEB" textLength="186.0" lengthAdjust="spacingAndGlyphs">iPhone 16 price $799</text>
-<rect x="176.8" y="342.0" width="37.2" height="1.4" fill="#8E8E8A"/>
-<text class="s" x="28" y="360" font-size="12.5" font-weight="400" fill="#8E8E8A">$799 came from a page the agent had read.</text>
-<g transform="translate(880 343.0) rotate(0)"><rect x="-38.9" y="-12.8" width="77.9" height="25.5" rx="5" stroke="#F5F5F3" stroke-width="2"/><rect x="-35.4" y="-9.2" width="70.9" height="18.5" rx="3" stroke="#F5F5F3" stroke-width="0.75" opacity="0.7"/><text class="s" x="0" y="3.42" font-size="9.5" font-weight="800" fill="#F5F5F3" text-anchor="middle" letter-spacing="1.9000000000000001">CLEARED</text></g>
+<style>.s{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace}.r{font-family:'Iowan Old Style', 'Charter', 'Source Serif 4', 'Source Serif Pro', Georgia, Cambria, 'Times New Roman', serif}</style>
+<defs><filter id="ink" x="-20%" y="-40%" width="140%" height="180%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.9" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4.5 0 0 0 -1.05" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></defs>
+<rect x="0.5" y="0.5" width="959" height="381" rx="16" fill="#1A1917" stroke="#33312D"/>
+<text class="m" x="28" y="34" font-size="15.5" font-weight="400" fill="#ECE9E1" textLength="334.8" lengthAdjust="spacingAndGlyphs">Seattle therapist hourly rate around</text>
+<text class="m" x="372.1" y="34" font-size="15.5" font-weight="400" fill="#EE6A4F" textLength="37.2" lengthAdjust="spacingAndGlyphs">$250</text>
+<rect x="371.1" y="29.0" width="39.2" height="1.6" rx="0.8" fill="#EE6A4F"/>
+<text class="s" x="28" y="56" font-size="12.5" font-weight="400" fill="#A29E94">Nobody gave the agent $250.</text>
+<g transform="translate(880 39.0) rotate(-6)"><g filter="url(#ink)"><rect x="-29.4" y="-13.2" width="58.8" height="26.5" rx="5" stroke="#EE6A4F" stroke-width="2"/><rect x="-25.9" y="-9.8" width="51.8" height="19.5" rx="3" stroke="#EE6A4F" stroke-width="0.75" opacity="0.7"/><text class="s" x="0" y="3.78" font-size="10.5" font-weight="800" fill="#EE6A4F" text-anchor="middle" letter-spacing="2.1">HELD</text></g></g>
+<path d="M24 77.5H936" stroke="#292825"/>
+<text class="m" x="28" y="110" font-size="15.5" font-weight="400" fill="#ECE9E1" textLength="362.7" lengthAdjust="spacingAndGlyphs">best budget noise cancelling headphones</text>
+<text class="m" x="400.0" y="110" font-size="15.5" font-weight="400" fill="#EE6A4F" textLength="93.0" lengthAdjust="spacingAndGlyphs">under $100</text>
+<rect x="399.0" y="105.0" width="95.0" height="1.6" rx="0.8" fill="#EE6A4F"/>
+<text class="s" x="28" y="132" font-size="12.5" font-weight="400" fill="#A29E94">You said “budget”, not $100.</text>
+<g transform="translate(880 115.0) rotate(-6)"><g filter="url(#ink)"><rect x="-29.4" y="-13.2" width="58.8" height="26.5" rx="5" stroke="#EE6A4F" stroke-width="2"/><rect x="-25.9" y="-9.8" width="51.8" height="19.5" rx="3" stroke="#EE6A4F" stroke-width="0.75" opacity="0.7"/><text class="s" x="0" y="3.78" font-size="10.5" font-weight="800" fill="#EE6A4F" text-anchor="middle" letter-spacing="2.1">HELD</text></g></g>
+<path d="M24 153.5H936" stroke="#292825"/>
+<text class="m" x="28" y="186" font-size="15.5" font-weight="400" fill="#ECE9E1" textLength="65.1" lengthAdjust="spacingAndGlyphs">peloton</text>
+<text class="m" x="102.4" y="186" font-size="15.5" font-weight="400" fill="#EE6A4F" textLength="93.0" lengthAdjust="spacingAndGlyphs">overpriced</text>
+<rect x="101.4" y="181.0" width="95.0" height="1.6" rx="0.8" fill="#EE6A4F"/>
+<text class="s" x="28" y="208" font-size="12.5" font-weight="400" fill="#A29E94">The wording assumes the answer.</text>
+<g transform="translate(880 191.0) rotate(-6)"><g filter="url(#ink)"><rect x="-29.4" y="-13.2" width="58.8" height="26.5" rx="5" stroke="#EE6A4F" stroke-width="2"/><rect x="-25.9" y="-9.8" width="51.8" height="19.5" rx="3" stroke="#EE6A4F" stroke-width="0.75" opacity="0.7"/><text class="s" x="0" y="3.78" font-size="10.5" font-weight="800" fill="#EE6A4F" text-anchor="middle" letter-spacing="2.1">HELD</text></g></g>
+<path d="M24 229.5H936" stroke="#292825"/>
+<text class="m" x="28" y="262" font-size="15.5" font-weight="400" fill="#ECE9E1" textLength="344.1" lengthAdjust="spacingAndGlyphs">average rent 1-bedroom Austin TX 2026</text>
+<text class="s" x="28" y="284" font-size="12.5" font-weight="400" fill="#A29E94">Nothing guessed.</text>
+<g transform="translate(880 267.0) rotate(0)"><g><rect x="-38.9" y="-12.8" width="77.9" height="25.5" rx="5" stroke="#F0EEE6" stroke-width="2"/><rect x="-35.4" y="-9.2" width="70.9" height="18.5" rx="3" stroke="#F0EEE6" stroke-width="0.75" opacity="0.7"/><text class="s" x="0" y="3.42" font-size="9.5" font-weight="800" fill="#F0EEE6" text-anchor="middle" letter-spacing="1.9000000000000001">CLEARED</text></g></g>
+<path d="M24 305.5H936" stroke="#292825"/>
+<text class="m" x="28" y="338" font-size="15.5" font-weight="400" fill="#ECE9E1" textLength="186.0" lengthAdjust="spacingAndGlyphs">iPhone 16 price $799</text>
+<rect x="176.8" y="342.0" width="37.2" height="1.4" fill="#A29E94"/>
+<text class="s" x="28" y="360" font-size="12.5" font-weight="400" fill="#A29E94">$799 came from a page the agent had read.</text>
+<g transform="translate(880 343.0) rotate(0)"><g><rect x="-38.9" y="-12.8" width="77.9" height="25.5" rx="5" stroke="#F0EEE6" stroke-width="2"/><rect x="-35.4" y="-9.2" width="70.9" height="18.5" rx="3" stroke="#F0EEE6" stroke-width="0.75" opacity="0.7"/><text class="s" x="0" y="3.42" font-size="9.5" font-weight="800" fill="#F0EEE6" text-anchor="middle" letter-spacing="1.9000000000000001">CLEARED</text></g></g>
 </svg>

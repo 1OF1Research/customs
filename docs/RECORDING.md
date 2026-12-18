@@ -1,6 +1,6 @@
 # Recording the demo
 
-The README shows `docs/readme/demo.svg`: the same recorded run, drawn as a
+The README shows `docs/readme/demo-light.svg` and `demo-dark.svg`: the same recorded run, drawn as a
 Claude Code window by `docs/brand/visuals.py` (with every other README visual and
 `docs/brand/social.svg`). Its searches, the hold and the answer are copied from
 `docs/demo.cast`; only the window, the typing and the timing are drawn. To rebuild:
