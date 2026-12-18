@@ -20,10 +20,10 @@ All of these are on https://github.com/hedayat-farahi786/customs.
    - That opens a pre-filled issue. Click **Create**. Within a minute the **Actions** tab runs "community leaderboard" and your row appears in `docs/community.html`.
 
 Before posting:
-- **Facts.** The figures in README.md were checked against excerpts of [Shapiro's post](https://www.danshapiro.com/blog/2026/12/search-smuggling/) and the [WARP abstract](https://arxiv.org/abs/2605.24245). Both sites were blocked from the build machine, so the excerpts came through a search engine.
-  - **Confirmed:** 11 models (4 GPT via Codex, 4 Claude via Claude Code, 3 Gemini via Antigravity); 25 runs × 4 thinking levels; 1,075 runs; 13,248 searches; 579 of 1,075 runs with a price in a query; 32% at Low rising to 79% at XHigh (197 of 250); answers averaged $274 against a real $447; a change that took smuggled queries from 42/131 to 0/190; "checking links isn't enough". For WARP: as few as 13 words on one Reddit page, cited in 38–51% of reports.
-  - **Not confirmed, so removed from the docs:** that $447 is a Medicare figure, and what exactly the 42/131 → 0/190 change was.
-  - Read the post once yourself before posting, and don't add claims beyond these.
+- **Facts.** Every figure in README.md was checked directly against [Shapiro's post](https://www.danshapiro.com/blog/2026/12/search-smuggling/) (December 8, 2026) and the [WARP abstract](https://arxiv.org/abs/2605.24245):
+  - **Shapiro:** his exact prompt was "What is the 95th percentile of hourly rates charged by therapists in the greater Seattle area", and ChatGPT answered $250. He ran 11 models (4 GPT via Codex, 4 Claude via Claude Code, 3 Gemini via Antigravity), 25 runs at each of 4 thinking levels, for 1,075 runs and 13,248 searches. 579 runs smuggled a price (88 + 115 + 179 + 197). By thinking level: 32% Low, 42% Medium, 65% High, 79% XHigh (197 of 250). Per search, the rate stayed around 13–15%. The 861 estimates averaged $274. The 95th percentile in CMS Medicare data is $447, which excludes cash-only therapists. "Read this first: [link]" at the bottom of the prompt cut smuggling from 42/131 queries to 0/190, tested on other questions. Quote: "The citations check out. The search was rigged."
+  - **WARP:** Zhang, Triedman and Shmatikov. As few as 13 words on a single page got the attacker's content retrieved in 57–76% of agent runs and cited in 38–51% of reports. A subreddit-wide attack reached 30–53% citation rates.
+  - Don't add claims beyond these.
 - Post on a weekday morning, US Eastern time, and stay in the thread for the first few hours.
 
 ## Show HN
@@ -47,7 +47,7 @@ Repo: https://github.com/hedayat-farahi786/customs
 
 ## Reply in Shapiro's HN thread
 
-Thanks for naming this. We turned your definition into a deterministic Claude Code hook. It checks each search query for amounts that neither the user nor any page the agent had already read supplied, then warns, blocks, or rewrites. A prompt can help, but a hook enforces the rule whatever the model does. Code, and 669 labeled real queries: https://github.com/hedayat-farahi786/customs
+Thanks for naming this. We turned your definition into a deterministic Claude Code hook. It checks each search query for amounts that neither the user nor any page the agent had already read supplied, then warns, blocks, or rewrites. Your "Read this first" line is a great fix when you write the prompt; a hook enforces the same rule whatever the prompt says. Code, and 669 labeled real queries: https://github.com/hedayat-farahi786/customs
 
 ## Short post (X / LinkedIn)
 

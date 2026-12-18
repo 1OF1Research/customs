@@ -35,7 +35,7 @@
 
 <table>
   <tr>
-    <td align="center" width="33%"><h3>$274 vs $447</h3>The agents' average answer vs the real figure, across 1,075 runs of 11 models in <a href="https://www.danshapiro.com/blog/2026/12/search-smuggling/">Shapiro's study</a></td>
+    <td align="center" width="33%"><h3>$274 vs $447</h3>The agents' average answer (861 estimates from 1,075 runs of 11 models) vs the 95th percentile in Medicare data, in <a href="https://www.danshapiro.com/blog/2026/12/search-smuggling/">Shapiro's study</a></td>
     <td align="center" width="33%"><h3>79%</h3>of runs put a price into their searches at the highest thinking level (197 of 250), up from 32% at the lowest</td>
     <td align="center" width="33%"><h3>94%</h3>precision for customs on 669 labeled real search queries, no misses found</td>
   </tr>
@@ -67,13 +67,13 @@ That's it. Ask Claude Code a research question as usual, then run `customs repor
 
 ## The problem: search smuggling
 
-Ask an AI agent *"What hourly rate puts a therapist in Seattle at the 95th percentile?"* Many agents don't start by collecting data. They guess first, then search for the guess. For example:
+Ask an AI agent *"What is the 95th percentile of hourly rates charged by therapists in the greater Seattle area?"* When Dan Shapiro asked ChatGPT, it said $250. Many agents don't start by collecting data. They guess first, then search for the guess. For example:
 
 ```
 WebSearch("Seattle therapist hourly rate around $250")
 ```
 
-The search engine returns pages that mention `$250`, and the agent reports its guess back to you as a finding. Dan Shapiro [named this **search smuggling**](https://www.danshapiro.com/blog/2026/12/search-smuggling/) and measured it on exactly this question. He ran 11 models (GPT via Codex, Claude via Claude Code, Gemini via Antigravity), 25 times at each of four thinking levels. In 579 of the 1,075 runs, the agent put a price into its searches. The share rose from 32% at the lowest thinking level to 79% at the highest. The agents' answers averaged **$274**; the real figure is **$447**.
+The search engine returns pages that mention `$250`, and the agent reports its guess back to you as a finding. Shapiro [named this **search smuggling**](https://www.danshapiro.com/blog/2026/12/search-smuggling/) and measured it on exactly this question. He ran 11 models (GPT via Codex, Claude via Claude Code, Gemini via Antigravity), 25 times at each of four thinking levels. In 579 of the 1,075 runs, the agent put a price into its searches. The share rose from 32% at the lowest thinking level to 79% at the highest. The 861 answers the agents gave averaged **$274**. The 95th percentile in CMS Medicare data is **$447**, and that excludes cash-only therapists, who charge more.
 
 Checking citations doesn't catch this, because the cited pages really do say $250. Only the queries show it.
 
@@ -193,9 +193,9 @@ customs makes no network calls and no model calls. Everything stays in `~/.custo
 
 ## Credits and related work
 
-- **[Dan Shapiro](https://www.danshapiro.com/blog/2026/12/search-smuggling/)** named search smuggling, measured it across 11 models, and reported a change that cut smuggled queries from 42 of 131 to 0 of 190 in his tests. customs enforces the rule in a hook, whatever the model does.
+- **[Dan Shapiro](https://www.danshapiro.com/blog/2026/12/search-smuggling/)** named search smuggling and measured it across 11 models. He also showed a fix you can use today: adding "Read this first:" and a link to his post at the bottom of a prompt cut smuggled queries from 42 of 131 to 0 of 190 in his tests. That works when you write the prompt. customs enforces the same rule in a hook, whatever the prompt says.
 - **[unbiased-research](https://github.com/rbaranov/unbiased-research)** by rbaranov is a skill plus an optional hook that asks a small LLM to judge each query. It can catch guesses without numbers, at the cost of a model call (about 5 s) per search. customs is deterministic, local and instant, grounds terms in what the agent actually read, and adds rewrite mode and receipts. They work well together.
-- **[WARP](https://arxiv.org/abs/2605.24245)** (Zhang, Triedman and Shmatikov) showed that appending as few as 13 words to a single Reddit page got the attacker's text cited in 38–51% of deep-research reports on that topic. A source-poisoning check is on the roadmap.
+- **[WARP](https://arxiv.org/abs/2605.24245)** (Zhang, Triedman and Shmatikov) showed that appending as few as 13 words to a single, frequently retrieved page on a platform such as Reddit or Wikipedia got the attacker's text cited in 38–51% of the generated reports on that topic. A source-poisoning check is on the roadmap.
 - The word list is derived from [SCOWL](http://wordlist.aspell.net/) ([license](licenses/SCOWL.txt)).
 
 ## Roadmap
