@@ -51,4 +51,6 @@ if [ -d "$HOME/.local/bin" ]; then
 else
   echo "Command: $DIR/bin/customs  (add $DIR/bin to your PATH to type just 'customs')"
 fi
-echo 'Try it:  customs check "used Peloton price around $400"'
+echo ''
+echo 'See it work now:   customs demo'
+echo 'Then restart Claude Code, ask a research question, and run: customs report'

@@ -464,6 +464,93 @@ def social():
     return svg(W, H, "\n".join(b), "customs", "customs. " + HEAD1 + " " + HEAD2)
 
 
+# --------------------------------------------------------------------------
+# 6. `customs demo` in a terminal: badges and carets, computed by customs itself.
+# --------------------------------------------------------------------------
+
+def terminal_demo(t):
+    import sys as _sys
+    _sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
+    import customs as _c
+    W, M = 1040, 44
+    cv = CANVAS[t]
+    ww = W - 2 * M
+    fs, lh = 15, 25
+    adv = fs * CW
+    X = M + 34
+    text, muted, faint, red, green = "#ECE9E1", "#9C988E", "#66625A", "#EE6A4F", "#7CC48F"
+    picks = [_c.DEMO[0], _c.DEMO[1], _c.DEMO[3], _c.DEMO[4]]
+    rows = []
+    for ask, q in picks:
+        rows.append((ask, _c.check(q, ask, _c.DEFAULT_ACT_ON)))
+    # height: prompt + per row (asked, verdict, caret/instead) + summary
+    y0 = M + 40 + 44
+    per = 4 * lh + 10
+    wh = (y0 - M) + per * len(rows) + 2 * lh + 10
+    H = M + wh + 56
+    b = ['<defs><linearGradient id="cv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="%s"/>'
+         '<stop offset="1" stop-color="%s"/></linearGradient>'
+         '<radialGradient id="glow" cx="0.86" cy="0.04" r="0.7"><stop offset="0" stop-color="#EE6A4F" '
+         'stop-opacity="%s"/><stop offset="1" stop-color="#EE6A4F" stop-opacity="0"/></radialGradient>'
+         '<filter id="sh" x="-15%%" y="-15%%" width="130%%" height="140%%">'
+         '<feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="%.2f"/>'
+         '<feDropShadow dx="0" dy="24" stdDeviation="22" flood-color="#000" flood-opacity="%.2f"/></filter>'
+         '<clipPath id="win"><rect x="%d" y="%d" width="%d" height="%d" rx="12"/></clipPath></defs>'
+         % (cv["bg"], cv["bg2"], cv["glow"], cv["shadow"] * 0.5, cv["shadow"], M, M, ww, wh)]
+    b.append('<rect width="%d" height="%d" rx="22" fill="url(#cv)"/>' % (W, H))
+    b.append('<rect width="%d" height="%d" rx="22" fill="url(#glow)"/>' % (W, H))
+    b.append('<rect x="%d" y="%d" width="%d" height="%d" rx="12" fill="#141413" filter="url(#sh)"/>' % (M, M, ww, wh))
+    b.append('<g clip-path="url(#win)">')
+    b.append('<rect x="%d" y="%d" width="%d" height="40" fill="#1D1C1A"/>' % (M, M, ww))
+    b.append('<path d="M%d %d.5H%d" stroke="#2A2926"/>' % (M, M + 40, M + ww))
+    for i, col in enumerate(("#FF5F57", "#FEBC2E", "#28C840")):
+        b.append('<circle cx="%d" cy="%d" r="6" fill="%s"/>' % (M + 22 + i * 20, M + 20, col))
+    b.append(sans(W / 2, M + 25, "customs demo", 13, muted, 500, anchor="middle"))
+    y = y0
+    b.append(mono(X, y, "$", fs, faint, 600))
+    b.append(mono(X + 2 * adv, y, "python3 customs.py demo", fs, text, 600))  # noqa
+    y += lh + 18
+    col0 = X + 8 * adv          # query column: a 7-wide label gutter and a space, as in the CLI
+    for ask, res in rows:
+        b.append(mono(X + 2 * adv, y, "asked", fs, faint))  # right-aligned in the gutter
+        b.append(sans(col0, y, ask, fs, muted))
+        y += lh
+        held = res["verdict"] == "held"
+        word = "HELD" if held else "CLEAR"
+        bw = (len(word) + 2) * adv
+        b.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4" fill="%s"/>'
+                 % (X, y - fs * 0.92, bw, fs * 1.3, "#C8442C" if held else green))
+        b.append(mono("%.1f" % (X + adv), y, word, fs, "#FFFFFF" if held else "#141413", 700))
+        q = res["query"]
+        if held:
+            g = res["guesses"][0]
+            parts, _, _ = guessed(col0, y, q, q[g["start"]:g["end"]], fs, text, red, strike=False)
+            b += parts
+            y += lh
+            g = res["guesses"][0]
+            gx = col0 + g["start"] * adv
+            b.append(mono("%.1f" % gx, y, "^" * (g["end"] - g["start"]), fs, red, 700))
+            b.append(sans("%.1f" % (gx + (g["end"] - g["start"]) * adv + 10), y - 1,
+                          "%s: %s" % (g["kind"], _c.WHY.get(g["kind"], "a guess")), 13.5, muted))
+            y += lh
+            b.append(mono(X, y, "instead", fs, faint))
+            b.append(mono(col0, y, res["neutral"], fs, text))
+        else:
+            b.append(mono(col0, y, q, fs, text))
+            y += lh
+            b.append(sans(col0, y, "%s came from you, so it passes" % ", ".join(res["grounded"]), 13.5, muted))
+            y += lh
+        y += lh + 10
+    held_n = sum(r["verdict"] == "held" for _, r in rows)
+    b.append(sans(X + 2 * adv, y - 8, "%d of %d held. The last one passes: you gave that number." % (held_n, len(rows)),
+                  15, text, 600))
+    b.append("</g>")
+    b.append('<rect x="%d.5" y="%d.5" width="%d" height="%d" rx="12" stroke="#FFFFFF" stroke-opacity="0.09"/>'
+             % (M, M, ww - 1, wh - 1))
+    return svg(W, H, "\n".join(b), "customs demo",
+               "customs demo output: " + "; ".join("%s -> %s %s" % (a, r["verdict"].upper(), r["query"]) for a, r in rows))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     files = {}
@@ -472,6 +559,7 @@ def main():
         files["demo-%s.svg" % t] = demo(t)
         files["story-%s.svg" % t] = story(t)
         files["runs-%s.svg" % t] = runs(t)
+        files["terminal-%s.svg" % t] = terminal_demo(t)
     for name, data in files.items():
         with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(data)

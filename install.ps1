@@ -62,4 +62,6 @@ if (-not (($userPath -split ';') -contains $bin)) {
     [Environment]::SetEnvironmentVariable('Path', (($userPath.TrimEnd(';') + ';' + $bin).TrimStart(';')), 'User')
     Write-Host "Added $bin to your PATH. Open a new terminal to use the 'customs' command."
 }
-Write-Host 'Try it:  customs check "used Peloton price around $400"'
+Write-Host ''
+Write-Host 'See it work now:   customs demo'
+Write-Host 'Then restart Claude Code, ask a research question, and run: customs report'

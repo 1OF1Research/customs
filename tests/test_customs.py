@@ -2,9 +2,11 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -229,7 +231,7 @@ class Hook(unittest.TestCase):
         hso = out["hookSpecificOutput"]
         self.assertNotIn("permissionDecision", hso)  # does not change permission flow
         self.assertIn("$450", hso["additionalContext"])
-        self.assertIn("Customs", out["systemMessage"])
+        self.assertIn("customs flagged", out["systemMessage"])
 
     def test_block_then_identical_retry_passes(self):
         out = self.search("used peloton around $450", mode="block")
@@ -401,6 +403,83 @@ class Install(unittest.TestCase):
             with open(sp) as f:
                 s = json.load(f)
             self.assertEqual(s, {"model": "x", "hooks": {"PreToolUse": [other]}})
+
+
+class Output(unittest.TestCase):
+    """The views a person reads: check, demo, the hold message and the report."""
+
+    def test_check_api(self):
+        r = bf.check("senior engineer salary Berlin \u20ac85,000", "What do senior engineers make in Berlin?")
+        self.assertEqual(r["verdict"], "held")
+        self.assertEqual(r["guesses"][0]["text"], "\u20ac85,000")
+        self.assertEqual(r["guesses"][0]["kind"], "guessed amount")
+        self.assertEqual((r["guesses"][0]["start"], r["guesses"][0]["end"]), (30, 37))
+        self.assertEqual(r["neutral"], "senior engineer salary Berlin")
+        ok = bf.check("senior engineer salary Berlin \u20ac85,000", "I was offered \u20ac85,000")
+        self.assertEqual(ok["verdict"], "clear")
+        self.assertEqual(ok["grounded"], ["\u20ac85,000"])
+
+    def test_caret_sits_under_the_guess(self):
+        q = "used peloton price around $400"
+        res = bf.check(q, "", bf.DEFAULT_ACT_ON)
+        g = res["guesses"][0]
+        for color in (False, True):
+            lines = bf.render_check(res, color=color).splitlines()
+            plain = [re.sub(r"\033\[[0-9;]*m", "", ln) for ln in lines]
+            col = plain[0].index("used peloton")
+            self.assertEqual(plain[1].index("^"), col + g["start"])
+            self.assertEqual(plain[1].count("^"), g["end"] - g["start"])
+            self.assertTrue(plain[2].strip().startswith("instead"))
+
+    def test_plain_output_has_no_escape_codes(self):
+        text = bf.render_check(bf.check("peloton overpriced", "", bf.DEFAULT_ACT_ON), color=False)
+        self.assertNotIn("\033", text)
+        self.assertIn("[HELD]", text)
+        colored = bf.render_check(bf.check("peloton overpriced", "", bf.DEFAULT_ACT_ON), color=True)
+        self.assertIn("\033[", colored)
+
+    def test_demo_holds_four_and_clears_the_grounded_one(self):
+        text = bf.render_demo()
+        self.assertEqual(text.count("[HELD]"), 4)
+        self.assertEqual(text.count("[CLEAR]"), 1)
+
+    def test_hold_message_names_customs(self):
+        acted, _, _ = bf.analyze("best headphones under $100", bf.Evidence.from_text(""), bf.DEFAULT_ACT_ON)
+        msg = bf.hold_message("flagged", acted, "best headphones")
+        self.assertTrue(msg.startswith("\U0001F6C2 customs flagged"))
+        self.assertIn("$100", msg)
+        self.assertIn("Search instead: best headphones", msg)
+        self.assertIn("customs by name", bf.credit(acted))
+
+    def test_pretty_model(self):
+        self.assertEqual(bf.pretty_model("claude-sonnet-5-5"), "Sonnet 5.5")
+        self.assertEqual(bf.pretty_model("claude-haiku-4-5-20251001"), "Haiku 4.5")
+        self.assertEqual(bf.pretty_model("gpt-5.2"), "gpt-5.2")
+
+    def test_report_card(self):
+        with tempfile.TemporaryDirectory() as home:
+            old = os.environ.get("CUSTOMS_HOME")
+            os.environ["CUSTOMS_HOME"] = home
+            try:
+                self.assertIn("No searches checked yet", bf.render_card())
+                ts = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+                for q, v, g in (("used peloton price around $400", "smuggled", ["$400"]),
+                                ("used peloton price", "clean", [])):
+                    bf.append_log("s1", {"ts": ts, "event": "query", "tool": "WebSearch", "query": q,
+                                         "verdict": v, "guesses": g, "model": "claude-sonnet-5-5",
+                                         "findings": [{"category": "amount", "text": t, "acted": True} for t in g]})
+                card = bf.render_card()
+                self.assertIn("1 of 2 searches carried a guess", card)
+                self.assertIn("50%", card)
+                self.assertIn("HELD AT THE BORDER", card)
+                self.assertIn("Sonnet 5.5", card)
+                self.assertNotIn("\033", card)
+                bf.render_card(ascii_only=True).encode("ascii")  # pure ASCII when asked
+            finally:
+                if old is None:
+                    os.environ.pop("CUSTOMS_HOME", None)
+                else:
+                    os.environ["CUSTOMS_HOME"] = old
 
 
 if __name__ == "__main__":

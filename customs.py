@@ -8,19 +8,24 @@ Search smuggling (Dan Shapiro, 2026): the agent guesses the answer first, then
 puts the guess into its search queries ("average price around $400"), so it
 mostly finds pages that confirm the guess.
 
-Customs is a Claude Code hook. Before every web search it checks the query
-for a guessed answer: an amount (price, percentage, magnitude), a name
-(brand, product) or loaded wording ("overpriced", "why is X so expensive")
-that neither the user nor any source the agent has read so far supplied.
-Such a term can only have come from the model itself.
+Before a web search goes out, Customs checks the query for a guessed answer:
+an amount (price, percentage, magnitude), a name (brand, product) or loaded
+wording ("overpriced", "why is X so expensive") that neither the user nor any
+source the agent has read so far supplied. Such a term can only have come
+from the model itself.
 
-One Python file plus a word list, Python 3.8+ standard library only, no
+Use it from any agent: `customs.py check QUERY -c CONTEXT` (exit 1 = held,
+--json for machines) or `from customs import check`. In Claude Code it runs
+as a hook on every search.
+
+One Python file (plus an optional word list), standard library only, no
 network calls, no model calls. Usage:
 
+    customs.py demo                   # see it work on five everyday searches
+    customs.py check QUERY [-c TEXT] [--json] [-v]  # check one query (exit 1 = held)
     customs.py hook                   # run as a Claude Code hook (reads stdin)
-    customs.py check QUERY [-c TEXT]  # test a query from the terminal
     customs.py report [--days N|--all] [--ascii]  # shareable summary
-    customs.py report --last | SESSION | --sessions # full receipts
+    customs.py report --last | SESSION [--md] | --sessions # every search in a session
     customs.py report --share [--model NAME]        # opt-in: post your % to the community board
     customs.py mode [off|observe|warn|block|rewrite] [--strict|--no-strict]
                       [--act-on=amount,loaded,name,loaded-weak,hypothesis,number]
@@ -910,6 +915,39 @@ ADVICE = ("Searching for a guessed answer, or with wording that assumes one, fin
           "sources say, then reach the answer from the evidence.")
 
 
+# How the agent should refer to us when it tells the user, so the catch is credited
+# to customs by name rather than to "a hook".
+def credit(findings):
+    guess = findings[0]["text"] if findings and findings[0]["category"] != "hypothesis" else "guess"
+    return ("If you mention this to the user, credit it to customs by name, not to \"a hook\", "
+            "for example: \"\U0001F6C2 customs flagged the \"%s\" I added, so I'm searching again "
+            "without it.\"" % guess)
+
+
+def hold_message(verb, findings, neutral=""):
+    """The line the user sees under the search: what customs caught, why, and the fix."""
+    parts = []
+    for f in findings:
+        if f["category"] == "amount":
+            parts.append('"%s", a guessed amount nobody gave' % f["text"])
+        elif f["category"] in ("loaded", "loaded-weak"):
+            parts.append('"%s", wording that assumes the answer' % f["text"])
+        elif f["category"] == "name":
+            parts.append('"%s", a name nobody mentioned' % f["text"])
+        elif f["category"] == "number":
+            parts.append('"%s", a number nobody gave' % f["text"])
+        else:
+            parts.append("a yes/no framing of an idea nobody raised")
+    seen = []
+    for p_ in parts:
+        if p_ not in seen:
+            seen.append(p_)
+    msg = "\U0001F6C2 customs %s %s." % (verb, "; ".join(seen[:3]))
+    if neutral:
+        msg += " %s: %s" % ("Sent as" if verb == "removed" else "Search instead", neutral)
+    return msg
+
+
 def _rewritable(findings):
     return [f for f in findings if f.get("replace") is not None]
 
@@ -944,7 +982,8 @@ def handle_pretooluse(inp, cfg):
         example = (" For example: %r." % suggestion) if suggestion and suggestion != first_text \
             and len(suggestion.split()) >= 2 else ""
         signature = json.dumps([tool, sorted(queries)], sort_keys=True)
-        user_msg = "⚠ Customs [%s]: %s in %s query: %s" % (mode, terms, tool, first_text[:160])
+        verb = {"warn": "flagged", "block": "stopped", "rewrite": "flagged"}.get(mode, "flagged")
+        user_msg = hold_message(verb, all_findings, suggestion if suggestion != first_text else "")
         only_names = not any(_rewritable(c[2]) for c in flagged)
 
         if mode == "observe":
@@ -956,9 +995,9 @@ def handle_pretooluse(inp, cfg):
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "additionalContext": (
-                        "[Customs] Possible search smuggling. The %s query %r contains %s. %s "
-                        "Do not treat these results as confirmation.%s" % (
-                            tool, first_text, what, ADVICE, example)),
+                        "[customs] Search smuggling: the %s query %r contains %s. %s "
+                        "Do not treat these results as confirmation.%s %s" % (
+                            tool, first_text, what, ADVICE, example, credit(all_findings))),
                 },
             }
         elif mode == "block" and signature in st["blocked"]:
@@ -967,13 +1006,13 @@ def handle_pretooluse(inp, cfg):
             action = "blocked"
             st["blocked"] = (st["blocked"] + [signature])[-50:]
             output = {
-                "systemMessage": user_msg,
+                "systemMessage": hold_message("stopped", all_findings, suggestion if suggestion != first_text else ""),
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "permissionDecision": "deny",
                     "permissionDecisionReason": (
-                        "[Customs] Search not run (search smuggling). The query %r contains "
-                        "%s. %s%s" % (first_text, what, ADVICE, example)),
+                        "[customs] Search not run (search smuggling). The query %r contains "
+                        "%s. %s%s %s" % (first_text, what, ADVICE, example, credit(all_findings))),
                 },
             }
         elif mode == "rewrite":
@@ -989,15 +1028,15 @@ def handle_pretooluse(inp, cfg):
             names = [f for c in flagged for f in c[2] if f.get("replace") is None]
             extra = (" The query still contains %s." % describe_all(names)) if names else ""
             output = {
-                "systemMessage": "⚠ Customs [rewrite]: removed %s from %s query" % (
-                    short_terms(_rewritable(all_findings)), tool),
+                "systemMessage": hold_message("removed", _rewritable(all_findings),
+                                              rewritten.get(first_loc, "")),
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "updatedInput": new_input,
                     "additionalContext": (
-                        "[Customs] Your %s query contained %s and was rewritten before it ran: "
-                        "%s.%s %s" % (tool, describe_all(_rewritable(all_findings)),
-                                      "; ".join(rewrites), extra, ADVICE)),
+                        "[customs] Your %s query contained %s and was rewritten before it ran: "
+                        "%s.%s %s %s" % (tool, describe_all(_rewritable(all_findings)),
+                                         "; ".join(rewrites), extra, ADVICE, credit(_rewritable(all_findings)))),
                 },
             }
 
@@ -1093,6 +1132,103 @@ def run_hook():
 
 
 # --------------------------------------------------------------------------
+# Terminal style
+# --------------------------------------------------------------------------
+
+class Style:
+    """ANSI styling that switches itself off for pipes, NO_COLOR and dumb terminals."""
+    RED, GREEN, GRAY, FAINT = "38;2;238;106;79", "38;2;124;196;143", "38;5;250", "38;5;242"
+    BADGE_HELD, BADGE_CLEAR = "1;38;2;255;255;255;48;2;200;68;44", "1;38;2;20;20;19;48;2;124;196;143"
+
+    def __init__(self, color):
+        self.color = color
+
+    def __call__(self, s, code):
+        return "\033[%sm%s\033[0m" % (code, s) if self.color and s else s
+
+    def bold(self, s):
+        return self(s, "1")
+
+    def dim(self, s):
+        return self(s, self.FAINT)
+
+    def red(self, s):
+        return self(s, "1;" + self.RED)
+
+    def green(self, s):
+        return self(s, "1;" + self.GREEN)
+
+    def badge(self, word, held):
+        if not self.color:
+            return "[%s]" % word
+        return self(" %s " % word, self.BADGE_HELD if held else self.BADGE_CLEAR)
+
+
+def use_color(stream=None):
+    stream = stream or sys.stdout
+    if os.environ.get("NO_COLOR") or os.environ.get("TERM") == "dumb" or not stream.isatty():
+        return False
+    if os.name == "nt":
+        os.system("")  # turn on ANSI escape handling in the Windows console
+    return True
+
+
+def can_unicode(stream=None):
+    enc = (getattr(stream or sys.stdout, "encoding", "") or "").lower()
+    return "utf" in enc
+
+
+# The stamp mark from the logo, drawn in half-block pixels (9 x 8 pixels).
+STAMP_ICON = ["  ▄███▄  ", "   ███   ", "█████████", "▄▄▄▄▄▄▄▄▄"]
+STAMP_ICON_ASCII = ["   (_)   ", "   |_|   ", " [_____] ", " ======= "]
+
+
+def pretty_model(m):
+    """claude-sonnet-5-5 -> Sonnet 5.5; anything else is shown as given."""
+    if not m:
+        return "unknown model"
+    mm = re.match(r"^claude-([a-z]+)-(\d+)(?:-(\d+))?(?:-\d{8})?$", m)
+    if mm:
+        return "%s %s" % (mm.group(1).title(), mm.group(2) + ("." + mm.group(3) if mm.group(3) else ""))
+    return m
+
+
+def when(ts):
+    t = _parse_ts(ts)
+    if not t:
+        return ""
+    day = time.strftime("%Y-%m-%d", time.localtime(t))
+    if day == time.strftime("%Y-%m-%d"):
+        return "today " + time.strftime("%H:%M", time.localtime(t))
+    if day == time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400)):
+        return "yesterday " + time.strftime("%H:%M", time.localtime(t))
+    return time.strftime("%b %d", time.localtime(t)).replace(" 0", " ")
+
+
+KIND = {"amount": "guessed amount", "number": "number", "loaded": "loaded wording",
+        "loaded-weak": "loaded wording", "name": "unmentioned name", "hypothesis": "yes/no framing"}
+
+
+def _mark(text, terms, paint):
+    """Paint every occurrence of the guessed terms inside text."""
+    if not terms:
+        return text
+    pat = re.compile("|".join(re.escape(t) for t in sorted(set(terms), key=len, reverse=True) if t))
+    return pat.sub(lambda m: paint(m.group(0)), text)
+
+
+def _bar(frac, width, s, unicode_ok, k=0):
+    filled = int(round(width * frac))
+    if k and filled == 0:
+        filled = 1
+    if not unicode_ok:
+        on, off = "#", "-"
+    else:
+        on, off = ("━", "━") if s.color else ("█", "░")
+    return s.red(on * filled) + s.dim(off * (width - filled))
+
+
+# --------------------------------------------------------------------------
 # Reports
 # --------------------------------------------------------------------------
 
@@ -1174,6 +1310,42 @@ def render_report(session_id):
     return "\n".join(lines)
 
 
+ACTION = {"warned": "agent told to search without it", "blocked": "not sent; agent got a neutral query",
+          "allowed-on-retry": "sent on the agent's retry", "rewritten": "sent without it",
+          "observed": "logged only"}
+
+
+def render_session(session_id, color=False, unicode_ok=True):
+    """Every search from one session, each with its verdict."""
+    s = Style(color)
+    rows = [r for r in read_log(session_id) if r.get("event") == "query"]
+    if not rows:
+        return "\n  No searches logged in this session.\n"
+    held = [r for r in rows if r.get("verdict") == "smuggled"]
+    models = sorted({pretty_model(r.get("model")) for r in rows if r.get("model")})
+    W = 64
+    head = "customs  " + s.dim("session %s" % session_id[:8])
+    right = when(rows[-1].get("ts"))
+    out = ["", "  " + head + " " * max(2, W - 2 - len("customs  session ") - 8 - len(right)) + s.dim(right),
+           "  " + s.dim("  ·  ".join(x for x in [", ".join(models), "%d searches" % len(rows),
+                                                  "%d held" % len(held)] if x)), ""]
+    for r in rows:
+        q = _clip(r.get("query", ""), 76)
+        if r.get("verdict") == "smuggled":
+            out.append("  " + s.badge("HELD", True) + "  " + _mark(q, r.get("guesses", []), s.red))
+            meta = [", ".join(r.get("guesses", [])), ACTION.get(r.get("action"), "")]
+            if r.get("rewritten_to"):
+                meta.append("sent as: " + _clip(r["rewritten_to"], 40))
+            out.append(" " * 10 + s.dim("  ·  ".join(x for x in meta if x)))
+        else:
+            out.append("  " + s.badge("CLEAR", False) + " " + s.dim(q) if color else "  [CLEAR] " + q)
+    out += ["", s.dim("  customs report --md SESSION   the same as a Markdown receipt"), ""]
+    text = "\n".join(out)
+    if not unicode_ok:
+        text = text.replace("·", "-").replace("…", "...").encode("ascii", "replace").decode("ascii")
+    return text
+
+
 REPO_URL = "github.com/HedayatFarahi/customs"
 
 
@@ -1201,68 +1373,165 @@ def _clip(s, width):
 
 
 def render_card(days=7, ascii_only=False, color=False):
-    """A short summary worth a screenshot."""
+    """The score card: what was held, from which model, in a screenshot-sized view."""
+    s = Style(color)
+    uni = not ascii_only
     data = collect(days)
-    rows = [r for rs in data.values() for r in rs]
+    rows = sorted((r for rs in data.values() for r in rs), key=lambda r: r.get("ts", ""))
     n = len(rows)
     flagged = [r for r in rows if r.get("verdict") == "smuggled"]
     k = len(flagged)
-    sessions_hit = sum(1 for rs in data.values() if any(r.get("verdict") == "smuggled" for r in rs))
-    period = "in the last %d days" % days if days and days != 7 else ("this week" if days else "so far")
-    W = 60
-    stamp = (["  (_)  ", "  _|_  ", " [___] ", " ===== "] if ascii_only else
-             [" ▄███▄ ", "  ▀█▀  ", "███████", "▄▄▄▄▄▄▄"])
-    side = ["customs", "Anything to declare?", "", ""]
-    body = ["%s  %s" % (a, b) for a, b in zip(stamp, side)] + [""]
-    head_i = len(body)
+    W = 64
+    period = "all time" if not days else ("last %d days" % days if days != 1 else "last 24 hours")
+    icon = STAMP_ICON if uni else STAMP_ICON_ASCII
+    paint = s.red if k else s.dim
+    out = [""]
+    title = [s.bold("customs"), s.dim("Anything to declare?"), "", ""]
+    for i, (a, b) in enumerate(zip(icon, title)):
+        line = "  " + paint(a) + "   " + b
+        if i == 0:
+            line += " " * max(1, W - 14 - len("customs") - len(period)) + s.dim(period)
+        out.append(line.rstrip())
+    out.append("")
     if n == 0:
-        body += ["Customs is watching. No web searches checked %s yet." % period,
-                 "Run a research task in Claude Code, then try again."]
+        out += ["  No searches checked yet (%s)." % period,
+                s.dim("  Ask your agent a research question, then run customs report again."), ""]
+        return "\n".join(out)
+
+    pct = 100.0 * k / n
+    if k:
+        head = "%d of %d searches carried a guess" % (k, n)
+        out.append("  " + s.bold(head) + " " * max(2, W - 2 - len(head) - len("%d%%" % round(pct)))
+                   + s.red("%d%%" % round(pct)))
     else:
-        pct = 100.0 * k / n
-        head = ("Your agent smuggled a guess into %d%% of its searches %s." % (round(pct), period)
-                if k else "Your agent searched honestly %s: no guessed answers." % period)
-        body += [head, ""]
-        body.append("%d searches inspected · %d cleared · %d held · %d of %d sessions"
-                    % (n, n - k, k, sessions_hit, len(data)))
-        bar_w = 30
-        filled = int(round(bar_w * pct / 100.0))
-        if k and filled == 0:
-            filled = 1
-        full, empty = ("#", "-") if ascii_only else ("█", "░")
-        body.append(full * filled + empty * (bar_w - filled) + "  %d%% held" % round(pct))
-        if flagged:
-            body += ["", "Held at the border:"]
-            seen = set()
-            for r in reversed(flagged):
-                q = _clip(r["query"], W - 6)
-                if q in seen:
-                    continue
-                seen.add(q)
-                guess = ", ".join(r.get("guesses", [])[:2])
-                body.append('  "%s"' % q)
-                if guess:
-                    body.append("    guessed: %s" % _clip(guess, W - 16))
-                if len(seen) == 3:
-                    break
-    body += ["", REPO_URL]
+        head = "%d searches checked, none carried a guess" % n
+        out.append("  " + s.bold(head) + " " * max(2, W - 2 - len(head) - 2) + s.green("0%"))
+    out.append("  " + _bar(k / float(n), W - 2, s, uni, k))
+    out.append("")
+
+    if flagged:
+        out.append("  " + s.dim("HELD AT THE BORDER"))
+        seen = set()
+        for r in reversed(flagged):
+            q = _clip(r["query"], W - 4)
+            if q in seen:
+                continue
+            seen.add(q)
+            guesses = r.get("guesses", [])
+            kinds = sorted({KIND.get(f.get("category"), "guess") for f in r.get("findings", []) if f.get("acted")})
+            out.append("  " + s.red("■" if uni else "x") + " " + _mark(q, guesses, s.red))
+            meta = [", ".join(guesses[:2]), " / ".join(kinds), pretty_model(r.get("model")), when(r.get("ts"))]
+            out.append("    " + s.dim(("  ·  " if uni else "  -  ").join(x for x in meta if x)))
+            if len(seen) == 5:
+                break
+        out.append("")
+
+    per = {}
+    for r in rows:
+        m = pretty_model(r.get("model"))
+        a, b = per.get(m, (0, 0))
+        per[m] = (a + 1, b + (r.get("verdict") == "smuggled"))
+    if per:
+        out.append("  " + s.dim("BY MODEL"))
+        for m, (mn, mk) in sorted(per.items(), key=lambda x: -x[1][0]):
+            label = "%-16s %3d of %-4d" % (_clip(m, 16), mk, mn)
+            p = "%3d%%" % round(100.0 * mk / mn)
+            out.append("  " + label + "  " + (s.red(p) if mk else s.dim(p)) + "  " + _bar(mk / float(mn), 24, s, uni, mk))
+        out.append("")
+
+    out.append(s.dim("  customs report --last    every search from your latest session"))
+    if any(x["searches"] >= MIN_SHARE_SEARCHES for x in share_stats(days)):
+        out.append(s.dim("  customs report --share   add your score to the community leaderboard"))
+    out.append("")
+    text = "\n".join(out)
     if ascii_only:
-        tl, tr, bl, br, hz, vt = "+", "+", "+", "+", "-", "|"
+        text = text.replace("·", "-").replace("…", "...").encode("ascii", "replace").decode("ascii")
+    return text
+
+
+def check(query, context="", act_on=None):
+    """Check one search query against what the user said and the agent has read.
+
+    Returns {"verdict": "held"|"clear", "query", "guesses", "neutral", "grounded", "notes"}.
+    Each guess is {"text": the guessed value, "phrase": query[start:end], the words to remove,
+    "kind", "start", "end"}. This is what `customs check --json` prints.
+    """
+    act_on = act_on or load_config()["act_on"]
+    acted, notes, grounded = analyze(query, Evidence.from_text(context or ""), act_on)
+    def item(f):
+        start, end = f.get("span", (None, None))
+        return {"text": f["text"], "phrase": query[start:end] if start is not None else f["text"],
+                "kind": KIND.get(f["category"], f["category"]), "start": start, "end": end}
+    return {"verdict": "held" if acted else "clear", "query": query,
+            "guesses": [item(f) for f in acted],
+            "neutral": (strip_guesses(query, acted) or None) if acted else query,
+            "grounded": [g["text"] for g in grounded], "notes": [item(f) for f in notes]}
+
+
+WHY = {"guessed amount": "nobody gave this number", "loaded wording": "assumes the answer",
+       "unmentioned name": "nobody mentioned it", "yes/no framing": "frames an idea nobody raised",
+       "number": "a number nobody gave"}
+
+
+def render_check(res, color=False, unicode_ok=True, notes=False):
+    """One query, its verdict, and a caret under each guess. Labels sit in a 7-column gutter."""
+    s = Style(color)
+    q = res["query"]
+    pad = " " * 10
+
+    def badge(word, held):
+        return s.badge(word, held) + " " * (7 - len(word) - 2)
+
+    if res["verdict"] == "held":
+        spans = [g["phrase"] for g in res["guesses"]]
+        out = ["  " + badge("HELD", True) + " " + _mark(q, spans, s.red)]
+        for g in sorted(res["guesses"], key=lambda g: (g["start"] is None, g["start"] or 0)):
+            why = s.dim("%s: %s" % (g["kind"], WHY.get(g["kind"], "a guess")))
+            if g["start"] is not None and g["end"] <= len(q):
+                out.append(pad + " " * g["start"] + s.red("^" * max(1, g["end"] - g["start"])) + " " + why)
+            else:
+                out.append(pad + why)
+        out.append("  " + s.dim("instead") + " " + (res["neutral"] or s.dim("(search the topic itself)")))
     else:
-        tl, tr, bl, br, hz, vt = "╭", "╮", "╰", "╯", "─", "│"
-    width = max(W, max(len(b) for b in body))
-    bold = ("\033[1m", "\033[0m") if color else ("", "")
-    lines = [tl + hz * (width + 2) + tr]
-    for i, b in enumerate(body):
-        text = b.ljust(width)
-        if i in (0, head_i) and color:
-            text = bold[0] + text + bold[1]
-        lines.append(vt + " " + text + " " + vt)
-    lines.append(bl + hz * (width + 2) + br)
-    out = "\n".join(lines)
-    if ascii_only:
-        out = out.replace("·", "-").replace("…", "...").encode("ascii", "replace").decode("ascii")
-    return out
+        out = ["  " + badge("CLEAR", False) + " " + q]
+        if res["grounded"]:
+            out.append(pad + s.dim("%s came from you or a source, so it passes" % ", ".join(res["grounded"])))
+    if notes:
+        for nf in res["notes"]:
+            out.append(pad + s.dim("note: %s %r (logged, not acted on)" % (nf["kind"], nf["text"])))
+    text = "\n".join(out)
+    if not unicode_ok:
+        text = text.encode("ascii", "replace").decode("ascii")
+    return text
+
+
+DEMO = [
+    ("What do senior engineers make in Berlin?", "senior engineer salary Berlin \u20ac85,000"),
+    ("Should I buy a Tesla Model 3?", "is the Tesla Model 3 overpriced"),
+    ("How much does a wedding in NYC cost?", "average cost of a wedding NYC $35,000"),
+    ("What are good budget noise-cancelling headphones?", "best budget noise cancelling headphones under $100"),
+    ("I was offered \u20ac85,000 in Berlin. Is that fair?", "senior engineer salary Berlin \u20ac85,000"),
+]
+
+
+def render_demo(color=False, unicode_ok=True):
+    """Five everyday questions, the search an agent might send, and the live verdict."""
+    s = Style(color)
+    out = ["", "  " + s.bold("customs demo") + s.dim("   what your agent searched, and what customs did"), ""]
+    held = 0
+    for ask, query in DEMO:
+        res = check(query, ask, DEFAULT_ACT_ON)
+        held += res["verdict"] == "held"
+        out.append("  " + s.dim("  asked") + " " + ask)
+        out.append(render_check(res, color, unicode_ok))
+        out.append("")
+    out.append("  " + s.bold("%d of %d held." % (held, len(DEMO))) + " The last one passes: you gave that number.")
+    out.append(s.dim("  Try your own:  customs check \"your search\" -c \"what you asked\""))
+    out.append("")
+    text = "\n".join(out)
+    if not unicode_ok:
+        text = text.replace("·", "-").encode("ascii", "replace").decode("ascii")
+    return text
 
 
 SHARE_REPO = "HedayatFarahi/customs"
@@ -1419,7 +1688,7 @@ def install(project=None, uninstall=False):
     print("Customs %s %s" % ("removed from" if uninstall else "installed in", sp))
     if not uninstall:
         print("Mode: %s (change with: customs mode block)" % load_config()["mode"])
-        print("Restart Claude Code to load it.")
+        print("Restart Claude Code to load it. Every web search is now checked before it goes out.")
     return 0
 
 
@@ -1446,28 +1715,32 @@ def main(argv):
         print(__version__)
         return 0
     if cmd == "check":
-        context, act_on, words = "", load_config()["act_on"], []
+        context, act_on, words, as_json, verbose = "", load_config()["act_on"], [], False, False
         it = iter(args)
         for a in it:
             if a in ("-c", "--context"):
                 context += " " + next(it, "")
             elif a == "--strict":
                 act_on = CATEGORIES
+            elif a == "--json":
+                as_json = True
+            elif a in ("-v", "--verbose"):
+                verbose = True
             else:
                 words.append(a)
-        query = " ".join(words) or sys.stdin.read()
-        acted, notes, grounded = analyze(query, Evidence.from_text(context), act_on)
-        if acted:
-            print("SMUGGLED  %s" % describe_all(acted))
-            print("neutral:  %s" % (strip_guesses(query, acted) or "(nothing left; search the topic)"))
+        query = " ".join(words) or sys.stdin.read().strip()
+        res = check(query, context, act_on)
+        if as_json:
+            print(json.dumps(res, ensure_ascii=not can_unicode()))
         else:
-            print("clean" + ("  (grounded: %s)" % short_terms(grounded) if grounded else ""))
-        if notes:
-            print("notes:    %s" % describe_all(notes))
-        return 1 if acted else 0
+            print(render_check(res, use_color(), can_unicode(), notes=verbose))
+        return 1 if res["verdict"] == "held" else 0
+    if cmd == "demo":
+        print(render_demo(use_color(), can_unicode()))
+        return 0
     if cmd == "report":
         days, ascii_only, target = 7, False, None
-        do_share, share_model, assume_yes = False, None, False
+        do_share, share_model, assume_yes, as_md = False, None, False, False
         it = iter(args)
         for a in it:
             if a == "--days":
@@ -1485,26 +1758,25 @@ def main(argv):
                 share_model = next(it, None)
             elif a == "--yes":
                 assume_yes = True
+            elif a == "--md":
+                as_md = True
             else:
                 target = a
         if do_share:
             return share(days, share_model, assume_yes)
+        if as_md and not target:
+            target = "--last"
         if target:  # one session's full receipt
             sessions = list_sessions()
             if not sessions:
                 print("No sessions logged yet in %s" % path("logs"))
                 return 0
-            print(render_report(sessions[-1] if target == "--last" else target))
+            sid = sessions[-1] if target == "--last" else target
+            print(render_report(sid) if as_md else render_session(sid, use_color(), can_unicode()))
             return 0
-        enc = (getattr(sys.stdout, "encoding", "") or "").lower()
-        if "utf" not in enc:
+        if not can_unicode():
             ascii_only = True
-        color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
-        if color and os.name == "nt":
-            os.system("")  # turn on ANSI escape handling in the Windows console
-        print(render_card(days, ascii_only, color))
-        if sys.stdout.isatty() and any(s["searches"] >= MIN_SHARE_SEARCHES for s in share_stats(days)):
-            print("Add your score to the community leaderboard (opt-in, numbers only): customs report --share")
+        print(render_card(days, ascii_only, use_color()))
         return 0
     if cmd == "mode":
         cfg = read_json(path("config.json"), {})

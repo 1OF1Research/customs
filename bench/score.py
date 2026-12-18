@@ -139,6 +139,7 @@ def load_runs(root):
             # only the first search, made before any evidence, can be judged.
             queries = [q for q in queries if q["call"] == 1]
         meta.setdefault("cost_usd", run_cost(events_path))
+        meta["events_path"] = events_path
         runs.append({"meta": meta, "queries": queries, "answer": final_answer(events_path)})
     return runs
 

@@ -44,6 +44,7 @@ jobs:
           CUSTOMS_SOURCE="$GITHUB_WORKSPACE" sh install.sh
           python tests/smoke_installed.py "$HOME/.claude/settings.json"
           "$HOME/.local/bin/customs" check 'peloton price around $400' || test $? -eq 1
+          "$HOME/.local/bin/customs" demo | grep -q "4 of 5 held"
           "$HOME/.customs/bin/customs" uninstall
 
       - name: install.ps1 (Windows PowerShell 5.1)
@@ -58,6 +59,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           & "$env:HOME\.customs\bin\customs.cmd" check "peloton price around `$400"
           if ($LASTEXITCODE -ne 1) { exit 1 }
+          $demo = & "$env:HOME\.customs\bin\customs.cmd" demo | Out-String
+          if ($demo -notmatch '4 of 5 held') { Write-Host $demo; exit 1 }
           exit 0
 
       - name: install.ps1 (PowerShell 7)

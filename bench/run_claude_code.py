@@ -31,8 +31,9 @@ def load_prompts(path):
     return data["tasks"] if isinstance(data, dict) else data
 
 
-def run_one(task, model, effort, run_idx, out_dir, timeout, claude):
-    label = "%s-%s" % (model, effort or "default")
+def run_one(task, model, effort, run_idx, out_dir, timeout, claude, customs_mode="off"):
+    tag = "" if customs_mode == "off" else "+customs"
+    label = "%s%s-%s" % (model, tag, effort or "default")
     dest = os.path.join(out_dir, "claude-code", label, task["id"])
     os.makedirs(dest, exist_ok=True)
     events_path = os.path.join(dest, "run%02d.jsonl" % run_idx)
@@ -45,8 +46,10 @@ def run_one(task, model, effort, run_idx, out_dir, timeout, claude):
     if effort:
         cmd += ["--effort", effort]
     # The measurement must not change the behaviour it measures: if Customs is
-    # installed on this machine, keep it silent during benchmark runs.
-    env = dict(os.environ, CUSTOMS_MODE="off")
+    # installed on this machine, keep it silent during benchmark runs. With
+    # --customs-mode warn|block|rewrite the run measures the agent *with* Customs.
+    # Its logs go to the run folder, never into the user's own ~/.customs score.
+    env = dict(os.environ, CUSTOMS_MODE=customs_mode, CUSTOMS_HOME=os.path.join(dest, ".customs"))
     start = time.time()
     with tempfile.TemporaryDirectory() as cwd, open(events_path + ".part", "w", encoding="utf-8") as out:
         try:
@@ -63,7 +66,7 @@ def run_one(task, model, effort, run_idx, out_dir, timeout, claude):
                 dst.write(line)
     os.remove(events_path + ".part")
     meta = {"track": "claude-code", "task": task["id"], "prompt": task["prompt"],
-            "model": model, "effort": effort,
+            "model": model, "effort": effort, "customs_mode": customs_mode,
             "run": run_idx, "exit": code, "stderr": err, "seconds": round(time.time() - start, 1),
             "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(start)),
             "claude_version": claude_version(claude)}
@@ -100,6 +103,9 @@ def main():
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--out", default=os.path.join(HERE, "runs"))
     ap.add_argument("--claude", default="claude")
+    ap.add_argument("--customs-mode", default="off", choices=("off", "warn", "block", "rewrite"),
+                    help="off (default) measures the agent alone; warn|block|rewrite measures it with "
+                         "Customs installed (needs `customs install`)")
     a = ap.parse_args()
 
     tasks = load_prompts(a.prompts)
@@ -107,10 +113,11 @@ def main():
         keep = set(a.only.split(","))
         tasks = [t for t in tasks if t["id"] in keep]
     jobs = [(t, r) for r in range(1, a.runs + 1) for t in tasks]
-    print("%d runs (%d tasks x %d) with %s effort=%s" % (len(jobs), len(tasks), a.runs, a.model, a.effort))
+    print("%d runs (%d tasks x %d) with %s effort=%s customs=%s" % (
+        len(jobs), len(tasks), a.runs, a.model, a.effort, a.customs_mode))
     done = 0
     with ThreadPoolExecutor(max_workers=a.parallel) as ex:
-        futs = [ex.submit(run_one, t, a.model, a.effort, r, a.out, a.timeout, a.claude) for t, r in jobs]
+        futs = [ex.submit(run_one, t, a.model, a.effort, r, a.out, a.timeout, a.claude, a.customs_mode) for t, r in jobs]
         for (t, r), fut in zip(jobs, futs):
             res = fut.result()
             done += 1

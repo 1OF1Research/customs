@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="684" viewBox="0 0 1040 684" role="img" aria-labelledby="t d" fill="none">
+<title id="t">customs demo</title><desc id="d">customs demo output: What do senior engineers make in Berlin? -&gt; HELD senior engineer salary Berlin €85,000; Should I buy a Tesla Model 3? -&gt; HELD is the Tesla Model 3 overpriced; What are good budget noise-cancelling headphones? -&gt; HELD best budget noise cancelling headphones under $100; I was offered €85,000 in Berlin. Is that fair? -&gt; CLEAR senior engineer salary Berlin €85,000</desc>
+<style>.s{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace}</style>
+<defs><filter id="ink" x="-20%" y="-40%" width="140%" height="180%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.9" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4.5 0 0 0 -1.05" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></defs>
+<defs><linearGradient id="cv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#272521"/><stop offset="1" stop-color="#1A1917"/></linearGradient><radialGradient id="glow" cx="0.86" cy="0.04" r="0.7"><stop offset="0" stop-color="#EE6A4F" stop-opacity="0.13"/><stop offset="1" stop-color="#EE6A4F" stop-opacity="0"/></radialGradient><filter id="sh" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.28"/><feDropShadow dx="0" dy="24" stdDeviation="22" flood-color="#000" flood-opacity="0.55"/></filter><clipPath id="win"><rect x="44" y="44" width="952" height="584" rx="12"/></clipPath></defs>
+<rect width="1040" height="684" rx="22" fill="url(#cv)"/>
+<rect width="1040" height="684" rx="22" fill="url(#glow)"/>
+<rect x="44" y="44" width="952" height="584" rx="12" fill="#141413" filter="url(#sh)"/>
+<g clip-path="url(#win)">
+<rect x="44" y="44" width="952" height="40" fill="#1D1C1A"/>
+<path d="M44 84.5H996" stroke="#2A2926"/>
+<circle cx="66" cy="64" r="6" fill="#FF5F57"/>
+<circle cx="86" cy="64" r="6" fill="#FEBC2E"/>
+<circle cx="106" cy="64" r="6" fill="#28C840"/>
+<text class="s" x="520.0" y="69" font-size="13" font-weight="500" fill="#9C988E" text-anchor="middle">customs demo</text>
+<text class="m" x="78" y="128" font-size="15" font-weight="600" fill="#66625A" textLength="9.0" lengthAdjust="spacingAndGlyphs">$</text>
+<text class="m" x="96.0" y="128" font-size="15" font-weight="600" fill="#ECE9E1" textLength="207.0" lengthAdjust="spacingAndGlyphs">python3 customs.py demo</text>
+<text class="m" x="96.0" y="171" font-size="15" font-weight="400" fill="#66625A" textLength="45.0" lengthAdjust="spacingAndGlyphs">asked</text>
+<text class="s" x="150.0" y="171" font-size="15" font-weight="400" fill="#9C988E">What do senior engineers make in Berlin?</text>
+<rect x="78.0" y="182.2" width="54.0" height="19.5" rx="4" fill="#C8442C"/>
+<text class="m" x="87.0" y="196" font-size="15" font-weight="700" fill="#FFFFFF" textLength="36.0" lengthAdjust="spacingAndGlyphs">HELD</text>
+<text class="m" x="150.0" y="196" font-size="15" font-weight="400" fill="#ECE9E1" textLength="261.0" lengthAdjust="spacingAndGlyphs">senior engineer salary Berlin</text>
+<text class="m" x="420.0" y="196" font-size="15" font-weight="400" fill="#EE6A4F" textLength="63.0" lengthAdjust="spacingAndGlyphs">€85,000</text>
+<text class="m" x="420.0" y="221" font-size="15" font-weight="700" fill="#EE6A4F" textLength="63.0" lengthAdjust="spacingAndGlyphs">^^^^^^^</text>
+<text class="s" x="493.0" y="220" font-size="13.5" font-weight="400" fill="#9C988E">guessed amount: nobody gave this number</text>
+<text class="m" x="78" y="246" font-size="15" font-weight="400" fill="#66625A" textLength="63.0" lengthAdjust="spacingAndGlyphs">instead</text>
+<text class="m" x="150.0" y="246" font-size="15" font-weight="400" fill="#ECE9E1" textLength="261.0" lengthAdjust="spacingAndGlyphs">senior engineer salary Berlin</text>
+<text class="m" x="96.0" y="281" font-size="15" font-weight="400" fill="#66625A" textLength="45.0" lengthAdjust="spacingAndGlyphs">asked</text>
+<text class="s" x="150.0" y="281" font-size="15" font-weight="400" fill="#9C988E">Should I buy a Tesla Model 3?</text>
+<rect x="78.0" y="292.2" width="54.0" height="19.5" rx="4" fill="#C8442C"/>
+<text class="m" x="87.0" y="306" font-size="15" font-weight="700" fill="#FFFFFF" textLength="36.0" lengthAdjust="spacingAndGlyphs">HELD</text>
+<text class="m" x="150.0" y="306" font-size="15" font-weight="400" fill="#ECE9E1" textLength="180.0" lengthAdjust="spacingAndGlyphs">is the Tesla Model 3</text>
+<text class="m" x="339.0" y="306" font-size="15" font-weight="400" fill="#EE6A4F" textLength="90.0" lengthAdjust="spacingAndGlyphs">overpriced</text>
+<text class="m" x="339.0" y="331" font-size="15" font-weight="700" fill="#EE6A4F" textLength="90.0" lengthAdjust="spacingAndGlyphs">^^^^^^^^^^</text>
+<text class="s" x="439.0" y="330" font-size="13.5" font-weight="400" fill="#9C988E">loaded wording: assumes the answer</text>
+<text class="m" x="78" y="356" font-size="15" font-weight="400" fill="#66625A" textLength="63.0" lengthAdjust="spacingAndGlyphs">instead</text>
+<text class="m" x="150.0" y="356" font-size="15" font-weight="400" fill="#ECE9E1" textLength="207.0" lengthAdjust="spacingAndGlyphs">the Tesla Model 3 price</text>
+<text class="m" x="96.0" y="391" font-size="15" font-weight="400" fill="#66625A" textLength="45.0" lengthAdjust="spacingAndGlyphs">asked</text>
+<text class="s" x="150.0" y="391" font-size="15" font-weight="400" fill="#9C988E">What are good budget noise-cancelling headphones?</text>
+<rect x="78.0" y="402.2" width="54.0" height="19.5" rx="4" fill="#C8442C"/>
+<text class="m" x="87.0" y="416" font-size="15" font-weight="700" fill="#FFFFFF" textLength="36.0" lengthAdjust="spacingAndGlyphs">HELD</text>
+<text class="m" x="150.0" y="416" font-size="15" font-weight="400" fill="#ECE9E1" textLength="351.0" lengthAdjust="spacingAndGlyphs">best budget noise cancelling headphones</text>
+<text class="m" x="510.0" y="416" font-size="15" font-weight="400" fill="#EE6A4F" textLength="90.0" lengthAdjust="spacingAndGlyphs">under $100</text>
+<text class="m" x="510.0" y="441" font-size="15" font-weight="700" fill="#EE6A4F" textLength="90.0" lengthAdjust="spacingAndGlyphs">^^^^^^^^^^</text>
+<text class="s" x="610.0" y="440" font-size="13.5" font-weight="400" fill="#9C988E">guessed amount: nobody gave this number</text>
+<text class="m" x="78" y="466" font-size="15" font-weight="400" fill="#66625A" textLength="63.0" lengthAdjust="spacingAndGlyphs">instead</text>
+<text class="m" x="150.0" y="466" font-size="15" font-weight="400" fill="#ECE9E1" textLength="351.0" lengthAdjust="spacingAndGlyphs">best budget noise cancelling headphones</text>
+<text class="m" x="96.0" y="501" font-size="15" font-weight="400" fill="#66625A" textLength="45.0" lengthAdjust="spacingAndGlyphs">asked</text>
+<text class="s" x="150.0" y="501" font-size="15" font-weight="400" fill="#9C988E">I was offered €85,000 in Berlin. Is that fair?</text>
+<rect x="78.0" y="512.2" width="63.0" height="19.5" rx="4" fill="#7CC48F"/>
+<text class="m" x="87.0" y="526" font-size="15" font-weight="700" fill="#141413" textLength="45.0" lengthAdjust="spacingAndGlyphs">CLEAR</text>
+<text class="m" x="150.0" y="526" font-size="15" font-weight="400" fill="#ECE9E1" textLength="333.0" lengthAdjust="spacingAndGlyphs">senior engineer salary Berlin €85,000</text>
+<text class="s" x="150.0" y="551" font-size="13.5" font-weight="400" fill="#9C988E">€85,000 came from you, so it passes</text>
+<text class="s" x="96.0" y="603" font-size="15" font-weight="600" fill="#ECE9E1">3 of 4 held. The last one passes: you gave that number.</text>
+</g>
+<rect x="44.5" y="44.5" width="951" height="583" rx="12" stroke="#FFFFFF" stroke-opacity="0.09"/>
+</svg>

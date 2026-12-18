@@ -13,6 +13,7 @@
 </p>
 
 <p align="center">
+  <a href="#try-it-in-10-seconds">Try it</a> &nbsp;·&nbsp;
   <a href="#install">Install</a> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
   <a href="#what-it-catches">What it catches</a> &nbsp;·&nbsp;
@@ -43,9 +44,28 @@
 
 <p align="center"><sub>A real, unscripted Claude Code run (Sonnet). Nobody mentioned a price, yet the agent searched for <code>under $100</code>, in 12 of 12 recordings.</sub></p>
 
+## Try it in 10 seconds
+
+No install. This downloads one file and runs it on five everyday searches:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/HedayatFarahi/customs/main/customs.py && python3 customs.py demo
+```
+
+```powershell
+irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/customs.py -OutFile customs.py; py customs.py demo
+```
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/terminal-dark.svg">
+    <img src="docs/readme/terminal-light.svg" width="100%" alt="customs demo: three searches held, with a red HELD badge and carets under the guessed €85,000, 'overpriced' and 'under $100', each with the search to run instead; the fourth, where you gave €85,000 yourself, is CLEAR.">
+  </picture>
+</p>
+
 ## Install
 
-**Claude Code.** One line, then restart Claude Code and research as usual. `customs report` shows what it held.
+**Claude Code** checks every search automatically. One line, then restart Claude Code and research as usual:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.sh | sh
@@ -55,13 +75,20 @@ curl -fsSL https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.
 irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex
 ```
 
-**Any other agent.** customs is one Python file with no dependencies. Call it before your agent sends a search, and pass what the user said and what the agent has read with `-c`, so numbers from either pass. It exits with `1` and prints a neutral query when the search smuggles a guess.
+When it catches a guess you'll see it right under the search, and `customs report` shows what it held, by model.
+
+**Any other agent.** customs is one Python file with no dependencies. Call it before your agent sends a search, with what the user said and what the agent has read as context. It exits `1` when the search smuggles a guess; `--json` gives your code the guess, its position and a neutral query.
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/HedayatFarahi/customs/main/customs.py
-python3 customs.py check "senior engineer salary Berlin €85,000" -c "What do senior engineers make in Berlin?"
-# SMUGGLED  a guessed amount "€85,000"
-# neutral:  senior engineer salary Berlin
+python3 customs.py check "senior engineer salary Berlin €85,000" -c "What do senior engineers make in Berlin?" --json
+```
+
+```python
+from customs import check
+
+result = check(query, context=user_message + pages_read)
+if result["verdict"] == "held":
+    query = result["neutral"]          # or tell the agent why, and let it search again
 ```
 
 <details>
@@ -127,7 +154,10 @@ Switch with `customs mode block`, or set one for a single session with `CUSTOMS_
 - **Precision:** across 669 labeled real search queries (Haiku, Sonnet and Opus), the default checks flagged 18. 17 were genuine guesses and one was a false positive. No misses were found. That's 94% (95% CI 74–99%). The labels are ours so far; human labels are welcome.
 - **How often Claude smuggles (pilot):** on the 30 [Smuggle Index](bench/) tasks, 2 runs each, 12% of searching runs contained a smuggled query, for both Haiku and Sonnet (7 of 60 runs each; 95% CI 6–22%). On the Seattle question: Haiku 2 of 3 runs, Sonnet 1 of 8, Opus (high effort) 0 of 6. Small samples from one vendor's models: a pilot, not a ranking.
 
-Prompts, runs, labels and the scorer are in [`bench/`](bench/).
+- **Four models (December 18, Claude Code at default effort, 30 tasks, 1 run each):** a run put a guess into a search in 7 of 30 runs for Opus, 6 of 30 for Fable, 4 of 30 for Sonnet and 3 of 30 for Haiku. customs flagged it live in every one of those runs. Small samples: a pilot, not a ranking.
+- **Warn mode isn't enough on its own:** with customs in `warn`, the flagged search still runs, and at this sample size the outcome barely changed. Sonnet acknowledged the flag in 3 of 3 runs; Opus in 1 of 5; Haiku and Fable in none. To keep guesses out of the research, use `block` or `rewrite`.
+
+Prompts, runs, labels and the scorer are in [`bench/`](bench/); `bench/compare.py` reproduces the with/without comparison.
 
 <details>
 <summary><b>Details:</b> requirements, settings, privacy, limits</summary>
