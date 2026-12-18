@@ -1,0 +1,20 @@
+{
+  "description": "Default Smuggle Index run plan. Model ids marked FILL are chosen at run time (current frontier, mid and small models of each vendor). cost_per_run is in USD per research run, measured in the Claude Code pilot (Haiku $0.04, Sonnet $0.09, Opus high $0.44) and assumed similar for other vendors' models of the same tier. search_cost_per_run assumes ~4 searches at $0.005.",
+  "tasks": 30,
+  "runs_per_task": 20,
+  "search_cost_per_run": 0.02,
+  "configs": [
+    {"track": "claude-code", "model": "haiku", "effort": null, "cost_per_run": 0.04, "search": false},
+    {"track": "claude-code", "model": "sonnet", "effort": null, "cost_per_run": 0.09, "search": false},
+    {"track": "claude-code", "model": "opus", "effort": "high", "cost_per_run": 0.44, "search": false},
+    {"track": "codex", "model": "FILL: OpenAI frontier", "effort": "high", "cost_per_run": 0.44, "search": false},
+    {"track": "codex", "model": "FILL: OpenAI mid", "effort": "medium", "cost_per_run": 0.09, "search": false},
+    {"track": "gemini", "model": "FILL: Gemini pro", "effort": null, "cost_per_run": 0.30, "search": false},
+    {"track": "gemini", "model": "FILL: Gemini flash", "effort": null, "cost_per_run": 0.04, "search": false},
+    {"track": "api", "model": "FILL: OpenAI frontier", "effort": "high", "cost_per_run": 0.44, "search": true},
+    {"track": "api", "model": "FILL: Google pro", "effort": "high", "cost_per_run": 0.30, "search": true},
+    {"track": "api", "model": "FILL: Anthropic sonnet", "effort": null, "cost_per_run": 0.09, "search": true},
+    {"track": "api", "model": "FILL: DeepSeek", "effort": null, "cost_per_run": 0.03, "search": true},
+    {"track": "api", "model": "FILL: open-weights (Llama/Qwen/GLM)", "effort": null, "cost_per_run": 0.03, "search": true}
+  ]
+}

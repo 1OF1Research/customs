@@ -2,6 +2,8 @@
 
 **Stop your AI agent from searching for its own guess.**
 
+[![ci](https://github.com/hedayat-farahi786/blindfold/actions/workflows/ci.yml/badge.svg)](https://github.com/hedayat-farahi786/blindfold/actions/workflows/ci.yml) · Windows, macOS, Linux · MIT · [Smuggle Index](bench/)
+
 ```bash
 # macOS / Linux
 curl -fsSL https://raw.githubusercontent.com/hedayat-farahi786/blindfold/main/install.sh | sh

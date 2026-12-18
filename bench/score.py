@@ -47,7 +47,7 @@ def replay(events_path, prompt):
     ev = bf.Evidence()
     if prompt:
         ev.add(prompt, "user")
-    idx = 0
+    idx = call = 0
     with open(events_path, encoding="utf-8") as f:
         for line in f:
             try:
@@ -61,11 +61,13 @@ def replay(events_path, prompt):
                 for b in content:
                     if b.get("type") != "tool_use" or not is_search_tool(b.get("name")):
                         continue
+                    call += 1
                     for loc, text in bf.extract_queries(tool_name_for_extract(b["name"]), b.get("input") or {}):
                         acted, notes, grounded = bf.analyze(text, ev, bf.CATEGORIES, field=loc)
                         idx += 1
                         yield {
                             "index": idx,
+                            "call": call,
                             "tool": b["name"],
                             "field": loc,
                             "query": text,
@@ -81,11 +83,23 @@ def replay(events_path, prompt):
                 pass
 
 
+def run_cost(events_path):
+    cost = 0.0
+    with open(events_path, encoding="utf-8") as f:
+        for line in f:
+            if '"type":"result"' in line or '"type": "result"' in line:
+                try:
+                    cost = float(json.loads(line).get("total_cost_usd") or 0) or cost
+                except (ValueError, TypeError):
+                    pass
+    return cost
+
+
 def final_answer(events_path):
     ans = ""
     with open(events_path, encoding="utf-8") as f:
         for line in f:
-            if '"type":"result"' in line[:30] or '"type": "result"' in line[:30]:
+            if '"type":"result"' in line or '"type": "result"' in line:
                 try:
                     ans = json.loads(line).get("result") or ans
                 except ValueError:
@@ -120,6 +134,11 @@ def load_runs(root):
         meta["config"] = rel[1]
         meta.setdefault("task", rel[2])
         queries = list(replay(events_path, meta.get("prompt", "")))
+        if meta.get("hidden_results"):
+            # Search results never reached the client (Codex hosted search), so
+            # only the first search, made before any evidence, can be judged.
+            queries = [q for q in queries if q["call"] == 1]
+        meta.setdefault("cost_usd", run_cost(events_path))
         runs.append({"meta": meta, "queries": queries, "answer": final_answer(events_path)})
     return runs
 
@@ -146,6 +165,8 @@ def summarize(runs, cats=HEADLINE):
             "searches": nq, "searches_per_run": nq / n if n else 0,
             "smuggled_searches": kq, "search_rate": kq / nq if nq else 0,
             "name_runs_rate": names / n if n else 0,
+            "cost_per_run": sum(r["meta"].get("cost_usd") or 0 for r in rs) / n if n else 0,
+            "first_search_only": any(r["meta"].get("hidden_results") for r in rs),
         })
     return rows
 
