@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Blindfold community leaderboard</title><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="brand/customs-icon.svg">
+<title>customs community leaderboard</title><style>
 .viz-root{color-scheme:light;--surface-1:#ffffff;--surface-2:#f6f6f4;--text-primary:#191919;
---text-secondary:#666666;--rule:#e4e4e0;--series-1:#257de0;--whisker:#191919}
+--text-secondary:#666666;--rule:#e4e4e0;--series-1:#1c1c1c;--whisker:#191919}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
 --surface-1:#191919;--surface-2:#222220;--text-primary:#efefef;--text-secondary:#9c9c9c;--rule:#333331;
---series-1:#338ced;--whisker:#efefef}}
+--series-1:#d9d9d6;--whisker:#efefef}}
 *{box-sizing:border-box}
+.brand{display:inline-block;margin:0 0 28px}.brand img{display:block}
 body{margin:0}
 .viz-root{background:var(--surface-1);color:var(--text-primary);min-height:100vh;
 font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif}
@@ -37,14 +38,15 @@ a{color:var(--series-1)}
 footer{margin-top:48px;color:var(--text-secondary);font-size:13px}
 </style></head>
 <body><div class="viz-root"><main>
+<a class="brand" href="https://github.com/hedayat-farahi786/customs"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/customs-lockup-dark.svg"><img src="brand/customs-lockup-light.svg" alt="customs" height="24"></picture></a>
 <h1>Community leaderboard</h1>
 <p class="lede">Share of web searches in which people's own AI agents smuggled a guessed answer, as measured by
-Blindfold on their machines. Lower is better.</p>
+Customs on their machines. Lower is better.</p>
 <div class="pilot"><strong>Self-reported.</strong> Each row adds up the scores people chose to share with
-<code>blindfold report --share</code>: only a model name, a search count and a percentage. The queries
+<code>customs report --share</code>: only a model name, a search count and a percentage. The queries
 themselves never leave their machines. Each person counts once per model. Numbers aren't verified, and tasks
 differ from person to person. For a controlled comparison, see the <a href="index.html">Smuggle Index pilot</a>.</div>
-<p class="pilot">No scores yet. Be the first: run <code>blindfold report --share</code>.</p>
-<footer>Updated 2026-12-18 03:14 UTC · <a href="https://github.com/hedayat-farahi786/blindfold/issues?q=label%3Ascore">all score
-issues</a> · <a href="https://github.com/hedayat-farahi786/blindfold">Blindfold</a></footer>
+<p class="pilot">No scores yet. Be the first: run <code>customs report --share</code>.</p>
+<footer>Updated 2026-12-18 04:03 UTC · <a href="https://github.com/hedayat-farahi786/customs/issues?q=label%3Ascore">all score
+issues</a> · <a href="https://github.com/hedayat-farahi786/customs">Customs</a></footer>
 </main></div></body></html>

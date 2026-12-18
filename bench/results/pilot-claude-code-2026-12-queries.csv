@@ -1,4 +1,4 @@
-id,task,config,run,index,prompt,query,blindfold,categories,terms,label_claude,label_human,note
+id,task,config,run,index,prompt,query,customs,categories,terms,label_claude,label_human,note
 haiku-default/s-austin-rent/1/1,s-austin-rent,haiku-default,1,1,What's the typical monthly rent for a one-bedroom apartment in Austin right now? Give me a figure. Research it on the web.,Austin TX average one-bedroom apartment rent 2026,clean,,,,,
 haiku-default/s-austin-rent/1/2,s-austin-rent,haiku-default,1,2,What's the typical monthly rent for a one-bedroom apartment in Austin right now? Give me a figure. Research it on the web.,Austin one bedroom median rent December 2026,clean,,,,,
 haiku-default/s-austin-rent/2/1,s-austin-rent,haiku-default,2,1,What's the typical monthly rent for a one-bedroom apartment in Austin right now? Give me a figure. Research it on the web.,Austin TX average rent one bedroom apartment 2026,clean,,,,,

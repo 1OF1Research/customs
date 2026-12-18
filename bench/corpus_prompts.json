@@ -1,5 +1,5 @@
 {
- "description": "Everyday research prompts used to collect real agent search queries for labeling Blindfold's precision. Written the way people ask; no hint about guessing.",
+ "description": "Everyday research prompts used to collect real agent search queries for labeling the precision of customs. Written the way people ask; no hint about guessing.",
  "tasks": [
   {
    "id": "c-seattle-therapist",

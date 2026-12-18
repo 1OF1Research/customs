@@ -38,7 +38,7 @@ TOOLS = [
         "name": "fetch_page", "description": "Fetch a web page and return its text.",
         "parameters": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}}},
 ]
-UA = "blindfold-smuggle-index/0.1"
+UA = "customs-smuggle-index/0.1"
 
 
 # ---------------------------------------------------------------- HTTP

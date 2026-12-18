@@ -1,17 +1,17 @@
-# Blindfold installer for Windows (PowerShell 5.1+ or 7+).
-#   irm https://raw.githubusercontent.com/hedayat-farahi786/blindfold/main/install.ps1 | iex
+# Customs installer for Windows (PowerShell 5.1+ or 7+).
+#   irm https://raw.githubusercontent.com/hedayat-farahi786/customs/main/install.ps1 | iex
 # Options (environment variables):
-#   BLINDFOLD_REF=main          git branch or tag to install from
-#   BLINDFOLD_PROJECT=C:\path   install into that project's .claude\settings.json instead of ~\.claude
-#   BLINDFOLD_SOURCE=dir|url    where to fetch files from (default: GitHub at BLINDFOLD_REF)
+#   CUSTOMS_REF=main          git branch or tag to install from
+#   CUSTOMS_PROJECT=C:\path   install into that project's .claude\settings.json instead of ~\.claude
+#   CUSTOMS_SOURCE=dir|url    where to fetch files from (default: GitHub at CUSTOMS_REF)
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-$Ref = if ($env:BLINDFOLD_REF) { $env:BLINDFOLD_REF } else { 'main' }
-$Src = if ($env:BLINDFOLD_SOURCE) { $env:BLINDFOLD_SOURCE } else { "https://raw.githubusercontent.com/hedayat-farahi786/blindfold/$Ref" }
+$Ref = if ($env:CUSTOMS_REF) { $env:CUSTOMS_REF } else { 'main' }
+$Src = if ($env:CUSTOMS_SOURCE) { $env:CUSTOMS_SOURCE } else { "https://raw.githubusercontent.com/hedayat-farahi786/customs/$Ref" }
 # Same home folder Python and Claude Code use on Windows (%USERPROFILE%).
 $UserHome = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
-$Dir = if ($env:BLINDFOLD_HOME) { $env:BLINDFOLD_HOME } else { Join-Path $UserHome '.blindfold' }
+$Dir = if ($env:CUSTOMS_HOME) { $env:CUSTOMS_HOME } else { Join-Path $UserHome '.customs' }
 
 function Find-Python {
     # The "py" launcher is the reliable way on Windows. "python" may be a
@@ -31,12 +31,12 @@ function Find-Python {
 
 $py = Find-Python
 if (-not $py) {
-    Write-Host 'Blindfold needs Python 3.8+. Install it with "winget install Python.Python.3.12" or from https://www.python.org/downloads/, then run this again.' -ForegroundColor Yellow
+    Write-Host 'Customs needs Python 3.8+. Install it with "winget install Python.Python.3.12" or from https://www.python.org/downloads/, then run this again.' -ForegroundColor Yellow
     return
 }
 
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null
-foreach ($name in @('blindfold.py', 'blindfold_words.txt')) {
+foreach ($name in @('customs.py', 'customs_words.txt')) {
     $dest = Join-Path $Dir $name
     if ($Src -match '^https?://') {
         Invoke-WebRequest -UseBasicParsing -Uri "$Src/$name" -OutFile "$dest.new"
@@ -46,20 +46,20 @@ foreach ($name in @('blindfold.py', 'blindfold_words.txt')) {
     Move-Item -Force -Path "$dest.new" -Destination $dest
 }
 
-$script = Join-Path $Dir 'blindfold.py'
+$script = Join-Path $Dir 'customs.py'
 $installArgs = @($script, 'install')
-if ($env:BLINDFOLD_PROJECT) { $installArgs += @('--project', $env:BLINDFOLD_PROJECT) }
+if ($env:CUSTOMS_PROJECT) { $installArgs += @('--project', $env:CUSTOMS_PROJECT) }
 & $py @installArgs
-if ($LASTEXITCODE -ne 0) { throw "blindfold install failed ($LASTEXITCODE)" }
+if ($LASTEXITCODE -ne 0) { throw "customs install failed ($LASTEXITCODE)" }
 
-# A `blindfold` command: a .cmd shim in ~\.blindfold\bin, added to the user PATH.
+# A `customs` command: a .cmd shim in ~\.customs\bin, added to the user PATH.
 $bin = Join-Path $Dir 'bin'
 New-Item -ItemType Directory -Force -Path $bin | Out-Null
-Set-Content -Path (Join-Path $bin 'blindfold.cmd') -Encoding ASCII -Value "@`"$py`" `"$script`" %*"
+Set-Content -Path (Join-Path $bin 'customs.cmd') -Encoding ASCII -Value "@`"$py`" `"$script`" %*"
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 if (-not $userPath) { $userPath = '' }
 if (-not (($userPath -split ';') -contains $bin)) {
     [Environment]::SetEnvironmentVariable('Path', (($userPath.TrimEnd(';') + ';' + $bin).TrimStart(';')), 'User')
-    Write-Host "Added $bin to your PATH. Open a new terminal to use the 'blindfold' command."
+    Write-Host "Added $bin to your PATH. Open a new terminal to use the 'customs' command."
 }
-Write-Host 'Try it:  blindfold check "used Peloton price around $400"'
+Write-Host 'Try it:  customs check "used Peloton price around $400"'

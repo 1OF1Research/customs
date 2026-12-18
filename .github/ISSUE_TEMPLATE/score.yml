@@ -1,5 +1,5 @@
-name: Share my Blindfold score
-description: Add your agent's search-smuggling rate to the community leaderboard. Usually opened by `blindfold report --share`.
+name: Share my Customs score
+description: Add your agent's search-smuggling rate to the community leaderboard. Usually opened by `customs report --share`.
 title: "Score: "
 labels: ["score"]
 body:
@@ -34,4 +34,4 @@ body:
   - type: input
     id: version
     attributes:
-      label: Blindfold version
+      label: Customs version

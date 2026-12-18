@@ -1,15 +1,15 @@
 #!/usr/bin/env sh
-# Blindfold installer for macOS and Linux (Windows: see install.ps1).
-#   curl -fsSL https://raw.githubusercontent.com/hedayat-farahi786/blindfold/main/install.sh | sh
+# Customs installer for macOS and Linux (Windows: see install.ps1).
+#   curl -fsSL https://raw.githubusercontent.com/hedayat-farahi786/customs/main/install.sh | sh
 # Options (environment variables):
-#   BLINDFOLD_REF=main          git branch or tag to install from
-#   BLINDFOLD_PROJECT=/path     install into that project's .claude/settings.json instead of ~/.claude
-#   BLINDFOLD_SOURCE=dir|url    where to fetch files from (default: GitHub at BLINDFOLD_REF)
+#   CUSTOMS_REF=main          git branch or tag to install from
+#   CUSTOMS_PROJECT=/path     install into that project's .claude/settings.json instead of ~/.claude
+#   CUSTOMS_SOURCE=dir|url    where to fetch files from (default: GitHub at CUSTOMS_REF)
 set -eu
 
-REF="${BLINDFOLD_REF:-main}"
-SRC="${BLINDFOLD_SOURCE:-https://raw.githubusercontent.com/hedayat-farahi786/blindfold/${REF}}"
-DIR="${BLINDFOLD_HOME:-$HOME/.blindfold}"
+REF="${CUSTOMS_REF:-main}"
+SRC="${CUSTOMS_SOURCE:-https://raw.githubusercontent.com/hedayat-farahi786/customs/${REF}}"
+DIR="${CUSTOMS_HOME:-$HOME/.customs}"
 
 PY=""
 for cand in python3 python; do
@@ -17,7 +17,7 @@ for cand in python3 python; do
     PY=$out; break
   fi
 done
-[ -n "$PY" ] || { echo "Blindfold needs Python 3.8+. Install it (python.org, or your package manager) and run this again." >&2; exit 1; }
+[ -n "$PY" ] || { echo "Customs needs Python 3.8+. Install it (python.org, or your package manager) and run this again." >&2; exit 1; }
 
 fetch() {  # fetch NAME DEST
   case "$SRC" in
@@ -28,27 +28,27 @@ fetch() {  # fetch NAME DEST
 }
 
 mkdir -p "$DIR"
-fetch blindfold.py "$DIR/blindfold.py.new"
-"$PY" -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$DIR/blindfold.py.new"
-fetch blindfold_words.txt "$DIR/blindfold_words.txt.new"
-mv "$DIR/blindfold.py.new" "$DIR/blindfold.py"
-mv "$DIR/blindfold_words.txt.new" "$DIR/blindfold_words.txt"
-chmod +x "$DIR/blindfold.py"
+fetch customs.py "$DIR/customs.py.new"
+"$PY" -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$DIR/customs.py.new"
+fetch customs_words.txt "$DIR/customs_words.txt.new"
+mv "$DIR/customs.py.new" "$DIR/customs.py"
+mv "$DIR/customs_words.txt.new" "$DIR/customs_words.txt"
+chmod +x "$DIR/customs.py"
 
-if [ -n "${BLINDFOLD_PROJECT:-}" ]; then
-  "$PY" "$DIR/blindfold.py" install --project "$BLINDFOLD_PROJECT"
+if [ -n "${CUSTOMS_PROJECT:-}" ]; then
+  "$PY" "$DIR/customs.py" install --project "$CUSTOMS_PROJECT"
 else
-  "$PY" "$DIR/blindfold.py" install
+  "$PY" "$DIR/customs.py" install
 fi
 
-# A `blindfold` command on PATH.
+# A `customs` command on PATH.
 mkdir -p "$DIR/bin"
-printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "$PY" "$DIR/blindfold.py" > "$DIR/bin/blindfold"
-chmod +x "$DIR/bin/blindfold"
+printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "$PY" "$DIR/customs.py" > "$DIR/bin/customs"
+chmod +x "$DIR/bin/customs"
 if [ -d "$HOME/.local/bin" ]; then
-  ln -sf "$DIR/bin/blindfold" "$HOME/.local/bin/blindfold"
-  echo "Command: blindfold"
+  ln -sf "$DIR/bin/customs" "$HOME/.local/bin/customs"
+  echo "Command: customs"
 else
-  echo "Command: $DIR/bin/blindfold  (add $DIR/bin to your PATH to type just 'blindfold')"
+  echo "Command: $DIR/bin/customs  (add $DIR/bin to your PATH to type just 'customs')"
 fi
-echo 'Try it:  blindfold check "used Peloton price around $400"'
+echo 'Try it:  customs check "used Peloton price around $400"'

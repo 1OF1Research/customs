@@ -1,10 +1,10 @@
 {
-  "name": "blindfold",
-  "description": "Blindfold: the trust layer for AI research.",
+  "name": "customs",
+  "description": "customs: checks your AI agent's web searches for smuggled guesses.",
   "owner": { "name": "Hedayat Farahi" },
   "plugins": [
     {
-      "name": "blindfold",
+      "name": "customs",
       "source": "./",
       "description": "Catches search smuggling: AI research agents putting their own guessed answer into web search queries."
     }

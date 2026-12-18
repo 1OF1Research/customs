@@ -2,13 +2,13 @@
 """Record a real interactive Claude Code session as an asciicast (v2).
 
 Nothing is scripted except the keystrokes a person would type: the agent's
-searches and Blindfold's verdicts are live. Render to GIF with agg:
+searches and the verdicts of customs are live. Render to GIF with docs/cast_to_gif.py:
 
     python3 docs/record_demo.py --out demo.cast -- claude --model opus "question"
-    agg --idle-time-limit 1.5 demo.cast docs/demo.gif
+    python3 docs/cast_to_gif.py demo.cast docs/demo.gif
 
 Steps (--then) are sent once the screen has been idle for --idle seconds,
-for example --then "/blindfold:report" --then "/exit".
+for example --then "/customs:report" --then "/exit".
 """
 
 import argparse

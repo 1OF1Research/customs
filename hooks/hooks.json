@@ -1,5 +1,5 @@
 {
-  "description": "Blindfold search-smuggling checks",
+  "description": "Customs search-smuggling checks",
   "hooks": {
     "PreToolUse": [
       {

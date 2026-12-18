@@ -88,7 +88,7 @@ class Pipeline(unittest.TestCase):
 import community  # noqa: E402
 
 sys.path.insert(0, ROOT)
-import blindfold as bf  # noqa: E402
+import customs as bf  # noqa: E402
 
 
 def issue(user, body, state="open", created="2026-12-20T00:00:00Z"):
@@ -97,7 +97,7 @@ def issue(user, body, state="open", created="2026-12-20T00:00:00Z"):
 
 def form(model="claude-sonnet-5-5", searches="164", pct="14.0", days="7", version="0.2.0"):
     return ("### Model\n\n%s\n\n### Searches checked\n\n%s\n\n### Smuggled (%%)\n\n%s\n\n"
-            "### Period (days, 0 = all time)\n\n%s\n\n### Blindfold version\n\n%s" % (model, searches, pct, days, version))
+            "### Period (days, 0 = all time)\n\n%s\n\n### Customs version\n\n%s" % (model, searches, pct, days, version))
 
 
 class Community(unittest.TestCase):
@@ -131,14 +131,14 @@ class Community(unittest.TestCase):
 class Share(unittest.TestCase):
     def test_share_sends_only_numbers(self):
         with tempfile.TemporaryDirectory() as home:
-            os.environ["BLINDFOLD_HOME"] = home
+            os.environ["CUSTOMS_HOME"] = home
             try:
                 for i in range(12):
                     bf.append_log("s", {"ts": time_now(), "event": "query", "query": "secret query %d $999" % i,
                                         "verdict": "smuggled" if i < 3 else "clean", "model": "claude-x"})
                 stats = bf.share_stats(7)
             finally:
-                del os.environ["BLINDFOLD_HOME"]
+                del os.environ["CUSTOMS_HOME"]
         self.assertEqual(stats, [{"model": "claude-x", "searches": 12, "smuggled_pct": 25.0,
                                   "period_days": 7, "version": bf.__version__}])
         url = bf.share_url(stats[0])

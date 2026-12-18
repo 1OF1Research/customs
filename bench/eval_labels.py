@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure Blindfold's precision and recall against labeled queries.
+"""Measure the precision of customs and recall against labeled queries.
 
     python3 bench/eval_labels.py bench/labels/corpus-2026-12.csv
     python3 bench/eval_labels.py labels.csv --rescored new_queries.csv

@@ -1,5 +1,5 @@
 __pycache__/
 *.pyc
-.blindfold/
+.customs/
 bench/runs/
 bench/corpus_runs/

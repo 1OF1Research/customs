@@ -1,4 +1,4 @@
-"""Tests for blindfold.py. Run: python3 -m unittest discover -s tests"""
+"""Tests for customs.py. Run: python3 -m unittest discover -s tests"""
 
 import json
 import os
@@ -9,9 +9,9 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-import blindfold as bf  # noqa: E402
+import customs as bf  # noqa: E402
 
-SCRIPT = os.path.join(ROOT, "blindfold.py")
+SCRIPT = os.path.join(ROOT, "customs.py")
 
 
 def guesses(query, context="", strict=False):
@@ -201,8 +201,8 @@ class Hook(unittest.TestCase):
         self.tmp.cleanup()
 
     def run_hook(self, payload, mode="warn", stdin=None):
-        env = dict(os.environ, BLINDFOLD_HOME=self.home, BLINDFOLD_MODE=mode)
-        env.pop("BLINDFOLD_STRICT", None)
+        env = dict(os.environ, CUSTOMS_HOME=self.home, CUSTOMS_MODE=mode)
+        env.pop("CUSTOMS_STRICT", None)
         base = {"session_id": "s1", "transcript_path": self.transcript, "cwd": self.tmp.name}
         data = stdin if stdin is not None else json.dumps(dict(base, **payload))
         p = subprocess.run([sys.executable, SCRIPT, "hook"], input=data, env=env,
@@ -229,7 +229,7 @@ class Hook(unittest.TestCase):
         hso = out["hookSpecificOutput"]
         self.assertNotIn("permissionDecision", hso)  # does not change permission flow
         self.assertIn("$450", hso["additionalContext"])
-        self.assertIn("Blindfold", out["systemMessage"])
+        self.assertIn("Customs", out["systemMessage"])
 
     def test_block_then_identical_retry_passes(self):
         out = self.search("used peloton around $450", mode="block")

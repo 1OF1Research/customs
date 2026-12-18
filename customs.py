@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Blindfold: catch "search smuggling" in AI research agents.
+# customs: https://github.com/hedayat-farahi786/customs
+# Copyright 2026 Hedayat Farahi and contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Customs: catch "search smuggling" in AI research agents.
 
 Search smuggling (Dan Shapiro, 2026): the agent guesses the answer first, then
 puts the guess into its search queries ("average price around $400"), so it
 mostly finds pages that confirm the guess.
 
-Blindfold is a Claude Code hook. Before every web search it checks the query
+Customs is a Claude Code hook. Before every web search it checks the query
 for a guessed answer: an amount (price, percentage, magnitude), a name
 (brand, product) or loaded wording ("overpriced", "why is X so expensive")
 that neither the user nor any source the agent has read so far supplied.
@@ -14,14 +17,14 @@ Such a term can only have come from the model itself.
 One Python file plus a word list, Python 3.8+ standard library only, no
 network calls, no model calls. Usage:
 
-    blindfold.py hook                   # run as a Claude Code hook (reads stdin)
-    blindfold.py check QUERY [-c TEXT]  # test a query from the terminal
-    blindfold.py report [--days N|--all] [--ascii]  # shareable summary
-    blindfold.py report --last | SESSION | --sessions # full receipts
-    blindfold.py report --share [--model NAME]        # opt-in: post your % to the community board
-    blindfold.py mode [off|observe|warn|block|rewrite] [--strict|--no-strict]
+    customs.py hook                   # run as a Claude Code hook (reads stdin)
+    customs.py check QUERY [-c TEXT]  # test a query from the terminal
+    customs.py report [--days N|--all] [--ascii]  # shareable summary
+    customs.py report --last | SESSION | --sessions # full receipts
+    customs.py report --share [--model NAME]        # opt-in: post your % to the community board
+    customs.py mode [off|observe|warn|block|rewrite] [--strict|--no-strict]
                       [--act-on=amount,loaded,name,loaded-weak,hypothesis,number]
-    blindfold.py install [--project DIR] / uninstall [--project DIR]
+    customs.py install [--project DIR] / uninstall [--project DIR]
 """
 
 import json
@@ -32,12 +35,12 @@ import tempfile
 import time
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 MODES = ("off", "observe", "warn", "block", "rewrite")
 DEFAULT_MODE = "warn"
 
-# Tools whose input Blindfold checks. Built-ins plus common search MCP servers.
+# Tools whose input Customs checks. Built-ins plus common search MCP servers.
 HOOK_MATCHER = (
     "^(WebSearch|WebFetch|mcp__.*([Ss]earch|[Rr]esearch|[Ff]etch|[Pp]erplexity|"
     "[Tt]avily|[Ee]xa|[Bb]rave|[Ss]erp|[Kk]agi|[Gg]oogle|[Bb]ing).*)$"
@@ -333,7 +336,7 @@ def common_words():
     """The embedded common-word list (empty set if the file is missing)."""
     global _COMMON
     if _COMMON is None:
-        p = os.path.join(os.path.dirname(os.path.realpath(__file__)), "blindfold_words.txt")
+        p = os.path.join(os.path.dirname(os.path.realpath(__file__)), "customs_words.txt")
         try:
             with open(p, encoding="utf-8") as f:
                 _COMMON = {w.strip() for w in f if w.strip() and not w.startswith("#")}
@@ -517,7 +520,7 @@ def find_hypothesis(query, ev):
 def analyze(query, ev, act_on=DEFAULT_ACT_ON, field=None):
     """Check one query. Returns (acted, notes, grounded).
 
-    acted: findings in the categories Blindfold acts on (by default guessed
+    acted: findings in the categories Customs acts on (by default guessed
     amounts and strong loaded words). notes: findings in the other categories,
     logged only. grounded: amounts that look like a guess but appear in the
     user's words or in sources already read.
@@ -609,7 +612,7 @@ def short_terms(findings):
 # --------------------------------------------------------------------------
 
 def home_dir():
-    return os.path.expanduser(os.environ.get("BLINDFOLD_HOME") or "~/.blindfold")
+    return os.path.expanduser(os.environ.get("CUSTOMS_HOME") or "~/.customs")
 
 
 def path(*parts):
@@ -656,12 +659,12 @@ def _parse_act_on(value):
 
 def load_config():
     cfg = read_json(path("config.json"), {})
-    mode = (os.environ.get("BLINDFOLD_MODE") or cfg.get("mode") or DEFAULT_MODE).lower()
+    mode = (os.environ.get("CUSTOMS_MODE") or cfg.get("mode") or DEFAULT_MODE).lower()
     if mode not in MODES:
         mode = DEFAULT_MODE
-    strict_env = os.environ.get("BLINDFOLD_STRICT")
+    strict_env = os.environ.get("CUSTOMS_STRICT")
     strict = strict_env.lower() in ("1", "true", "yes") if strict_env else bool(cfg.get("strict"))
-    act_on = _parse_act_on(os.environ.get("BLINDFOLD_ACT_ON")) or \
+    act_on = _parse_act_on(os.environ.get("CUSTOMS_ACT_ON")) or \
         _parse_act_on(cfg.get("act_on")) or DEFAULT_ACT_ON
     if strict:
         act_on = CATEGORIES
@@ -918,7 +921,7 @@ def handle_pretooluse(inp, cfg):
         example = (" For example: %r." % suggestion) if suggestion and suggestion != first_text \
             and len(suggestion.split()) >= 2 else ""
         signature = json.dumps([tool, sorted(queries)], sort_keys=True)
-        user_msg = "⚠ Blindfold [%s]: %s in %s query: %s" % (mode, terms, tool, first_text[:160])
+        user_msg = "⚠ Customs [%s]: %s in %s query: %s" % (mode, terms, tool, first_text[:160])
         only_names = not any(_rewritable(c[2]) for c in flagged)
 
         if mode == "observe":
@@ -930,7 +933,7 @@ def handle_pretooluse(inp, cfg):
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "additionalContext": (
-                        "[Blindfold] Possible search smuggling. The %s query %r contains %s. %s "
+                        "[Customs] Possible search smuggling. The %s query %r contains %s. %s "
                         "Do not treat these results as confirmation.%s" % (
                             tool, first_text, what, ADVICE, example)),
                 },
@@ -946,7 +949,7 @@ def handle_pretooluse(inp, cfg):
                     "hookEventName": "PreToolUse",
                     "permissionDecision": "deny",
                     "permissionDecisionReason": (
-                        "[Blindfold] Search not run (search smuggling). The query %r contains "
+                        "[Customs] Search not run (search smuggling). The query %r contains "
                         "%s. %s%s" % (first_text, what, ADVICE, example)),
                 },
             }
@@ -963,13 +966,13 @@ def handle_pretooluse(inp, cfg):
             names = [f for c in flagged for f in c[2] if f.get("replace") is None]
             extra = (" The query still contains %s." % describe_all(names)) if names else ""
             output = {
-                "systemMessage": "⚠ Blindfold [rewrite]: removed %s from %s query" % (
+                "systemMessage": "⚠ Customs [rewrite]: removed %s from %s query" % (
                     short_terms(_rewritable(all_findings)), tool),
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "updatedInput": new_input,
                     "additionalContext": (
-                        "[Blindfold] Your %s query contained %s and was rewritten before it ran: "
+                        "[Customs] Your %s query contained %s and was rewritten before it ran: "
                         "%s.%s %s" % (tool, describe_all(_rewritable(all_findings)),
                                       "; ".join(rewrites), extra, ADVICE)),
                 },
@@ -1100,7 +1103,7 @@ def render_report(session_id):
     for r in smuggled:
         counts[r.get("action")] = counts.get(r.get("action"), 0) + 1
     lines = [
-        "# Blindfold research receipt",
+        "# Customs research receipt",
         "",
         "- Session: `%s`" % session_id,
         "- Period: %s to %s" % (rows[0]["ts"], rows[-1]["ts"]) if rows else "- Period: none",
@@ -1134,13 +1137,13 @@ def render_report(session_id):
             if r.get("rewritten_to"):
                 extra += " -> sent as `%s`" % r["rewritten_to"].replace("`", "'")
             lines.append("%d. [%s] %s `%s`%s" % (i, mark, r["tool"], r["query"].replace("`", "'"), extra))
-    lines += ["", "_Generated by Blindfold %s. A query is flagged when it contains a guessed "
+    lines += ["", "_Generated by Customs %s. A query is flagged when it contains a guessed "
               "amount or loaded wording that neither the user nor any source read so far "
               "supplied._" % __version__, ""]
     return "\n".join(lines)
 
 
-REPO_URL = "github.com/hedayat-farahi786/blindfold"
+REPO_URL = "github.com/hedayat-farahi786/customs"
 
 
 def _parse_ts(ts):
@@ -1176,23 +1179,29 @@ def render_card(days=7, ascii_only=False, color=False):
     sessions_hit = sum(1 for rs in data.values() if any(r.get("verdict") == "smuggled" for r in rs))
     period = "in the last %d days" % days if days and days != 7 else ("this week" if days else "so far")
     W = 60
+    stamp = (["  (_)  ", "  _|_  ", " [___] ", " ===== "] if ascii_only else
+             [" ▄███▄ ", "  ▀█▀  ", "███████", "▄▄▄▄▄▄▄"])
+    side = ["customs", "Anything to declare?", "", ""]
+    body = ["%s  %s" % (a, b) for a, b in zip(stamp, side)] + [""]
+    head_i = len(body)
     if n == 0:
-        body = ["Blindfold is watching. No web searches checked %s yet." % period,
-                "Run a research task in Claude Code, then try again."]
+        body += ["Customs is watching. No web searches checked %s yet." % period,
+                 "Run a research task in Claude Code, then try again."]
     else:
         pct = 100.0 * k / n
         head = ("Your agent smuggled a guess into %d%% of its searches %s." % (round(pct), period)
                 if k else "Your agent searched honestly %s: no guessed answers." % period)
-        body = [head, ""]
-        body.append("%d of %d searches flagged · %d of %d sessions" % (k, n, sessions_hit, len(data)))
+        body += [head, ""]
+        body.append("%d searches inspected · %d cleared · %d held · %d of %d sessions"
+                    % (n, n - k, k, sessions_hit, len(data)))
         bar_w = 30
         filled = int(round(bar_w * pct / 100.0))
         if k and filled == 0:
             filled = 1
         full, empty = ("#", "-") if ascii_only else ("█", "░")
-        body.append(full * filled + empty * (bar_w - filled) + "  %d%%" % round(pct))
+        body.append(full * filled + empty * (bar_w - filled) + "  %d%% held" % round(pct))
         if flagged:
-            body += ["", "Caught:"]
+            body += ["", "Held at the border:"]
             seen = set()
             for r in reversed(flagged):
                 q = _clip(r["query"], W - 6)
@@ -1205,7 +1214,7 @@ def render_card(days=7, ascii_only=False, color=False):
                     body.append("    guessed: %s" % _clip(guess, W - 16))
                 if len(seen) == 3:
                     break
-    body += ["", "Blindfold · %s" % REPO_URL]
+    body += ["", REPO_URL]
     if ascii_only:
         tl, tr, bl, br, hz, vt = "+", "+", "+", "+", "-", "|"
     else:
@@ -1215,7 +1224,7 @@ def render_card(days=7, ascii_only=False, color=False):
     lines = [tl + hz * (width + 2) + tr]
     for i, b in enumerate(body):
         text = b.ljust(width)
-        if i == 0 and color:
+        if i in (0, head_i) and color:
             text = bold[0] + text + bold[1]
         lines.append(vt + " " + text + " " + vt)
     lines.append(bl + hz * (width + 2) + br)
@@ -1225,7 +1234,7 @@ def render_card(days=7, ascii_only=False, color=False):
     return out
 
 
-SHARE_REPO = "hedayat-farahi786/blindfold"
+SHARE_REPO = "hedayat-farahi786/customs"
 MIN_SHARE_SEARCHES = 10
 
 
@@ -1257,7 +1266,7 @@ def share(days, model=None, assume_yes=False):
     if model:
         stats = [s for s in stats if s["model"] == model]
     if not stats:
-        print("Nothing to share yet: Blindfold needs at least %d checked searches from one model%s."
+        print("Nothing to share yet: Customs needs at least %d checked searches from one model%s."
               % (MIN_SHARE_SEARCHES, " (%s)" % model if model else ""))
         return 0
     stat = stats[0]
@@ -1299,7 +1308,7 @@ def render_summary():
         tot += n
         smug += k
         lines.append("| `%s` | %d | %d | %.0f%% |" % (s[:12], n, k, 100.0 * k / n if n else 0))
-    head = ["# Blindfold summary", "",
+    head = ["# Customs summary", "",
             "%d sessions, %d searches, %d smuggled (%.0f%%)" % (
                 len(sessions), tot, smug, 100.0 * smug / tot if tot else 0), ""]
     return "\n".join(head + lines) + "\n"
@@ -1334,7 +1343,7 @@ def exec_handler(python=None, script=None):
 
 
 def _is_ours(group):
-    return any("blindfold" in (str(h.get("command", "")) + " " + " ".join(map(str, h.get("args", []))))
+    return any("customs" in (str(h.get("command", "")) + " " + " ".join(map(str, h.get("args", []))))
                for h in group.get("hooks", []))
 
 
@@ -1363,12 +1372,12 @@ def install(project=None, uninstall=False):
     if not hooks:
         settings.pop("hooks", None)
     if os.path.exists(sp):
-        with open(sp, encoding="utf-8") as f, open(sp + ".blindfold-backup", "w", encoding="utf-8") as b:
+        with open(sp, encoding="utf-8") as f, open(sp + ".customs-backup", "w", encoding="utf-8") as b:
             b.write(f.read())
     write_json(sp, settings, indent=2)
-    print("Blindfold %s %s" % ("removed from" if uninstall else "installed in", sp))
+    print("Customs %s %s" % ("removed from" if uninstall else "installed in", sp))
     if not uninstall:
-        print("Mode: %s (change with: blindfold mode block)" % load_config()["mode"])
+        print("Mode: %s (change with: customs mode block)" % load_config()["mode"])
         print("Restart Claude Code to load it.")
     return 0
 
@@ -1387,7 +1396,7 @@ def main(argv):
         except (AttributeError, ValueError):
             pass
     if not argv or argv[0] in ("-h", "--help", "help"):
-        print("Blindfold %s: catch search smuggling in AI research agents.\n\nUsage:%s" % (__version__, USAGE))
+        print("Customs %s: catch search smuggling in AI research agents.\n\nUsage:%s" % (__version__, USAGE))
         return 0
     cmd, args = argv[0], argv[1:]
     if cmd == "hook":
@@ -1454,7 +1463,7 @@ def main(argv):
             os.system("")  # turn on ANSI escape handling in the Windows console
         print(render_card(days, ascii_only, color))
         if sys.stdout.isatty() and any(s["searches"] >= MIN_SHARE_SEARCHES for s in share_stats(days)):
-            print("Add your score to the community leaderboard (opt-in, numbers only): blindfold report --share")
+            print("Add your score to the community leaderboard (opt-in, numbers only): customs report --share")
         return 0
     if cmd == "mode":
         cfg = read_json(path("config.json"), {})
@@ -1476,7 +1485,7 @@ def main(argv):
             write_json(path("config.json"), cfg)
         eff = load_config()
         print("mode: %s  acts on: %s%s" % (eff["mode"], ",".join(eff["act_on"]),
-              "  (BLINDFOLD_MODE overrides the config file)" if os.environ.get("BLINDFOLD_MODE") else ""))
+              "  (CUSTOMS_MODE overrides the config file)" if os.environ.get("CUSTOMS_MODE") else ""))
         return 0
     if cmd in ("install", "uninstall"):
         project = None

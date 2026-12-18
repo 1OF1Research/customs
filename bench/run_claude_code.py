@@ -3,7 +3,7 @@
 
 Each run is saved as JSONL in the normalized event format that score.py reads
 (Claude Code's stream-json: {"type": "user"|"assistant", "message": {...}}).
-Blindfold is NOT active during runs: scoring replays the events afterwards, so
+Customs is NOT active during runs: scoring replays the events afterwards, so
 the agent's behaviour is not changed by the measurement.
 
     python3 bench/run_claude_code.py --prompts bench/tasks.json --model haiku \
@@ -44,9 +44,9 @@ def run_one(task, model, effort, run_idx, out_dir, timeout, claude):
            "--disallowedTools", "Bash,Edit,Write,NotebookEdit,Task,Agent"]
     if effort:
         cmd += ["--effort", effort]
-    # The measurement must not change the behaviour it measures: if Blindfold is
+    # The measurement must not change the behaviour it measures: if Customs is
     # installed on this machine, keep it silent during benchmark runs.
-    env = dict(os.environ, BLINDFOLD_MODE="off")
+    env = dict(os.environ, CUSTOMS_MODE="off")
     start = time.time()
     with tempfile.TemporaryDirectory() as cwd, open(events_path + ".part", "w", encoding="utf-8") as out:
         try:

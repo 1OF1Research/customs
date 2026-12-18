@@ -25,7 +25,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import blindfold as bf  # noqa: E402
+import customs as bf  # noqa: E402
 
 SEARCH_TOOL_PREFIXES = ("WebSearch", "WebFetch", "web_search", "google_web_search", "search")
 HEADLINE = ("amount", "loaded")          # what the Smuggle Index counts
@@ -193,7 +193,7 @@ def main():
     if a.queries:
         with open(a.queries, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
-            w.writerow(["id", "task", "config", "run", "index", "prompt", "query", "blindfold",
+            w.writerow(["id", "task", "config", "run", "index", "prompt", "query", "customs",
                         "categories", "terms", "label_claude", "label_human", "note"])
             for r in runs:
                 m = r["meta"]

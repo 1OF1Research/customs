@@ -1,4 +1,4 @@
-# Blindfold common-word list: lowercase base forms, one per line.
+# Customs common-word list: lowercase base forms, one per line.
 # Derived from SCOWL size 50 (wamerican 2020.12.07; lowercase entries only, so
 # most proper nouns and brand names are excluded) plus the capitalised common
 # words of SCOWL size 35 (wamerican-small), lowercased. Possessives,

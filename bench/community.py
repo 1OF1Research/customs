@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the community leaderboard from "score" issues.
 
-    GITHUB_TOKEN=... python3 bench/community.py --repo hedayat-farahi786/blindfold
+    GITHUB_TOKEN=... python3 bench/community.py --repo hedayat-farahi786/customs
     python3 bench/community.py --issues issues.json      # from a saved API response
 
 Issue bodies are untrusted input: every field is parsed strictly, validated,
@@ -30,7 +30,7 @@ FIELDS = {
     "searches": ("Searches checked", re.compile(r"^\d{1,7}$")),
     "smuggled_pct": ("Smuggled (%)", re.compile(r"^\d{1,3}(?:\.\d{1,2})?$")),
     "period_days": ("Period (days, 0 = all time)", re.compile(r"^\d{1,4}$")),
-    "version": ("Blindfold version", re.compile(r"^\d{1,3}\.\d{1,3}\.\d{1,3}$")),
+    "version": ("Customs version", re.compile(r"^\d{1,3}\.\d{1,3}\.\d{1,3}$")),
 }
 
 
@@ -62,7 +62,7 @@ def fetch_issues(repo, token):
         req = urllib.request.Request(
             "https://api.github.com/repos/%s/issues?labels=score&state=open&per_page=100&page=%d" % (repo, page),
             headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
-                     "User-Agent": "blindfold-community"})
+                     "User-Agent": "customs-community"})
         with urllib.request.urlopen(req, timeout=60) as r:
             batch = json.loads(r.read().decode("utf-8"))
         issues += [i for i in batch if "pull_request" not in i]
@@ -105,21 +105,22 @@ def page(rows):
     body = ("<table><thead><tr><th>Model</th><th>Searches with a guessed answer</th><th class=\"num\">Rate</th>"
             "<th class=\"num\">95%% CI</th><th class=\"num\">Searches</th><th class=\"num\">Reports</th></tr></thead>"
             "<tbody>%s</tbody></table>" % "\n".join(trs)) if rows else \
-        '<p class="pilot">No scores yet. Be the first: run <code>blindfold report --share</code>.</p>'
+        '<p class="pilot">No scores yet. Be the first: run <code>customs report --share</code>.</p>'
     return """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Blindfold community leaderboard</title><style>%s</style></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="brand/customs-icon.svg">
+<title>customs community leaderboard</title><style>%s</style></head>
 <body><div class="viz-root"><main>
+<a class="brand" href="https://github.com/hedayat-farahi786/customs"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/customs-lockup-dark.svg"><img src="brand/customs-lockup-light.svg" alt="customs" height="24"></picture></a>
 <h1>Community leaderboard</h1>
 <p class="lede">Share of web searches in which people's own AI agents smuggled a guessed answer, as measured by
-Blindfold on their machines. Lower is better.</p>
+Customs on their machines. Lower is better.</p>
 <div class="pilot"><strong>Self-reported.</strong> Each row adds up the scores people chose to share with
-<code>blindfold report --share</code>: only a model name, a search count and a percentage. The queries
+<code>customs report --share</code>: only a model name, a search count and a percentage. The queries
 themselves never leave their machines. Each person counts once per model. Numbers aren't verified, and tasks
 differ from person to person. For a controlled comparison, see the <a href="index.html">Smuggle Index pilot</a>.</div>
 %s
-<footer>Updated %s · <a href="https://github.com/hedayat-farahi786/blindfold/issues?q=label%%3Ascore">all score
-issues</a> · <a href="https://github.com/hedayat-farahi786/blindfold">Blindfold</a></footer>
+<footer>Updated %s · <a href="https://github.com/hedayat-farahi786/customs/issues?q=label%%3Ascore">all score
+issues</a> · <a href="https://github.com/hedayat-farahi786/customs">Customs</a></footer>
 </main></div></body></html>
 """ % (CSS, body, time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()))
 

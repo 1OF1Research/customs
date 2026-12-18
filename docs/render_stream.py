@@ -4,7 +4,7 @@
     claude -p "question" --output-format stream-json --verbose | python3 docs/render_stream.py
 
 Used to record the README demo from a real, unscripted `claude -p` run: every
-search, Blindfold verdict and answer shown comes from the event stream.
+search, Customs verdict and answer shown comes from the event stream.
 """
 
 import json
@@ -51,10 +51,10 @@ def main():
                 c = b.get("content")
                 text = c if isinstance(c, str) else " ".join(
                     x.get("text", "") for x in (c or []) if isinstance(x, dict))
-                if "[Blindfold]" in text:
+                if "[Customs]" in text:
                     m = re.search(r'contains (.*?)\. Searching', text)
                     why = m.group(1) if m else "a guessed answer"
-                    out("  %s⎿  ✋ Blindfold blocked this search:%s %s" % (RED, RESET, why))
+                    out("  %s⎿  ✋ Customs held this search:%s %s" % (RED, RESET, why))
                     m = re.search(r"For example: '(.*?)'", text)
                     if m:
                         out("     %sSuggested neutral query:%s %s" % (DIM, RESET, m.group(1)))

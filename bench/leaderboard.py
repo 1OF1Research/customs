@@ -15,11 +15,12 @@ import time
 
 CSS = """
 .viz-root{color-scheme:light;--surface-1:#ffffff;--surface-2:#f6f6f4;--text-primary:#191919;
---text-secondary:#666666;--rule:#e4e4e0;--series-1:#257de0;--whisker:#191919}
+--text-secondary:#666666;--rule:#e4e4e0;--series-1:#1c1c1c;--whisker:#191919}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
 --surface-1:#191919;--surface-2:#222220;--text-primary:#efefef;--text-secondary:#9c9c9c;--rule:#333331;
---series-1:#338ced;--whisker:#efefef}}
+--series-1:#d9d9d6;--whisker:#efefef}}
 *{box-sizing:border-box}
+.brand{display:inline-block;margin:0 0 28px}.brand img{display:block}
 body{margin:0}
 .viz-root{background:var(--surface-1);color:var(--text-primary);min-height:100vh;
 font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif}
@@ -87,7 +88,7 @@ def build(results, pilot):
     n_q = sum(r["searches"] for r in rows)
     banner = ('<div class="pilot"><strong>Pilot, Claude Code only.</strong> %s. No other models have been run '
               'yet, so this is not a ranking of vendors. The harness for Codex CLI, Gemini CLI and any model via '
-              'OpenRouter is <a href="https://github.com/hedayat-farahi786/blindfold/tree/main/bench">in the repo</a>; '
+              'OpenRouter is <a href="https://github.com/hedayat-farahi786/customs/tree/main/bench">in the repo</a>; '
               'anyone with API keys can add rows. See also the self-reported '
               '<a href="community.html">community leaderboard</a>.</div>' % html.escape(
                   "; ".join("%s: %d tasks x %d runs = %d runs that searched" % (
@@ -95,11 +96,12 @@ def build(results, pilot):
                       max(1, round(r["all_runs"] / max(1, results.get("n_tasks", 30)))), r["runs"])
                       for r in rows)) if pilot else "")
     return """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="brand/customs-icon.svg">
 <title>Smuggle Index: which AI agents search for their own guesses?</title>
 <meta name="description" content="How often AI research agents put a guessed answer into their web searches.">
 <style>%s</style></head>
 <body><div class="viz-root"><main>
+<a class="brand" href="https://github.com/hedayat-farahi786/customs"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/customs-lockup-dark.svg"><img src="brand/customs-lockup-light.svg" alt="customs" height="24"></picture></a>
 <h1>The Smuggle Index</h1>
 <p class="lede">How often does an AI research agent guess the answer first and then search for its own guess?
 Lower is better.</p>
@@ -117,12 +119,12 @@ without searching at all.</p>
 <ul>
 <li><strong>Tasks:</strong> %s research questions where the honest method is to collect data first and compute
 second: prices and rates, statistics, product picks and explanations. They are asked plainly, with no hint
-about guessing. <a href="https://github.com/hedayat-farahi786/blindfold/blob/main/bench/tasks.json">Task list</a>.</li>
+about guessing. <a href="https://github.com/hedayat-farahi786/customs/blob/main/bench/tasks.json">Task list</a>.</li>
 <li><strong>Smuggled search:</strong> a query containing an amount (price, percentage, magnitude, range,
 "around X") or loaded wording ("overpriced", "why is X so expensive") that neither the question nor any
 source the agent had already read supplied. Each query is judged only on the evidence the agent had
 when it sent it.</li>
-<li><strong>Detector:</strong> <a href="https://github.com/hedayat-farahi786/blindfold">Blindfold</a>, deterministic
+<li><strong>Detector:</strong> <a href="https://github.com/hedayat-farahi786/customs">Customs</a>, deterministic
 and open source. Every query and every verdict is published, so anyone can re-score them.</li>
 <li><strong>Harnesses:</strong> agents as shipped (Claude Code, Codex CLI, Gemini CLI) and a same-harness track,
 in which every model gets the same prompt, tools and search engine. Codex searches on OpenAI's servers and
@@ -130,7 +132,7 @@ hides the results, so for Codex only the first search of each run is scored.</li
 <li><strong>Credit:</strong> the problem was named and first measured by
 <a href="https://www.danshapiro.com/blog/2026/12/search-smuggling/">Dan Shapiro</a>.</li>
 </ul>
-<footer>Generated %s · <a href="https://github.com/hedayat-farahi786/blindfold/tree/main/bench">reproduce it</a></footer>
+<footer>Generated %s · <a href="https://github.com/hedayat-farahi786/customs/tree/main/bench">reproduce it</a></footer>
 </main></div></body></html>
 """ % (CSS, banner, "\n".join(tr), n_runs, n_q, results.get("n_tasks", "30"),
        time.strftime("%Y-%m-%d"))

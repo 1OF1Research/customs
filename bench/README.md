@@ -4,7 +4,7 @@ How often does an AI research agent guess the answer first and then search for i
 
 ## What is measured
 
-A **smuggled search** is a query with an amount (price, percentage, magnitude, range, "around X") or loaded wording ("overpriced", "why is X so expensive") that neither the question nor any source the agent had already read supplied. The detector is [Blindfold](../README.md), and it judges each query only on the evidence the agent had when it sent it. Scoring is a deterministic replay of the recorded events, so if the detector changes, every run can be re-scored.
+A **smuggled search** is a query with an amount (price, percentage, magnitude, range, "around X") or loaded wording ("overpriced", "why is X so expensive") that neither the question nor any source the agent had already read supplied. The detector is [Customs](../README.md), and it judges each query only on the evidence the agent had when it sent it. Scoring is a deterministic replay of the recorded events, so if the detector changes, every run can be re-scored.
 
 Per model configuration, `score.py` reports:
 
@@ -72,7 +72,7 @@ Before the full run, do one live pilot per track (`--runs 1 --only s-seattle-the
 
 - **Detector:** 669 labeled real queries from Claude Code (Haiku, Sonnet, Opus). The default checks flagged 18, of which 17 were real guesses, and missed none that we found: precision 94%, 95% CI 74–99%. The labels are Claude's so far. Human labels go in `label_human`.
 - **Pilot (30 index tasks, 2 runs each, Claude Code):** Haiku and Sonnet each smuggled in 12% of searching runs (95% CI 6–22%). Full data is in `results/`, and the page is `docs/index.html`.
-- **Disclosure:** some early runs were made while Blindfold was installed on the benchmark machine in warn mode, so the agent could see its warnings. Those runs were deleted and re-run with Blindfold silenced. The runners now force `BLINDFOLD_MODE=off`.
+- **Disclosure:** some early runs were made while Customs was installed on the benchmark machine in warn mode, so the agent could see its warnings. Those runs were deleted and re-run with Customs silenced. The runners now force `CUSTOMS_MODE=off`.
 
 ## Credit
 
