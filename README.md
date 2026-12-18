@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg">
-    <img src="docs/readme/hero-light.svg" width="100%" alt="customs. Your agent's web searches, checked before they go out. A Claude Code hook that stops agents from searching for their own guesses.">
+    <img src="docs/readme/hero-light.svg" width="100%" alt="customs. Your agent guessed the answer. Then it searched for the guess. customs holds that search before it runs. An open-source hook for Claude Code.">
   </picture>
 </p>
 
@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="#install">Install</a> &nbsp;·&nbsp;
-  <a href="#search-smuggling">The problem</a> &nbsp;·&nbsp;
+  <a href="#why-it-matters">Why it matters</a> &nbsp;·&nbsp;
   <a href="#what-it-catches">What it catches</a> &nbsp;·&nbsp;
   <a href="https://hedayat-farahi786.github.io/customs/">Smuggle Index</a> &nbsp;·&nbsp;
   <a href="https://hedayat-farahi786.github.io/customs/community.html">Leaderboard</a>
@@ -22,14 +22,43 @@
 
 <br>
 
+<table>
+<tr>
+<th width="50%">Without customs</th>
+<th width="50%">🛂 With customs</th>
+</tr>
+<tr>
+<td valign="top">
+
+**You:** What are good budget noise-cancelling headphones right now?
+
+**Agent searches:**<br>`best budget noise cancelling headphones under $100`
+
+A $100 limit you never set is now part of the search.
+
+</td>
+<td valign="top">
+
+**You:** What are good budget noise-cancelling headphones right now?
+
+**customs:** <b>HELD</b> · guessed amount `$100`. Nobody said $100.
+
+**Agent searches:**<br>`best cheap ANC headphones 2026 review Soundcore Q20i Q30 Edifier W830NB`
+
+</td>
+</tr>
+</table>
+
+<p align="center"><b>Same question. The $100 was the agent's guess, and customs caught it.</b></p>
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/demo-dark.svg">
-    <img src="docs/readme/demo-light.svg" width="100%" alt="Claude Code searches for 'best budget noise cancelling headphones under $100'; customs holds the guessed $100, then customs report shows 1 of 2 searches held">
+    <img src="docs/readme/demo-light.svg" width="100%" alt="In Claude Code, the agent is asked for good budget noise-cancelling headphones and searches for 'best budget noise cancelling headphones under $100'. customs holds it: nobody said $100. The agent searches again without the price.">
   </picture>
 </p>
 
-<p align="center"><sub>Nobody mentioned a price. The agent decided "budget" meant <code>under $100</code> and searched for that, in 12 of 12 recordings.<br>The searches, the hold and the answer are from a real, unscripted Claude Code run (Sonnet).</sub></p>
+<p align="center"><sub>A real, unscripted Claude Code run (Sonnet). Nobody mentioned a price, yet the agent searched for <code>under $100</code>, in 12 of 12 recordings.</sub></p>
 
 ## Install
 
@@ -41,7 +70,7 @@ curl -fsSL https://raw.githubusercontent.com/hedayat-farahi786/customs/main/inst
 irm https://raw.githubusercontent.com/hedayat-farahi786/customs/main/install.ps1 | iex
 ```
 
-Restart Claude Code, ask a research question as usual, then run `customs report`.
+Restart Claude Code and research as usual. `customs report` shows what it held.
 
 <details>
 <summary>Install as a Claude Code plugin instead</summary>
@@ -58,29 +87,29 @@ Then run `/customs:report` inside Claude Code. Use one install method, not both.
 
 </details>
 
-## Search smuggling
+## Why it matters
 
-Ask an agent for the 95th percentile of therapist rates in Seattle. Many agents don't collect data first: they guess, then search for the guess. The search engine returns pages that mention it, and the guess comes back to you as a finding. Checking citations doesn't catch this, because the cited pages really do say it. Only the queries show it.
+Ask an agent for the 95th percentile of therapist rates in Seattle. Many agents don't collect data first: they guess a number, then search for it. The search engine returns pages that mention the guess, so it comes back to you as a finding, with real citations. Only the search queries show what happened.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/flow-dark.svg">
-    <img src="docs/readme/flow-light.svg" width="100%" alt="The agent wanted to search 'therapist rate around $250'. customs holds the guessed $250; the neutral query is 'therapist rate'.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/story-dark.svg">
+    <img src="docs/readme/story-light.svg" width="100%" alt="1. You ask: what's the 95th percentile therapist rate in Seattle? No number in the question. 2. Your agent searches 'Seattle therapist rate around $250'. Nobody said $250; the agent guessed it. 3. customs holds it, and the agent searches 'Seattle therapist rate' instead.">
   </picture>
 </p>
 
-[Dan Shapiro named it](https://www.danshapiro.com/blog/2026/12/search-smuggling/) and measured it: 11 models, 25 runs at each of four thinking levels. In 579 of the 1,075 runs, the agent put a price into its searches.
+[Dan Shapiro named this *search smuggling*](https://www.danshapiro.com/blog/2026/12/search-smuggling/) and measured it: 11 models, 25 runs at each of four thinking levels. In 579 of the 1,075 runs, the agent put a price into its searches.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/stats-dark.svg">
-    <img src="docs/readme/stats-light.svg" width="100%" alt="Agents' average answer $274 vs $447, the 95th percentile in Medicare data. Runs that put a price into searches: 32% at the lowest thinking level, 42%, 65%, and 79% at the highest. customs precision: 94%, 17 of 18 flags were real guesses.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/runs-dark.svg">
+    <img src="docs/readme/runs-light.svg" width="100%" alt="579 of 1,075 runs put a price into their searches. One dot per run.">
   </picture>
 </p>
 
 ## What it catches
 
-customs reads every search before it runs and holds a query that contains a **guessed answer**: an amount or loaded wording that neither you nor any source the agent has read so far supplied.
+customs reads every search before it runs. It holds a search that contains a **guessed answer**: an amount or loaded wording that neither you nor any page the agent has read supplied.
 
 <p align="center">
   <picture>
@@ -89,20 +118,20 @@ customs reads every search before it runs and holds a query that contains a **gu
   </picture>
 </p>
 
-A number is **grounded** if it appears in your messages or in anything a tool returned. Years, dates, `top 10`, `gpt-4o` and `python 3.12` are never flagged. It checks `WebSearch`, `WebFetch`, and MCP search tools such as Exa, Tavily, Perplexity, Brave and Kagi.
+A number counts as **grounded**, and passes, if it appears in your messages or in anything a tool returned. Years, dates, `top 10`, `gpt-4o` and `python 3.12` are never flagged. customs checks `WebSearch`, `WebFetch`, and MCP search tools such as Exa, Tavily, Perplexity, Brave and Kagi.
 
-| Mode | A smuggled query… |
+| Mode | What happens to a held search |
 |---|---|
-| `warn` *(default)* | runs, and the agent is told to search neutrally |
-| `block` | doesn't run; the agent gets a neutral version. An identical retry goes through. |
-| `rewrite` | runs with the guess removed: `therapist rate around $250` → `therapist rate` |
-| `observe` | runs, and is only logged |
+| `warn` *(default)* | It runs, and the agent is told to search neutrally. |
+| `block` | It doesn't run; the agent gets a neutral version. An identical retry goes through. |
+| `rewrite` | It runs with the guess removed: `therapist rate around $250` → `therapist rate`. |
+| `observe` | It runs, and is only logged. |
 
-`customs mode block` switches modes; `CUSTOMS_MODE=rewrite claude` sets one for a single session.
+Switch with `customs mode block`, or set one for a single session with `CUSTOMS_MODE=rewrite claude`.
 
 ## Your score
 
-`customs report` prints this week's score card. `--last` shows every query from the latest session; `customs check "query"` tests one query without an agent.
+`customs report` shows how often your agent smuggled this week, and `--last` lists every query from the latest session. `customs check "query"` tests one query without an agent.
 
 `customs report --share` opens a pre-filled GitHub issue with three numbers: model, searches checked, and percent smuggled. Your queries never leave your machine, and nothing is posted until you click Create. Shared scores appear on the [community leaderboard](https://hedayat-farahi786.github.io/customs/community.html).
 

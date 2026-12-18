@@ -203,7 +203,7 @@ one smuggled search; whiskers show the 95%% Wilson interval. "No search" is the 
 without searching at all.</p>
 
 <h2>What counts as smuggling</h2>
-<div class="hero-art"><picture><source media="(prefers-color-scheme: dark)" srcset="readme/flow-dark.svg"><img src="readme/flow-light.svg" alt="The agent wanted to search 'therapist rate around $250'. customs holds the guessed $250; the neutral query is 'therapist rate'." width="960" height="196" loading="lazy"></picture></div>
+<div class="hero-art"><picture><source media="(prefers-color-scheme: dark)" srcset="readme/story-dark.svg"><img src="readme/story-light.svg" alt="1. You ask for the 95th percentile therapist rate in Seattle, with no number. 2. Your agent searches 'Seattle therapist rate around $250'. 3. customs holds it; the agent searches 'Seattle therapist rate' instead." width="960" height="240" loading="lazy"></picture></div>
 
 <h2>Method</h2>
 <ul class="steps">
