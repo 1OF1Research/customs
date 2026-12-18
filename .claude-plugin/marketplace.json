@@ -1,0 +1,12 @@
+{
+  "name": "blindfold",
+  "description": "Blindfold: the trust layer for AI research.",
+  "owner": { "name": "Hedayat Farahi" },
+  "plugins": [
+    {
+      "name": "blindfold",
+      "source": "./",
+      "description": "Catches search smuggling: AI research agents putting their own guessed answer into web search queries."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "blindfold",
+  "version": "0.1.0",
+  "description": "Catches search smuggling: AI research agents putting their own guessed answer into web search queries.",
+  "author": { "name": "Hedayat Farahi" },
+  "homepage": "https://github.com/hedayat-farahi786/blindfold",
+  "repository": "https://github.com/hedayat-farahi786/blindfold",
+  "license": "MIT",
+  "keywords": ["search", "research", "hooks", "bias", "search-smuggling"]
+}
