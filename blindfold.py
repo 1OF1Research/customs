@@ -16,7 +16,8 @@ network calls, no model calls. Usage:
 
     blindfold.py hook                   # run as a Claude Code hook (reads stdin)
     blindfold.py check QUERY [-c TEXT]  # test a query from the terminal
-    blindfold.py report [SESSION|--last|--all]
+    blindfold.py report [--days N|--all] [--ascii]  # shareable summary
+    blindfold.py report --last | SESSION | --sessions # full receipts
     blindfold.py mode [off|observe|warn|block|rewrite] [--strict|--no-strict]
                       [--act-on=amount,loaded,name,loaded-weak,hypothesis,number]
     blindfold.py install [--project DIR] / uninstall [--project DIR]
@@ -1085,6 +1086,91 @@ def render_report(session_id):
     return "\n".join(lines)
 
 
+REPO_URL = "github.com/hedayat-farahi786/blindfold"
+
+
+def _parse_ts(ts):
+    try:
+        return time.mktime(time.strptime(ts[:19], "%Y-%m-%dT%H:%M:%S"))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def collect(days=None):
+    """All logged queries (optionally only the last N days), grouped by session."""
+    cutoff = time.time() - days * 86400 if days else 0
+    out = {}
+    for sid in list_sessions():
+        rows = [r for r in read_log(sid) if r.get("event") == "query" and _parse_ts(r.get("ts")) >= cutoff]
+        if rows:
+            out[sid] = rows
+    return out
+
+
+def _clip(s, width):
+    s = " ".join(str(s).split())
+    return s if len(s) <= width else s[: width - 1] + "…"
+
+
+def render_card(days=7, ascii_only=False, color=False):
+    """A short summary worth a screenshot."""
+    data = collect(days)
+    rows = [r for rs in data.values() for r in rs]
+    n = len(rows)
+    flagged = [r for r in rows if r.get("verdict") == "smuggled"]
+    k = len(flagged)
+    sessions_hit = sum(1 for rs in data.values() if any(r.get("verdict") == "smuggled" for r in rs))
+    period = "in the last %d days" % days if days and days != 7 else ("this week" if days else "so far")
+    W = 60
+    if n == 0:
+        body = ["Blindfold is watching. No web searches checked %s yet." % period,
+                "Run a research task in Claude Code, then try again."]
+    else:
+        pct = 100.0 * k / n
+        head = ("Your agent smuggled a guess into %d%% of its searches %s." % (round(pct), period)
+                if k else "Your agent searched honestly %s: no guessed answers." % period)
+        body = [head, ""]
+        body.append("%d of %d searches flagged · %d of %d sessions" % (k, n, sessions_hit, len(data)))
+        bar_w = 30
+        filled = int(round(bar_w * pct / 100.0))
+        if k and filled == 0:
+            filled = 1
+        full, empty = ("#", "-") if ascii_only else ("█", "░")
+        body.append(full * filled + empty * (bar_w - filled) + "  %d%%" % round(pct))
+        if flagged:
+            body += ["", "Caught:"]
+            seen = set()
+            for r in reversed(flagged):
+                q = _clip(r["query"], W - 6)
+                if q in seen:
+                    continue
+                seen.add(q)
+                guess = ", ".join(r.get("guesses", [])[:2])
+                body.append('  "%s"' % q)
+                if guess:
+                    body.append("    guessed: %s" % _clip(guess, W - 16))
+                if len(seen) == 3:
+                    break
+    body += ["", "Blindfold · %s" % REPO_URL]
+    if ascii_only:
+        tl, tr, bl, br, hz, vt = "+", "+", "+", "+", "-", "|"
+    else:
+        tl, tr, bl, br, hz, vt = "╭", "╮", "╰", "╯", "─", "│"
+    width = max(W, max(len(b) for b in body))
+    bold = ("\033[1m", "\033[0m") if color else ("", "")
+    lines = [tl + hz * (width + 2) + tr]
+    for i, b in enumerate(body):
+        text = b.ljust(width)
+        if i == 0 and color:
+            text = bold[0] + text + bold[1]
+        lines.append(vt + " " + text + " " + vt)
+    lines.append(bl + hz * (width + 2) + br)
+    out = "\n".join(lines)
+    if ascii_only:
+        out = out.replace("·", "-").replace("…", "...").encode("ascii", "replace").decode("ascii")
+    return out
+
+
 def render_summary():
     sessions = list_sessions()
     tot = smug = 0
@@ -1213,15 +1299,34 @@ def main(argv):
             print("notes:    %s" % describe_all(notes))
         return 1 if acted else 0
     if cmd == "report":
-        if args and args[0] == "--all":
-            print(render_summary())
+        days, ascii_only, target = 7, False, None
+        it = iter(args)
+        for a in it:
+            if a == "--days":
+                days = int(next(it, "7"))
+            elif a == "--all":
+                days = None
+            elif a == "--ascii":
+                ascii_only = True
+            elif a == "--sessions":
+                print(render_summary())
+                return 0
+            else:
+                target = a
+        if target:  # one session's full receipt
+            sessions = list_sessions()
+            if not sessions:
+                print("No sessions logged yet in %s" % path("logs"))
+                return 0
+            print(render_report(sessions[-1] if target == "--last" else target))
             return 0
-        sessions = list_sessions()
-        if not sessions:
-            print("No sessions logged yet in %s" % path("logs"))
-            return 0
-        sid = sessions[-1] if not args or args[0] == "--last" else args[0]
-        print(render_report(sid))
+        enc = (getattr(sys.stdout, "encoding", "") or "").lower()
+        if "utf" not in enc:
+            ascii_only = True
+        color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+        if color and os.name == "nt":
+            os.system("")  # turn on ANSI escape handling in the Windows console
+        print(render_card(days, ascii_only, color))
         return 0
     if cmd == "mode":
         cfg = read_json(path("config.json"), {})

@@ -9,7 +9,9 @@ $ErrorActionPreference = 'Stop'
 
 $Ref = if ($env:BLINDFOLD_REF) { $env:BLINDFOLD_REF } else { 'main' }
 $Src = if ($env:BLINDFOLD_SOURCE) { $env:BLINDFOLD_SOURCE } else { "https://raw.githubusercontent.com/hedayat-farahi786/blindfold/$Ref" }
-$Dir = if ($env:BLINDFOLD_HOME) { $env:BLINDFOLD_HOME } else { Join-Path $HOME '.blindfold' }
+# Same home folder Python and Claude Code use on Windows (%USERPROFILE%).
+$UserHome = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
+$Dir = if ($env:BLINDFOLD_HOME) { $env:BLINDFOLD_HOME } else { Join-Path $UserHome '.blindfold' }
 
 function Find-Python {
     # The "py" launcher is the reliable way on Windows. "python" may be a
