@@ -41,6 +41,7 @@ jobs:
         shell: bash
         run: |
           export HOME="$RUNNER_TEMP/home" && mkdir -p "$HOME/.local/bin"
+          export PATH="$HOME/.local/bin:$PATH"  # as on a normal machine; the installer links there only when it's on PATH
           CUSTOMS_SOURCE="$GITHUB_WORKSPACE" sh install.sh
           python tests/smoke_installed.py "$HOME/.claude/settings.json"
           "$HOME/.local/bin/customs" check 'peloton price around $400' || test $? -eq 1
