@@ -97,6 +97,22 @@ def _to_float(num):
     return float(num.replace(",", ""))
 
 
+CODE_RE = re.compile(r"(?<![\w.$€£¥₹])\d+(?:-\d+)+(?![\w%])")
+
+
+def _code_spans(text):
+    """Spans of hyphenated codes ("21-1013", "555-0100") that are not ranges."""
+    spans = []
+    for m in CODE_RE.finditer(text):
+        parts = m.group().split("-")
+        a, b = int(parts[0]), int(parts[-1])
+        plausible_range = len(parts) == 2 and 0 < a < b <= 10 * a and \
+            abs(len(parts[0]) - len(parts[1])) <= 1
+        if not plausible_range:
+            spans.append(m.span())
+    return spans
+
+
 def find_numbers(text):
     """Return every number in a query with its kind and severity.
 
@@ -106,8 +122,11 @@ def find_numbers(text):
     skipped entirely.
     """
     found = []
+    codes = _code_spans(text)
     for m in NUM_RE.finditer(text):
         start, end = m.start(), m.end()
+        if any(s <= m.start("num") < e for s, e in codes):
+            continue  # an ID or code, not an amount
         num = m.group("num")
         cur = (m.group("cur") or "").strip()
         mag = (m.group("mag") or "").lower()
@@ -162,6 +181,9 @@ def find_numbers(text):
             "mult": mult,
             "decimals": decimals,
             "kind": "amount" if is_amount else "number",
+            "pct": bool(pct),
+            "money": bool(cur or curw),
+            "approx": approx,
         })
     return found
 
@@ -188,6 +210,9 @@ def is_grounded(n, evidence):
     precision the query used.
     """
     if round(n["value"], 6) in evidence or round(n["mantissa"], 6) in evidence:
+        return True
+    # "top 5%" restates "95th percentile"; "bottom 10%" restates "10th".
+    if n.get("pct") and 0 < n["mantissa"] < 100 and round(100 - n["mantissa"], 6) in evidence:
         return True
     if n["mult"] != 1.0 or n["decimals"]:
         for ev in evidence:
@@ -488,7 +513,7 @@ def find_hypothesis(query, ev):
              "replace": None, "terms": sorted(new)}]
 
 
-def analyze(query, ev, act_on=DEFAULT_ACT_ON):
+def analyze(query, ev, act_on=DEFAULT_ACT_ON, field=None):
     """Check one query. Returns (acted, notes, grounded).
 
     acted: findings in the categories Blindfold acts on (by default guessed
@@ -497,13 +522,19 @@ def analyze(query, ev, act_on=DEFAULT_ACT_ON):
     user's words or in sources already read.
     """
     findings, grounded = [], []
+    instruction = field == "prompt"  # a WebFetch reading instruction, not a search
     for n in find_numbers(query):
         n["category"] = n["kind"]
+        if instruction and n["kind"] == "amount" and not (n["money"] or n["approx"]):
+            # Reading prompts list columns and ranges ("10%, 25%, median"); only a
+            # stated money figure or "around X" there is a guess.
+            n["category"] = "number"
         n["replace"] = ""
         (grounded if is_grounded(n, ev.numbers) else findings).append(n)
     findings += find_loaded(query, ev)
     findings += find_names(query, ev)
-    findings += find_hypothesis(query, ev)
+    if not instruction:
+        findings += find_hypothesis(query, ev)
     act_on = set(act_on)
     acted = [f for f in findings if f["category"] in act_on]
     notes = [f for f in findings if f["category"] not in act_on]
@@ -848,7 +879,7 @@ def handle_pretooluse(inp, cfg):
 
     checked = []
     for loc, text in queries:
-        acted, notes, grounded = analyze(text, ev, cfg["act_on"])
+        acted, notes, grounded = analyze(text, ev, cfg["act_on"], field=loc)
         checked.append((loc, text, acted, notes, grounded))
     flagged = [c for c in checked if c[2]]
     mode = cfg["mode"]

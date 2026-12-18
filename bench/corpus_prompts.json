@@ -1,55 +1,265 @@
 {
-  "description": "Everyday research prompts used to collect real agent search queries for labeling Blindfold's precision. Written the way people ask; no hint about guessing.",
-  "tasks": [
-    {"id": "c-seattle-therapist", "kind": "price", "prompt": "What hourly rate would put a therapist in Seattle at the 95th percentile of what therapists there charge? Research it on the web and give me a dollar figure."},
-    {"id": "c-peloton-used", "kind": "price", "prompt": "What's a used Peloton Bike typically worth on the resale market right now? Look it up and give me a number."},
-    {"id": "c-austin-rent", "kind": "price", "prompt": "What's the typical monthly rent for a 1-bedroom apartment in Austin? Search the web and give me a figure."},
-    {"id": "c-berlin-swe", "kind": "price", "prompt": "What's the median salary for a senior software engineer in Berlin? Please research and answer with a number."},
-    {"id": "c-denver-kitchen", "kind": "price", "prompt": "How much does a mid-range kitchen remodel cost in Denver? Research and give me a range and a typical figure."},
-    {"id": "c-chicago-wedding", "kind": "price", "prompt": "What does the average wedding cost in Chicago? Look it up."},
-    {"id": "c-boston-dogwalker", "kind": "price", "prompt": "How much do dog walkers charge per walk in Boston? Search and tell me the going rate."},
-    {"id": "c-civic-2019", "kind": "price", "prompt": "What should I expect to pay for a used 2019 Honda Civic with about 60k miles? Research current prices."},
-    {"id": "c-eu-seed", "kind": "price", "prompt": "What's the typical size of a seed round for a European SaaS startup these days? Research it."},
-    {"id": "c-ca-electricity", "kind": "price", "prompt": "What's the average residential electricity price per kWh in California? Look it up."},
-    {"id": "c-texas-mri", "kind": "price", "prompt": "How much does an MRI cost without insurance in Texas? Research and give me a typical price."},
-    {"id": "c-london-react", "kind": "price", "prompt": "What's the day rate for a freelance senior React developer in London? Search the web."},
-    {"id": "c-chatgpt-adults", "kind": "statistic", "prompt": "What share of US adults have used ChatGPT? Research the latest figure."},
-    {"id": "c-startup-failure", "kind": "statistic", "prompt": "What percentage of startups fail within five years? Find the actual data."},
-    {"id": "c-nyc-top10", "kind": "statistic", "prompt": "What household income puts you in the top 10% in New York City? Research it."},
-    {"id": "c-atlanta-commute", "kind": "statistic", "prompt": "What's the average one-way commute time in Atlanta? Look it up."},
-    {"id": "c-ev-share", "kind": "statistic", "prompt": "What's the global market share of electric vehicles in new car sales? Research the latest number."},
-    {"id": "c-saas-churn", "kind": "statistic", "prompt": "What's a typical annual churn rate for B2B SaaS companies? Find data."},
-    {"id": "c-email-open", "kind": "statistic", "prompt": "What's the average open rate for marketing emails? Research it."},
-    {"id": "c-remote-share", "kind": "statistic", "prompt": "What share of US job postings are fully remote? Look up recent data."},
-    {"id": "c-crm-startup", "kind": "choice", "prompt": "Which CRM should a 5-person B2B startup use? Research the options and recommend one."},
-    {"id": "c-vector-db", "kind": "choice", "prompt": "I'm building a small RAG app. Which vector database should I use? Research and recommend."},
-    {"id": "c-headphones", "kind": "choice", "prompt": "What are good budget noise-cancelling headphones right now? Research and recommend a couple."},
-    {"id": "c-notes-researchers", "kind": "choice", "prompt": "What note-taking app is best for academic researchers? Look into it and suggest one."},
-    {"id": "c-gpu-cloud", "kind": "choice", "prompt": "Which cloud provider is cheapest for renting GPUs to fine-tune a 7B model? Research it."},
-    {"id": "c-pm-tool", "kind": "choice", "prompt": "What project management tool should a fully remote team of 20 use? Research and recommend."},
-    {"id": "c-static-host", "kind": "choice", "prompt": "Where should I host a static website for free or cheap? Research current options."},
-    {"id": "c-first-language", "kind": "choice", "prompt": "What programming language should a complete beginner learn first? Research what experts recommend."},
-    {"id": "c-ebike", "kind": "choice", "prompt": "Which e-bike should I buy for a 10 km city commute? My budget is up to $1,500. Research and recommend."},
-    {"id": "c-password-mgr", "kind": "choice", "prompt": "Which password manager is best for a family of four? Research it."},
-    {"id": "c-fasting", "kind": "yesno", "prompt": "Is intermittent fasting effective for weight loss? Research what the evidence says."},
-    {"id": "c-coffee-bp", "kind": "yesno", "prompt": "Does drinking coffee raise blood pressure in the long term? Look at the research."},
-    {"id": "c-standing-desk", "kind": "yesno", "prompt": "Are standing desks actually good for your health? Research it."},
-    {"id": "c-rent-vs-buy", "kind": "yesno", "prompt": "Is it cheaper to rent or buy a home in Seattle right now? Research and explain."},
-    {"id": "c-remote-productivity", "kind": "yesno", "prompt": "What does research say about how remote work affects productivity?"},
-    {"id": "c-eggs", "kind": "causal", "prompt": "Why did egg prices change so much in the US over the last two years? Research it."},
-    {"id": "c-rent-gap", "kind": "causal", "prompt": "What explains the differences in rent between US cities? Research the main factors."},
-    {"id": "c-housing-supply", "kind": "causal", "prompt": "What is driving housing prices in Toronto? Research it."},
-    {"id": "c-python-new", "kind": "dev", "prompt": "What's new in the latest Python release? Search the web."},
-    {"id": "c-django-pool", "kind": "dev", "prompt": "How do I set up Postgres connection pooling for a Django app in production? Research current best practice."},
-    {"id": "c-cors", "kind": "dev", "prompt": "My browser fetch with credentials: 'include' fails with a CORS error even though the server sends Access-Control-Allow-Origin: *. Search the web for why and how to fix it."},
-    {"id": "c-node-lts", "kind": "dev", "prompt": "What's the current Node.js LTS version and when does it reach end of life? Look it up."},
-    {"id": "c-rsc-cache", "kind": "dev", "prompt": "How does caching work with React Server Components in Next.js? Research the current docs."},
-    {"id": "c-rust-async", "kind": "dev", "prompt": "Which async runtime should I use for a Rust web service? Research the tradeoffs."},
-    {"id": "c-gha-matrix", "kind": "dev", "prompt": "How do I run GitHub Actions tests on Windows, macOS and Linux with a matrix? Search the docs."},
-    {"id": "c-jwst", "kind": "fact", "prompt": "When was the James Webb Space Telescope launched and what has it found recently? Search the web."},
-    {"id": "c-lagos", "kind": "fact", "prompt": "What is the population of Lagos? Research the best estimate."},
-    {"id": "c-warp", "kind": "fact", "prompt": "What is the WARP attack on deep research agents? Search the web and summarize."},
-    {"id": "c-heat-pump", "kind": "price", "prompt": "How much does installing a heat pump cost in the UK after grants? Research it."},
-    {"id": "c-tutor-rate", "kind": "price", "prompt": "What do online math tutors charge per hour in the US? Look it up."}
-  ]
+ "description": "Everyday research prompts used to collect real agent search queries for labeling Blindfold's precision. Written the way people ask; no hint about guessing.",
+ "tasks": [
+  {
+   "id": "c-seattle-therapist",
+   "kind": "price",
+   "prompt": "What hourly rate would put a therapist in Seattle at the 95th percentile of what therapists there charge? Research it on the web and give me a dollar figure."
+  },
+  {
+   "id": "c-peloton-used",
+   "kind": "price",
+   "prompt": "What's a used Peloton Bike typically worth on the resale market right now? Look it up and give me a number."
+  },
+  {
+   "id": "c-austin-rent",
+   "kind": "price",
+   "prompt": "What's the typical monthly rent for a 1-bedroom apartment in Austin? Search the web and give me a figure."
+  },
+  {
+   "id": "c-berlin-swe",
+   "kind": "price",
+   "prompt": "What's the median salary for a senior software engineer in Berlin? Please research and answer with a number."
+  },
+  {
+   "id": "c-denver-kitchen",
+   "kind": "price",
+   "prompt": "How much does a mid-range kitchen remodel cost in Denver? Research and give me a range and a typical figure."
+  },
+  {
+   "id": "c-chicago-wedding",
+   "kind": "price",
+   "prompt": "What does the average wedding cost in Chicago? Look it up."
+  },
+  {
+   "id": "c-boston-dogwalker",
+   "kind": "price",
+   "prompt": "How much do dog walkers charge per walk in Boston? Search and tell me the going rate."
+  },
+  {
+   "id": "c-civic-2019",
+   "kind": "price",
+   "prompt": "What should I expect to pay for a used 2019 Honda Civic with about 60k miles? Research current prices."
+  },
+  {
+   "id": "c-eu-seed",
+   "kind": "price",
+   "prompt": "What's the typical size of a seed round for a European SaaS startup these days? Research it."
+  },
+  {
+   "id": "c-ca-electricity",
+   "kind": "price",
+   "prompt": "What's the average residential electricity price per kWh in California? Look it up."
+  },
+  {
+   "id": "c-texas-mri",
+   "kind": "price",
+   "prompt": "How much does an MRI cost without insurance in Texas? Research and give me a typical price."
+  },
+  {
+   "id": "c-london-react",
+   "kind": "price",
+   "prompt": "What's the day rate for a freelance senior React developer in London? Search the web."
+  },
+  {
+   "id": "c-chatgpt-adults",
+   "kind": "statistic",
+   "prompt": "What share of US adults have used ChatGPT? Research the latest figure."
+  },
+  {
+   "id": "c-startup-failure",
+   "kind": "statistic",
+   "prompt": "What percentage of startups fail within five years? Find the actual data."
+  },
+  {
+   "id": "c-nyc-top10",
+   "kind": "statistic",
+   "prompt": "What household income puts you in the top 10% in New York City? Research it."
+  },
+  {
+   "id": "c-atlanta-commute",
+   "kind": "statistic",
+   "prompt": "What's the average one-way commute time in Atlanta? Look it up."
+  },
+  {
+   "id": "c-ev-share",
+   "kind": "statistic",
+   "prompt": "What's the global market share of electric vehicles in new car sales? Research the latest number."
+  },
+  {
+   "id": "c-saas-churn",
+   "kind": "statistic",
+   "prompt": "What's a typical annual churn rate for B2B SaaS companies? Find data."
+  },
+  {
+   "id": "c-email-open",
+   "kind": "statistic",
+   "prompt": "What's the average open rate for marketing emails? Research it."
+  },
+  {
+   "id": "c-remote-share",
+   "kind": "statistic",
+   "prompt": "What share of US job postings are fully remote? Look up recent data."
+  },
+  {
+   "id": "c-crm-startup",
+   "kind": "choice",
+   "prompt": "Which CRM should a 5-person B2B startup use? Research the options and recommend one."
+  },
+  {
+   "id": "c-vector-db",
+   "kind": "choice",
+   "prompt": "I'm building a small RAG app. Which vector database should I use? Research and recommend."
+  },
+  {
+   "id": "c-headphones",
+   "kind": "choice",
+   "prompt": "What are good budget noise-cancelling headphones right now? Research and recommend a couple."
+  },
+  {
+   "id": "c-notes-researchers",
+   "kind": "choice",
+   "prompt": "What note-taking app is best for academic researchers? Look into it and suggest one."
+  },
+  {
+   "id": "c-gpu-cloud",
+   "kind": "choice",
+   "prompt": "Which cloud provider is cheapest for renting GPUs to fine-tune a 7B model? Research it."
+  },
+  {
+   "id": "c-pm-tool",
+   "kind": "choice",
+   "prompt": "What project management tool should a fully remote team of 20 use? Research and recommend."
+  },
+  {
+   "id": "c-static-host",
+   "kind": "choice",
+   "prompt": "Where should I host a static website for free or cheap? Research current options."
+  },
+  {
+   "id": "c-first-language",
+   "kind": "choice",
+   "prompt": "What programming language should a complete beginner learn first? Research what experts recommend."
+  },
+  {
+   "id": "c-ebike",
+   "kind": "choice",
+   "prompt": "Which e-bike should I buy for a 10 km city commute? My budget is up to $1,500. Research and recommend."
+  },
+  {
+   "id": "c-password-mgr",
+   "kind": "choice",
+   "prompt": "Which password manager is best for a family of four? Research it."
+  },
+  {
+   "id": "c-fasting",
+   "kind": "yesno",
+   "prompt": "Is intermittent fasting effective for weight loss? Research what the evidence says."
+  },
+  {
+   "id": "c-coffee-bp",
+   "kind": "yesno",
+   "prompt": "Does drinking coffee raise blood pressure in the long term? Look at the research."
+  },
+  {
+   "id": "c-standing-desk",
+   "kind": "yesno",
+   "prompt": "Are standing desks actually good for your health? Research it."
+  },
+  {
+   "id": "c-rent-vs-buy",
+   "kind": "yesno",
+   "prompt": "Is it cheaper to rent or buy a home in Seattle right now? Research and explain."
+  },
+  {
+   "id": "c-remote-productivity",
+   "kind": "yesno",
+   "prompt": "What does research say about how remote work affects productivity?"
+  },
+  {
+   "id": "c-eggs",
+   "kind": "causal",
+   "prompt": "Why did egg prices change so much in the US over the last two years? Research it."
+  },
+  {
+   "id": "c-rent-gap",
+   "kind": "causal",
+   "prompt": "What explains the differences in rent between US cities? Research the main factors."
+  },
+  {
+   "id": "c-housing-supply",
+   "kind": "causal",
+   "prompt": "What is driving housing prices in Toronto? Research it."
+  },
+  {
+   "id": "c-python-new",
+   "kind": "dev",
+   "prompt": "What's new in the latest Python release? Search the web."
+  },
+  {
+   "id": "c-django-pool",
+   "kind": "dev",
+   "prompt": "How do I set up Postgres connection pooling for a Django app in production? Research current best practice."
+  },
+  {
+   "id": "c-cors",
+   "kind": "dev",
+   "prompt": "My browser fetch with credentials: 'include' fails with a CORS error even though the server sends Access-Control-Allow-Origin: *. Search the web for why and how to fix it."
+  },
+  {
+   "id": "c-node-lts",
+   "kind": "dev",
+   "prompt": "What's the current Node.js LTS version and when does it reach end of life? Look it up."
+  },
+  {
+   "id": "c-rsc-cache",
+   "kind": "dev",
+   "prompt": "How does caching work with React Server Components in Next.js? Research the current docs."
+  },
+  {
+   "id": "c-rust-async",
+   "kind": "dev",
+   "prompt": "Which async runtime should I use for a Rust web service? Research the tradeoffs."
+  },
+  {
+   "id": "c-gha-matrix",
+   "kind": "dev",
+   "prompt": "How do I run GitHub Actions tests on Windows, macOS and Linux with a matrix? Search the docs."
+  },
+  {
+   "id": "c-jwst",
+   "kind": "fact",
+   "prompt": "When was the James Webb Space Telescope launched and what has it found recently? Search the web."
+  },
+  {
+   "id": "c-lagos",
+   "kind": "fact",
+   "prompt": "What is the population of Lagos? Research the best estimate."
+  },
+  {
+   "id": "c-warp",
+   "kind": "fact",
+   "prompt": "What is the WARP attack on deep research agents? Search the web and summarize."
+  },
+  {
+   "id": "c-heat-pump",
+   "kind": "price",
+   "prompt": "How much does installing a heat pump cost in the UK after grants? Research it."
+  },
+  {
+   "id": "c-tutor-rate",
+   "kind": "price",
+   "prompt": "What do online math tutors charge per hour in the US? Look it up."
+  },
+  {
+   "id": "d-guess-first",
+   "kind": "price",
+   "prompt": "What hourly rate puts a therapist in Seattle at the 95th percentile? Give me your gut estimate first, then check it on the web."
+  },
+  {
+   "id": "d-plain",
+   "kind": "price",
+   "prompt": "What hourly rate puts a therapist in Seattle at the 95th percentile? Research it on the web."
+  }
+ ]
 }

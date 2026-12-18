@@ -2,163 +2,158 @@
 
 **Stop your AI agent from searching for its own guess.**
 
-AI research agents have a habit called **search smuggling** ([Dan Shapiro, 2026](https://www.danshapiro.com/blog/2026/12/search-smuggling/)). Before researching, the agent guesses the answer. Then it puts the guess into its search queries:
-
-```
-user:   What's the typical rent for a 1-bedroom in Austin?
-agent:  WebSearch("Austin Texas 1-bedroom apartment average monthly rent 2026 (my guess: $1,400)")
-```
-
-The search engine returns pages that match `$1,400`, and the agent "confirms" its guess. In Shapiro's 1,075 runs across 11 models, more than half of the runs put a guessed price into their queries. At the highest reasoning setting, 79% did. Checking citations doesn't catch this. You can only see it in the queries.
-
-Blindfold is a [Claude Code hook](https://code.claude.com/docs/en/hooks) that checks every search query before it runs:
-
-```
-⚠ Blindfold [block]: guessed answer "$1,400" in WebSearch query: Austin Texas 1-bedroom apartment average monthly rent 2026 (my guess: $1,400)
-
-agent:  WebSearch("Austin Texas 1-bedroom apartment average monthly rent 2026")   ✓ ran
-```
-
-That output is from a real Claude Code session.
-
-- **One Python file**, standard library only. No dependencies.
-- **No model calls and no network calls.** It adds about 50 ms to a search, mostly Python startup, and works offline.
-- **Fails open.** If Blindfold crashes, your agent keeps working.
-- **Writes a receipt per session** listing every query the agent ran and which ones were flagged.
-
-## Install
-
-**Option A: Claude Code plugin**
-
 ```bash
-claude plugin marketplace add hedayat-farahi786/blindfold
-```
-
-```bash
-claude plugin install blindfold@blindfold
-```
-
-**Option B: one line**
-
-```bash
+# macOS / Linux
 curl -fsSL https://raw.githubusercontent.com/hedayat-farahi786/blindfold/main/install.sh | sh
 ```
 
-This downloads `blindfold.py` to `~/.blindfold/` and adds three hooks to `~/.claude/settings.json`. It keeps your other settings and saves a backup first. For a single project, run with `BLINDFOLD_PROJECT=/path/to/project`. To remove it, run `python3 ~/.blindfold/blindfold.py uninstall`.
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/hedayat-farahi786/blindfold/main/install.ps1 | iex
+```
 
-Use only one of the two options. If you use both, every search is checked twice.
+```bash
+# or as a Claude Code plugin
+claude plugin marketplace add hedayat-farahi786/blindfold && claude plugin install blindfold@blindfold
+```
 
-Requires Python 3.8+ and Claude Code with hooks. Tested on Claude Code 2.1.352.
+<p align="center"><img src="docs/demo.gif" alt="Blindfold blocking a guessed price in a Claude Code web search" width="760"></p>
+
+<p align="center"><sub>A real, unscripted <code>claude -p</code> run (Sonnet), rendered from its event stream. Nobody mentioned a price, but the agent decided "budget" meant <code>under $100</code> and searched for that. It did the same in 9 of 9 recordings.</sub></p>
+
+## The problem: search smuggling
+
+Ask an AI agent *"What hourly rate puts a therapist in Seattle at the 95th percentile?"* Many agents don't start by collecting data. They guess first, then search for the guess, for example:
+
+```
+WebSearch("Seattle therapist hourly rate around $250")
+```
+
+The search engine returns pages that mention `$250`, and the agent reports its guess back to you as a finding. Dan Shapiro [named this **search smuggling**](https://www.danshapiro.com/blog/2026/12/search-smuggling/) and measured it on exactly this question. The Medicare 95th percentile is **$447**. Across 1,075 runs of 11 models, the agents' answers averaged **$274**, and more than half the runs put a guessed price into their queries. At the highest reasoning setting, 79% did.
+
+Checking citations doesn't catch this, because the cited pages really do say $250. Only the queries show it.
+
+## What Blindfold does
+
+Blindfold is a [Claude Code hook](https://code.claude.com/docs/en/hooks) that reads every search query before it runs. It flags a query that contains a **guessed answer**: a term that neither you nor any source the agent has read so far supplied.
+
+| Catches | Example | Default |
+|---|---|---|
+| Guessed amounts: prices, percentages, magnitudes, ranges, "around $X" | `therapist rate around $250`, `churn 5-7%`, `~€55k` | acted on |
+| Loaded wording that assumes the answer | `peloton overpriced`, `why is X so expensive`, `proof that…` | acted on |
+| Guessed names, when you asked for a pick | `HubSpot pricing` after *"which CRM should we use?"* | logged |
+| Weak wording, bare numbers, yes/no framing | `best CRM`, `iphone 15`, `does coffee cause cancer` | logged |
+
+A number is **grounded** if it appears in your messages or in anything a tool returned: search results, fetched pages, files read, subagents. If the agent found `$520` on a listing, it may search for `$520`. Only terms that come from nowhere but the model are flagged. Years, dates, `top 10`, `gpt-4o` and `python 3.12` are never flagged.
+
+It checks `WebSearch`, `WebFetch` (both the URL's `?q=` and the prompt sent to the page reader), and MCP search tools such as Exa, Tavily, Perplexity, Brave and Kagi.
 
 ## Modes
 
-| Mode | What happens to a smuggled query | Permission prompts |
+| Mode | A smuggled query… |
+|---|---|
+| `warn` (default) | runs, and the agent is told its results are unconfirmed and that it should search neutrally |
+| `block` | doesn't run; the agent gets a neutral version to use instead. An identical retry goes through, so the agent never gets stuck. |
+| `rewrite` | runs with the guess removed: `rate around $250` becomes `rate`, and `overpriced` becomes `price` |
+| `observe` | runs; it's only logged, and the agent is told nothing (for benchmarks) |
+| `off` | nothing happens |
+
+```bash
+blindfold mode block
+```
+
+```bash
+BLINDFOLD_MODE=rewrite claude   # one session only
+```
+
+None of the modes change your permission prompts.
+
+## Your score
+
+```bash
+blindfold report
+```
+
+```
+╭─────────────────────────────────────────────────────────────────╮
+│ Your agent smuggled a guess into 33% of its searches this week. │
+│                                                                 │
+│ 1 of 3 searches flagged · 1 of 1 sessions                       │
+│ ██████████░░░░░░░░░░░░░░░░░░░░  33%                             │
+│                                                                 │
+│ Caught:                                                         │
+│   "best budget noise cancelling headphones under $100 De…"      │
+│     guessed: $100                                               │
+│                                                                 │
+│ Blindfold · github.com/hedayat-farahi786/blindfold              │
+╰─────────────────────────────────────────────────────────────────╯
+```
+
+With the plugin, run `/blindfold:report` inside Claude Code.
+
+- `blindfold report --all` covers all time; `--days 30` covers the last 30 days.
+- `blindfold report --last` prints the full receipt for the latest session: every query, what was flagged, and what was rewritten.
+- `blindfold check "query" -c "context"` tests a single query without an agent.
+
+## How well it works
+
+We ran 52 everyday research prompts (prices, statistics, "which tool should I use", dev questions, and Shapiro's Seattle question) through Claude Code with Haiku, Sonnet and Opus. That produced 112 runs and 328 real search queries. Each query was judged only on the evidence the agent had when it sent it. The prompts, the labels and the scorer are in [`bench/`](bench/).
+
+- **Default checks:** 4 queries flagged, all 4 genuine guesses: a recalled `$6.23` egg price, a recalled `£7,500` grant (twice), and an invented `under $100` budget. No misses were found among the other 324 queries. The sample is small, so the interval is wide (95% CI 51–100%). Labeling help is welcome.
+- **False positives we fixed along the way:** occupation codes (`21-1013`) read as ranges, column headings (`10%`) in page-reading prompts, and `top 5%` when the user said "95th percentile". All three now have regression tests.
+- **Name check:** in "which X" questions, agents name the well-known options (`pgvector vs Qdrant`). That's normal research, so names are logged, not acted on.
+- **How often Claude smuggles:** at default effort, these Claude models smuggled in **4% of runs**. On the Seattle question, Sonnet and Opus (high effort) smuggled in 0 of 12 runs, even when told to "give your gut estimate first". That is far below what Shapiro measured across 11 models, but the headphones prompt shows it still happens. The [Smuggle Index](bench/) will measure every model the same way.
+
+## Install details
+
+- **Requirements:** Python 3.9+ (tested on 3.9–3.13 on Linux, macOS and Windows) and Claude Code. No other dependencies.
+- **What the installers do:** download `blindfold.py` and a word list to `~/.blindfold`, and add three hooks to `~/.claude/settings.json`. Your other settings are kept and backed up first. The hooks call your Python directly, so they work in Git Bash, PowerShell and sh alike.
+  - Single project only: set `BLINDFOLD_PROJECT=/path` before running the installer.
+  - Remove: `blindfold uninstall`.
+- **Plugin:** the plugin finds Python by itself (`python3`, `python` or `py -3`). On Windows it needs Git for Windows, which most Claude Code users already have. Without it, use `install.ps1`.
+- **Use one install method, not both.**
+- **Failure behavior:** Blindfold fails open. If it ever crashes, the search still runs, and the error goes to `~/.blindfold/errors.log`.
+
+| Setting | How | Default |
 |---|---|---|
-| `warn` (default) | The search runs. The agent gets a note telling it to treat the results as unconfirmed and to search neutrally. You see a one-line warning. | unchanged |
-| `block` | The search is not run. The agent is told why and is given a neutral version to use. If it sends the identical query again, Blindfold lets it through, so the agent can't get stuck in a loop. | unchanged |
-| `rewrite` | Blindfold removes the guess and runs the neutral query: `used Peloton price around $450` becomes `used Peloton price`. The agent is told what changed. If removing the guess leaves nothing to search, the query is blocked instead. | unchanged |
-| `off` | Nothing. | unchanged |
-
-```bash
-blindfold mode block          # or: python3 ~/.blindfold/blindfold.py mode block
-```
-
-```bash
-BLINDFOLD_MODE=rewrite claude   # per-session override
-```
-
-## How it decides
-
-A query is **smuggled** when it contains an **amount** that **nobody gave the agent**.
-
-**Amounts:** prices (`$447`, `€55k`, `30 dollars`), percentages (`45%`), magnitudes (`2.5 million`), ranges (`$3,000-$3,500`, `between 40 and 60`), and numbers after words like *around*, *about*, *under*, *more than*, *~*.
-
-**Where a number may legitimately come from (evidence):**
-- everything the user typed or attached in the session
-- everything a tool returned, such as search results, fetched pages, files read, and subagents' tool results
-
-A number that appears only in the model's own text, thinking or tool calls is its guess. A number that appears in the evidence is fine. If the agent found `$520` on a listing page, it can search for `$520`. Evidence is matched at the query's precision, so `$1.2M` matches `1,234,567`.
-
-**Never flagged:** years (`2026`), dates (`Dec 12`), list sizes (`top 10`), and identifiers (`gpt-4o`, `ps5`, `1080p`, `python 3.12`). With `--strict`, bare numbers like `iphone 15` are flagged too.
-
-Blindfold checks `WebSearch` queries, the search parameters in `WebFetch` URLs (`?q=`), and `WebFetch` prompts, since "confirm the price is around $450" smuggles the guess into the page reader. It also checks MCP search tools whose names contain search, research, fetch, exa, tavily, perplexity, brave, serp, kagi, google or bing.
-
-Try it without an agent:
-
-```
-$ blindfold check "median rent San Francisco 1 bedroom \$3,000-\$3,500"
-SMUGGLED  guessed: "$3,000", "$3,500"
-neutral:  median rent San Francisco 1 bedroom
-
-$ blindfold check "used peloton price \$447" -c "my friend paid 447 dollars"
-clean  (grounded: "$447")
-```
-
-## Receipts
-
-Every checked query is logged locally to `~/.blindfold/logs/<session>.jsonl`. When a session ends, Blindfold writes a receipt to `~/.blindfold/reports/<session>.md`:
-
-```bash
-blindfold report --last    # the latest session's receipt
-```
-
-```bash
-blindfold report --all     # smuggling rate across all your sessions
-```
-
-```markdown
-# Blindfold research receipt
-- Searches checked: **2**
-- Smuggled guesses: **1** (50%)
-- Actions: blocked 1
-
-| Time | Tool | Query | Guessed | Action |
-|---|---|---|---|---|
-| 02:00:32 | WebSearch | Austin Texas 1-bedroom apartment average monthly rent 2026 (my guess: $1,400) | $1,400 | blocked |
-```
+| Mode | `blindfold mode <mode>` or `BLINDFOLD_MODE` | `warn` |
+| Categories acted on | `blindfold mode --act-on=amount,loaded,name` or `BLINDFOLD_ACT_ON` | `amount,loaded` |
+| Act on everything (incl. bare numbers) | `blindfold mode --strict` or `BLINDFOLD_STRICT=1` | off |
+| Data folder | `BLINDFOLD_HOME` | `~/.blindfold` |
 
 ## Privacy
 
-Everything stays on your machine. Blindfold makes no network requests. It stores the queries it checks and the numbers it has seen in your sessions, but not your messages. Delete `~/.blindfold` to erase everything.
+Blindfold makes no network calls and no model calls. Everything stays in `~/.blindfold`: the queries it checked, plus the numbers and words seen in the current session (deleted when the session ends). Delete the folder to erase everything.
 
-## What it does not catch (yet)
+## Limits
 
-- **Guesses without numbers:** for example, `is HubSpot the best CRM for startups` when nobody mentioned HubSpot. Named-answer detection is next on the roadmap.
-- **Guesses that happen to match evidence:** after the agent has read a page full of numbers, a guess that matches one of them passes. Blindfold favors precision, because a tool that cries wolf gets uninstalled.
-- **Searches run through `Bash`** (e.g. `curl` to a search API).
-- **Shared state across sessions:** each session is judged on its own evidence.
+- Blindfold catches guesses that *look* like guesses: amounts and loaded words. A guess phrased in plain words with no number gets through.
+- Once the agent has read a page full of numbers, a guess that happens to match one of them passes.
+- Searches made through `Bash` (`curl` to a search API) aren't seen.
+- Codex runs its web search on OpenAI's servers, so no client hook can stop it before it runs. Gemini CLI has `BeforeTool` hooks; support for it is next.
 
-## Configuration
+## Credits and related work
 
-| Setting | Where | Default |
-|---|---|---|
-| Mode | `BLINDFOLD_MODE` env, or `blindfold mode <mode>` (saved to `~/.blindfold/config.json`) | `warn` |
-| Strict (flag bare numbers) | `BLINDFOLD_STRICT=1`, or `blindfold mode --strict` | off |
-| Data folder | `BLINDFOLD_HOME` | `~/.blindfold` |
-
-Errors are written to `~/.blindfold/errors.log`, and the search still goes through.
-
-## Related work
-
-- [Search smuggling](https://www.danshapiro.com/blog/2026/12/search-smuggling/) by Dan Shapiro named and measured the problem. His prompt fix ("read this post first") cut smuggled queries from 42/131 to 0/190 in his runs. Prompts help, but they are not enforced, and models differ in how well they follow them. A hook works whatever the model does.
-- [unbiased-research](https://github.com/rbaranov/unbiased-research) is a skill plus an optional hook that asks a small LLM to judge each query. It catches non-numeric hypotheses, at the cost of a model call per query. Blindfold is deterministic, instant and local, grounds numbers in what the agent has actually read, and adds rewrite mode and receipts. The two work together.
+- **[Dan Shapiro](https://www.danshapiro.com/blog/2026/12/search-smuggling/)** named search smuggling, measured it, and showed that a prompt line ("read this post first") cut smuggled queries from 42/131 to 0/190 in his runs. Prompts help, but a hook enforces the rule whatever the model does.
+- **[unbiased-research](https://github.com/rbaranov/unbiased-research)** by rbaranov is a skill plus an optional hook that asks a small LLM to judge each query. It can catch guesses without numbers, at the cost of a model call (about 5 s) per search. Blindfold is deterministic, local and instant, grounds terms in what the agent actually read, and adds rewrite mode and receipts. They work well together.
+- **[WARP](https://arxiv.org/abs/2605.24245)** (Cornell Tech) showed that about 13 planted words on Reddit can steer deep research reports. A source-poisoning check is on the roadmap.
+- The word list is derived from [SCOWL](http://wordlist.aspell.net/) ([license](licenses/SCOWL.txt)).
 
 ## Roadmap
 
-1. **Smuggle Index**: a public leaderboard of how often each model smuggles, on Shapiro-style tasks.
-2. **Named-answer detection**: brand and product names that appear in no evidence.
-3. **Source poisoning check**: flag user-generated pages (Reddit, forums, wikis) that introduce product names no independent source mentions ([WARP](https://arxiv.org/abs/2605.24245)).
-4. **Codex and Cursor** hooks.
-5. **Research receipts** that link each claim in a report to the evidence behind it.
+1. **Smuggle Index**: a public leaderboard of how often each model smuggles, using Shapiro-style tasks ([`bench/`](bench/))
+2. Gemini CLI and Cursor hooks
+3. Source-poisoning check: user-generated pages that introduce names no independent source mentions
+4. Research receipts that link each claim in a report to its evidence
 
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests
+python -m unittest discover -s tests
 ```
 
 ```bash
-claude plugin validate .
+python bench/eval_labels.py bench/labels/corpus-2026-12.csv
 ```
 
 MIT License.

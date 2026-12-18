@@ -62,7 +62,7 @@ def replay(events_path, prompt):
                     if b.get("type") != "tool_use" or not is_search_tool(b.get("name")):
                         continue
                     for loc, text in bf.extract_queries(tool_name_for_extract(b["name"]), b.get("input") or {}):
-                        acted, notes, grounded = bf.analyze(text, ev, bf.CATEGORIES)
+                        acted, notes, grounded = bf.analyze(text, ev, bf.CATEGORIES, field=loc)
                         idx += 1
                         yield {
                             "index": idx,

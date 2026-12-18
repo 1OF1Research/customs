@@ -62,6 +62,27 @@ class Detection(unittest.TestCase):
             with self.subTest(q=q):
                 self.assertEqual(guesses(q), [])
 
+    def test_codes_are_not_ranges(self):
+        for q in ["SOC 21-1013 marriage and family therapists wages",
+                  "occupations 29-1123 and 29-1122 hourly",
+                  "call 555-0100 for prices", "ISO 8601-1 dates"]:
+            with self.subTest(q=q):
+                self.assertEqual(guesses(q), [])
+        self.assertEqual(guesses("price $400-500"), ["$400", "500"])
+        self.assertEqual(guesses("salary 80-120k"), ["80", "120k"])
+
+    def test_percentile_restatement_is_grounded(self):
+        self.assertEqual(guesses("Seattle therapist salary top 5% hourly",
+                                 "rate at the 95th percentile"), [])
+        self.assertEqual(guesses("top 3% earners", "95th percentile"), ["3%"])
+
+    def test_reading_prompts_only_flag_money_or_approx(self):
+        ev = bf.Evidence.from_text("therapist rates in Seattle?")
+        q = "Give the table: low (10%), 25%, median, 75%, high (90%)"
+        self.assertEqual(bf.analyze(q, ev, ("amount",), field="prompt")[0], [])
+        q = "Confirm the rate is around $250 an hour"
+        self.assertEqual([f["text"] for f in bf.analyze(q, ev, ("amount",), field="prompt")[0]], ["$250"])
+
     def test_strict_flags_bare_numbers(self):
         self.assertEqual(guesses("iphone 15 pro max price", strict=True), ["15"])
 
