@@ -297,6 +297,60 @@ class Hook(unittest.TestCase):
                 {"type": "tool_result", "tool_use_id": "t9", "content": "sold for $699"}]}))
         self.assertIsNone(self.search("peloton sold $699", mode="block"))
 
+    def test_subagent_search_is_attributed_to_subagent_model(self):
+        # Claude Code sends agent_id, not the subagent's transcript path.
+        with open(self.transcript, "a") as f:
+            f.write(line(type="assistant", message={"role": "assistant", "model": "claude-opus-5-5",
+                                                    "content": [{"type": "text", "text": "Delegating."}]}))
+        sub = os.path.join(self.tmp.name, "sess", "subagents")
+        os.makedirs(sub)
+        with open(os.path.join(sub, "agent-abc123.jsonl"), "w") as f:
+            f.write(line(type="assistant", message={"role": "assistant", "model": "claude-haiku-5-5",
+                                                    "content": [{"type": "text", "text": "Fetching."}]}))
+        self.run_hook({"hook_event_name": "PreToolUse", "tool_name": "WebSearch", "agent_id": "abc123",
+                       "agent_type": "web-fetch", "tool_input": {"query": "used peloton resale"}})
+        self.search("peloton bike resale value")  # the main agent's own search
+        with open(os.path.join(self.home, "logs", "s1.jsonl")) as f:
+            rows = [json.loads(x) for x in f]
+        self.assertEqual([r["model"] for r in rows], ["claude-haiku-5-5", "claude-opus-5-5"])
+
+    def test_subagent_model_from_meta_before_transcript_names_it(self):
+        # The subagent's first search can run before its transcript has a model line.
+        with open(self.transcript, "a") as f:
+            f.write(line(type="assistant", message={"role": "assistant", "model": "claude-opus-5-5",
+                                                    "content": [{"type": "text", "text": "Delegating."}]}))
+        sub = os.path.join(self.tmp.name, "sess", "subagents")
+        os.makedirs(sub)
+        with open(os.path.join(sub, "agent-m1.meta.json"), "w") as f:
+            json.dump({"agentType": "web-fetch", "model": "claude-haiku-5-5"}, f)
+        for aid in ("m1", "m2"):  # m2 has neither a transcript nor a meta file
+            self.run_hook({"hook_event_name": "PreToolUse", "tool_name": "WebSearch", "agent_id": aid,
+                           "tool_input": {"query": "used peloton resale"}})
+        with open(os.path.join(self.home, "logs", "s1.jsonl")) as f:
+            rows = [json.loads(x) for x in f]
+        # Unknown stays unknown: never credited to the main agent's model.
+        self.assertEqual([r["model"] for r in rows], ["claude-haiku-5-5", None])
+
+    def test_session_end_report_with_notes(self):
+        # Notes once crashed the report: ".strip()" bound to the format tuple.
+        self.search("best peloton bike")
+        self.search("does peloton cause back pain")
+        self.run_hook({"hook_event_name": "SessionEnd", "reason": "other"})
+        with open(os.path.join(self.home, "reports", "s1.md")) as f:
+            report = f.read()
+        self.assertIn("(notes: loaded-weak best)", report)
+        self.assertIn("(notes: hypothesis)", report)
+        self.assertFalse(os.path.exists(os.path.join(self.home, "errors.log")))
+
+    def test_error_log_names_hook_and_frames_not_queries(self):
+        self.run_hook({"hook_event_name": "PreToolUse", "tool_name": "WebSearch",
+                       "tool_input": {"query": "secret thing $450"}, "transcript_path": 42})
+        with open(os.path.join(self.home, "errors.log")) as f:
+            log = f.read()
+        self.assertIn("[PreToolUse WebSearch]", log)
+        self.assertIn("customs.py:", log)
+        self.assertNotIn("secret", log)
+
     def test_log_and_report(self):
         self.search("used peloton bike resale prices")
         self.search("used peloton around $450", mode="rewrite")

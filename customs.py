@@ -814,7 +814,7 @@ def store_evidence(st, ev):
 def gather_evidence(inp, st):
     ev = state_evidence(st)
     models = st.setdefault("models", {})
-    for fp in transcript_files(inp.get("transcript_path"), inp.get("agent_transcript_path")):
+    for fp in transcript_files(inp.get("transcript_path"), agent_transcript(inp)):
         st["offsets"][fp] = _scan_file(fp, st["offsets"].get(fp, 0), ev, models)
     store_evidence(st, ev)
     return ev
@@ -826,7 +826,30 @@ def current_model(inp, st):
     if isinstance(m, str) and MODEL_RE.match(m):
         return m
     models = st.get("models", {})
-    return models.get(inp.get("agent_transcript_path")) or models.get(inp.get("transcript_path"))
+    sub = agent_transcript(inp)
+    if sub:
+        # A subagent's first search can come before its transcript names a model;
+        # its meta file says which model it runs. Never fall back to the main
+        # agent's model: subagents often run a different one.
+        m = models.get(sub)
+        if not m:
+            meta = read_json(os.path.splitext(sub)[0] + ".meta.json", {})
+            m = meta.get("model") if isinstance(meta, dict) else None
+        return m if isinstance(m, str) and MODEL_RE.match(m) else None
+    return models.get(inp.get("transcript_path"))
+
+
+def agent_transcript(inp):
+    """The transcript of the subagent that made this call, if any.
+
+    PreToolUse input inside a subagent carries agent_id but not the subagent's
+    transcript path, which is <transcript>/subagents/agent-<agent_id>.jsonl."""
+    if inp.get("agent_transcript_path"):
+        return inp["agent_transcript_path"]
+    tp, aid = inp.get("transcript_path"), inp.get("agent_id")
+    if isinstance(tp, str) and tp and isinstance(aid, str) and aid:
+        return os.path.join(os.path.splitext(tp)[0], "subagents", "agent-%s.jsonl" % safe_id(aid))
+    return None
 
 
 # --------------------------------------------------------------------------
@@ -1036,6 +1059,7 @@ HANDLERS = {
 
 def run_hook():
     """Entry point for Claude Code. Never breaks the agent: fails open."""
+    inp = None
     try:
         raw = sys.stdin.buffer.read() if hasattr(sys.stdin, "buffer") else sys.stdin.read()
         inp = json.loads(raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw)
@@ -1054,8 +1078,15 @@ def run_hook():
     except Exception as e:  # noqa: BLE001 - a broken hook must never block the agent
         try:
             os.makedirs(home_dir(), exist_ok=True)
+            import traceback
+            where = ""
+            if isinstance(inp, dict):  # which hook, never what was searched
+                where = " [%s %s]" % (inp.get("hook_event_name"), inp.get("tool_name") or "")
+            frames = traceback.extract_tb(e.__traceback__)[-4:]
             with open(path("errors.log"), "a", encoding="utf-8") as f:
-                f.write("%s %s: %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), type(e).__name__, e))
+                f.write("%s %s: %s%s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), type(e).__name__, e, where))
+                for fr in frames:
+                    f.write("    %s:%s in %s\n" % (os.path.basename(fr.filename), fr.lineno, fr.name))
         except OSError:
             pass
     return 0
@@ -1130,8 +1161,8 @@ def render_report(session_id):
             notes = [f for f in r.get("findings", []) if not f.get("acted")]
             if notes:
                 extra += " (notes: %s)" % ", ".join(
-                    "%s %s" % (f["category"], f["text"] if f["category"] != "hypothesis" else "")
-                    .strip() for f in notes)
+                    ("%s %s" % (f["category"], f["text"] if f["category"] != "hypothesis" else "")).strip()
+                    for f in notes)
             if r.get("grounded"):
                 extra += " (grounded: %s)" % ", ".join(r["grounded"])
             if r.get("rewritten_to"):
