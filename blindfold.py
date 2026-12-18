@@ -6,17 +6,19 @@ puts the guess into its search queries ("average price around $400"), so it
 mostly finds pages that confirm the guess.
 
 Blindfold is a Claude Code hook. Before every web search it checks the query
-for a specific answer (a price, percentage, amount or other number) that
-neither the user nor any source the agent has read so far supplied. Such a
-number can only have come from the model's own guess.
+for a guessed answer: an amount (price, percentage, magnitude), a name
+(brand, product) or loaded wording ("overpriced", "why is X so expensive")
+that neither the user nor any source the agent has read so far supplied.
+Such a term can only have come from the model itself.
 
-Single file, Python 3.8+ standard library only, no network calls, no model
-calls. Usage:
+One Python file plus a word list, Python 3.8+ standard library only, no
+network calls, no model calls. Usage:
 
     blindfold.py hook                   # run as a Claude Code hook (reads stdin)
     blindfold.py check QUERY [-c TEXT]  # test a query from the terminal
     blindfold.py report [SESSION|--last|--all]
-    blindfold.py mode [off|warn|block|rewrite] [--strict|--no-strict]
+    blindfold.py mode [off|observe|warn|block|rewrite] [--strict|--no-strict]
+                      [--act-on=amount,loaded,name,loaded-weak,hypothesis,number]
     blindfold.py install [--project DIR] / uninstall [--project DIR]
 """
 
@@ -28,9 +30,9 @@ import tempfile
 import time
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
-MODES = ("off", "warn", "block", "rewrite")
+MODES = ("off", "observe", "warn", "block", "rewrite")
 DEFAULT_MODE = "warn"
 
 # Tools whose input Blindfold checks. Built-ins plus common search MCP servers.
@@ -193,36 +195,342 @@ def is_grounded(n, evidence):
     return False
 
 
-def analyze(query, evidence, strict=False):
-    """Return (findings, grounded) for one query.
+# --------------------------------------------------------------------------
+# Words: guessed names and loaded framing
+# --------------------------------------------------------------------------
 
-    findings are the numbers that look like a smuggled guess; grounded are
-    numbers that appear in the user's words or in sources already read.
+WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-.'&+][A-Za-z0-9]+)*\+*")
+
+# Function words and words that describe *what kind of data* is wanted. These
+# never carry a guessed answer.
+STOPWORDS = set("""
+a an the and or but nor of in on at to for from by with without into onto over under about
+as is are was were be been being do does did done has have had having can could will would
+shall should may might must not no yes it its this that these those there their them they
+he she his her we our you your i me my what which who whom whose when where why how than
+then so such too very just also only both each either neither any all some more most less
+least much many few vs versus via per etc eg ie e g i e
+""".split())
+
+SEARCH_VOCAB = set("""
+price prices pricing cost costs fee fees rate rates rent rents salary salaries wage wages pay
+average median mean typical percentile percentiles quartile distribution range ranges data
+dataset statistics statistic stats survey surveys report reports study studies research
+analysis estimate estimates benchmark benchmarks index trend trends forecast forecasts market
+size share growth revenue valuation comparison compare review reviews rating ratings
+alternative alternatives option options list guide overview official documentation docs
+tutorial example examples pdf csv api apis saas crm erp llm llms ai ml seo b2b b2c smb sme
+roi kpi faq ceo cto cfo hr ui ux sql nosql gpu gpus cpu cpus ram ssd tv ev evs suv mba phd
+ipo vc msrp yoy cagr tam arr mrr ltv cac nps oss gdp cpi usd eur gbp inflation adjusted
+nominal real hourly monthly annual annually yearly weekly daily latest current recent
+today historical history dataset datasets methodology meta systematic peer reviewed
+percent percentage reddit wikipedia online app apps software tool tools vendor vendors
+provider providers company companies brand brands product products model models
+""".split())
+
+# Places where data is found, not answers. Searching *where* to look is fine.
+SOURCES = set("""
+reddit wikipedia quora youtube twitter linkedin facebook github stackoverflow stackexchange
+hackernews hn medium substack gartner forrester idc statista mckinsey bcg bain deloitte pwc
+kpmg accenture cbinsights crunchbase pitchbook g2 capterra trustpilot glassdoor indeed
+payscale levels.fyi levelsfyi bls census oecd eurostat imf worldbank fred sec edgar pubmed
+arxiv ssrn nber nih cdc who fda medicare medicaid cms google scholar bing duckduckgo kbb
+edmunds zillow redfin zumper rentcafe apartments.com craigslist ebay nerdwallet investopedia
+bloomberg reuters wsj ft nytimes techcrunch forbes cnbc verge wired hbr economist guardian
+bbc npr axios statcan ons abs destatis insee cochrane jstor semantic scholar
+""".split())
+
+PLACES = set("""
+usa us america american uk britain british england london europe european eu germany german
+france french spain spanish italy italian canada canadian mexico brazil india indian china
+chinese japan japanese korea korean australia australian singapore netherlands dutch sweden
+switzerland swiss ireland israel uae dubai africa asia latam emea apac nyc sf la dc
+alabama alaska arizona arkansas california colorado connecticut delaware florida georgia
+hawaii idaho illinois indiana iowa kansas kentucky louisiana maine maryland massachusetts
+michigan minnesota mississippi missouri montana nebraska nevada hampshire jersey mexico
+york carolina dakota ohio oklahoma oregon pennsylvania rhode tennessee texas utah vermont
+virginia washington wisconsin wyoming seattle portland austin dallas houston chicago boston
+atlanta miami denver phoenix philadelphia detroit minneapolis nashville francisco angeles
+diego jose sacramento vegas toronto vancouver montreal berlin munich paris madrid barcelona
+rome milan amsterdam stockholm zurich dublin tokyo osaka seoul shanghai beijing shenzhen
+bangalore mumbai delhi sydney melbourne
+""".split())
+
+# Loaded words assume an answer. Strong ones are acted on; weak ones are logged.
+# The value is the neutral word used by rewrite mode ("" removes the word).
+LOADED_STRONG = {
+    "overpriced": "price", "underpriced": "price", "ripoff": "price", "rip-off": "price",
+    "overvalued": "valuation", "undervalued": "valuation",
+    "overrated": "reviews", "underrated": "reviews", "overhyped": "reviews",
+    "scam": "reviews", "scams": "reviews", "fraud": "reviews", "fraudulent": "reviews",
+    "sucks": "reviews", "terrible": "reviews", "awful": "reviews", "useless": "reviews",
+    "worthless": "reviews", "disaster": "reviews",
+    "booming": "trends", "dying": "trends", "doomed": "trends", "failing": "trends",
+    "collapsing": "trends", "collapse": "trends", "skyrocketing": "trends",
+    "plummeting": "trends", "crashing": "trends", "bubble": "trends",
+    "dangerous": "safety", "harmful": "safety", "toxic": "safety", "unsafe": "safety",
+    "debunked": "", "myth": "", "hoax": "", "proves": "", "proven": "", "confirms": "",
+}
+LOADED_WEAK = {
+    "best": "", "worst": "", "top": "", "cheapest": "price", "cheap": "price",
+    "expensive": "price", "pricey": "price", "costly": "price", "priciest": "price",
+    "leading": "", "greatest": "", "ultimate": "", "fastest": "performance",
+    "slowest": "performance", "better": "", "worse": "", "good": "", "bad": "reviews",
+    "popular": "popularity",
+}
+LOADED_PHRASES = [
+    # "why is peloton so expensive" presupposes the answer.
+    (re.compile(r"\bwhy\s+(?:is|are|do|does|did|has|have|was|were)\s+(?P<subj>.+?)\s+(?:so|such)\s+"
+                r"(?P<adj>[a-z-]+)", re.I), "why-so"),
+    (re.compile(r"\b(?:proof|evidence|confirmation)\s+that\b", re.I), "proof-that"),
+    (re.compile(r"\bthe\s+truth\s+about\b", re.I), "truth-about"),
+    (re.compile(r"\b(?:too|so)\s+(?:expensive|cheap|pricey|costly)\b", re.I), "too-expensive"),
+]
+# A name can only be a smuggled answer when the answer is a name: the user
+# asked which/best/recommend/compare. Otherwise names are sources or context.
+CHOICE_RE = re.compile(
+    r"\b(?:which|best|cheapest|fastest|safest|recommend\w*|alternatives?|vs\.?|versus|compare|comparison|options|"
+    r"should\s+(?:i|we)\s+(?:use|buy|pick|choose|get|go\s+with)|what\s+(?:\w+\s+){0,3}to\s+"
+    r"(?:use|buy|pick|choose))\b", re.I)
+CALENDAR = set("""
+january february march april may june july august september october november december
+monday tuesday wednesday thursday friday saturday sunday spring summer autumn fall winter
+""".split())
+YES_NO_START = re.compile(
+    r"^\s*(?:is|are|does|do|did|can|will|should|has|have|was|were|could|would)\s+", re.I)
+
+_COMMON = None
+
+
+def common_words():
+    """The embedded common-word list (empty set if the file is missing)."""
+    global _COMMON
+    if _COMMON is None:
+        p = os.path.join(os.path.dirname(os.path.realpath(__file__)), "blindfold_words.txt")
+        try:
+            with open(p, encoding="utf-8") as f:
+                _COMMON = {w.strip() for w in f if w.strip() and not w.startswith("#")}
+        except OSError:
+            _COMMON = set()
+    return _COMMON
+
+
+def word_forms(w):
+    """w plus its likely base forms (a tiny stemmer, good enough for lookups)."""
+    out = [w]
+    for suf, rep in (("ies", "y"), ("es", ""), ("s", ""), ("ed", ""), ("ed", "e"),
+                     ("ing", ""), ("ing", "e"), ("ly", ""), ("er", ""), ("est", ""),
+                     ("ers", ""), ("ings", "")):
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            out.append(w[:-len(suf)] + rep)
+    return out
+
+
+def _norm(raw):
+    w = raw.lower().rstrip("+")
+    if w.endswith("'s"):
+        w = w[:-2]
+    return w.strip(".'-&")
+
+
+def _parts(w):
+    return [p for p in re.split(r"[-.'&+]", w) if p]
+
+
+def is_common(w, common=None):
+    common = common_words() if common is None else common
+    if w in STOPWORDS or w in SEARCH_VOCAB or w in SOURCES or w in PLACES:
+        return True
+    if any(f in common for f in word_forms(w)):
+        return True
+    parts = _parts(w)
+    return len(parts) > 1 and all(len(p) < 2 or is_common(p, common) for p in parts)
+
+
+def text_words(text):
+    """Lowercase words (and their hyphen/dot parts) in a text."""
+    out = set()
+    for m in WORD_RE.finditer(text):
+        w = _norm(m.group())
+        if w:
+            out.add(w)
+            out.update(_parts(w))
+    return out
+
+
+class Evidence:
+    """What the agent may legitimately know: the user's words and tool results."""
+
+    def __init__(self, numbers=(), words=(), user_words=(), choice=False):
+        self.numbers = set(numbers)
+        self.words = set(words)          # every word seen in evidence (user + tools)
+        self.user_words = set(user_words)  # words the user typed
+        self.choice = bool(choice)       # the user asked for a pick (which/best/...)
+
+    @classmethod
+    def from_text(cls, text):
+        ev = cls()
+        ev.add(text, "user")
+        return ev
+
+    def add(self, text, source):
+        self.numbers.update(evidence_numbers(text))
+        words = text_words(text)
+        self.words.update(words)
+        if source == "user":
+            self.user_words.update(words)
+            if CHOICE_RE.search(text):
+                self.choice = True
+
+    def has_word(self, w):
+        if any(f in self.words for f in word_forms(w)):
+            return True
+        if len(w) >= 5:  # "postgres" ~ "postgresql"
+            for e in self.words:
+                if len(e) >= 5 and (e.startswith(w) or w.startswith(e)):
+                    return True
+        return False
+
+    def user_said(self, w):
+        return any(f in self.user_words for f in word_forms(w))
+
+
+CATEGORIES = ("amount", "number", "loaded", "loaded-weak", "name", "hypothesis")
+DEFAULT_ACT_ON = ("amount", "loaded")
+
+
+def find_loaded(query, ev):
+    """Loaded words and phrases the user never used."""
+    found, covered = [], []
+    for rx, kind in LOADED_PHRASES:
+        for m in rx.finditer(query):
+            if any(s < m.end() and m.start() < e for s, e in covered):
+                continue
+            if kind == "why-so":
+                adj = m.group("adj").lower()
+                if ev.user_said(adj) and ev.user_said("why"):
+                    continue
+                neutral = LOADED_STRONG.get(adj, LOADED_WEAK.get(adj, "")) or adj
+                repl = (m.group("subj") + " " + neutral).strip()
+            elif kind == "too-expensive":
+                adj = m.group().split()[-1].lower()
+                if ev.user_said(adj):
+                    continue
+                repl = "price"
+            else:
+                key = m.group().split()[0].lower()
+                if ev.user_said(key):
+                    continue
+                repl = ""
+            found.append({"category": "loaded", "text": m.group(), "span": m.span(),
+                          "replace": repl})
+            covered.append(m.span())
+    for m in WORD_RE.finditer(query):
+        if any(s <= m.start() < e for s, e in covered):
+            continue
+        w = _norm(m.group())
+        for table, cat in ((LOADED_STRONG, "loaded"), (LOADED_WEAK, "loaded-weak")):
+            if w in table and not ev.user_said(w):
+                found.append({"category": cat, "text": m.group(), "span": m.span(),
+                              "replace": table[w]})
+    return found
+
+
+def find_names(query, ev):
+    """Names (brands, products, people, places) that appear in no evidence."""
+    common = common_words()
+    if not common or not ev.choice:
+        return []
+    tokens = list(WORD_RE.finditer(query))
+    # Title Case queries ("Best Project Management Software") capitalise every
+    # word, so capitals say nothing there. Judge by the ordinary words.
+    alpha = [t for t in tokens if t.group()[0].isalpha()]
+    titlecase = len(alpha) >= 4 and sum(t.group()[0].isupper() for t in alpha) > 0.6 * len(alpha)
+    found = []
+    for i, m in enumerate(tokens):
+        raw = m.group()
+        if re.search(r"(?:^|\s)-?(?:site|inurl|intitle|filetype|ext):\S*$", query[:m.end()]):
+            continue  # search operator argument
+        w = _norm(raw)
+        if len(w) < 3 and not re.search(r"\d", w):
+            continue
+        if re.match(r"^(?:q[1-4]|h[12]|fy\d{2,4}|\d*(?:st|nd|rd|th))$", w):
+            continue  # quarters, fiscal years, ordinals
+        if w in SOURCES or w in SEARCH_VOCAB or w in PLACES or w in STOPWORDS:
+            continue
+        mixed = any(c.isupper() for c in raw[1:]) and not raw.isupper()  # HubSpot, iPhone
+        sentence_start = re.search(r"(?:^|[.!?:;]\s*|\n\s*)$", query[:m.start()]) is not None
+        capital = raw[0].isupper() and not sentence_start and not titlecase and w not in CALENDAR
+        if raw.isupper() and len(raw) <= 5:
+            capital = capital and len(raw) > 3  # short acronyms are usually generic
+        if is_common(w, common) and not (mixed or capital):
+            continue
+        if ev.has_word(w) or ev.user_said(w):
+            continue
+        parts = [p for p in _parts(w) if len(p) >= 3 and not is_common(p, common)]
+        if parts and all(ev.has_word(p) for p in parts):
+            continue
+        found.append({"category": "name", "text": raw, "span": m.span(), "replace": None})
+    return found
+
+
+def find_hypothesis(query, ev):
+    """A yes/no question about something nobody mentioned ("does coffee cause cancer")."""
+    if not YES_NO_START.match(query):
+        return []
+    new = [w for w in text_words(query)
+           if len(w) >= 4 and w not in STOPWORDS and w not in SEARCH_VOCAB
+           and not ev.has_word(w) and not re.search(r"\d", w)]
+    if not new:
+        return []
+    return [{"category": "hypothesis", "text": query.strip(), "span": (0, len(query)),
+             "replace": None, "terms": sorted(new)}]
+
+
+def analyze(query, ev, act_on=DEFAULT_ACT_ON):
+    """Check one query. Returns (acted, notes, grounded).
+
+    acted: findings in the categories Blindfold acts on (by default guessed
+    amounts and strong loaded words). notes: findings in the other categories,
+    logged only. grounded: amounts that look like a guess but appear in the
+    user's words or in sources already read.
     """
     findings, grounded = [], []
     for n in find_numbers(query):
-        if n["kind"] != "amount" and not strict:
-            continue
-        (grounded if is_grounded(n, evidence) else findings).append(n)
-    return findings, grounded
+        n["category"] = n["kind"]
+        n["replace"] = ""
+        (grounded if is_grounded(n, ev.numbers) else findings).append(n)
+    findings += find_loaded(query, ev)
+    findings += find_names(query, ev)
+    findings += find_hypothesis(query, ev)
+    act_on = set(act_on)
+    acted = [f for f in findings if f["category"] in act_on]
+    notes = [f for f in findings if f["category"] not in act_on]
+    grounded = [g for g in grounded if g["category"] == "amount"]
+    return acted, notes, grounded
 
 
 def strip_guesses(query, findings):
-    """Remove the guessed numbers (and words like "around") from a query."""
+    """Remove guessed amounts, neutralise loaded words; leave names in place."""
     spans = []
-    for n in sorted(findings, key=lambda f: f["span"][0]):
+    for n in sorted((f for f in findings if f.get("replace") is not None),
+                    key=lambda f: f["span"][0]):
         s, e = n["span"]
+        if spans and s < spans[-1][1]:
+            continue  # overlapping finding already covered
         # Merge "$400 - $500", "40 to 60", "between 40 and 60" into one span.
-        if spans and RANGE_JOINER.match(query[spans[-1][1]:s]):
+        if spans and n["category"] in ("amount", "number") and spans[-1][3] in ("amount", "number") \
+                and RANGE_JOINER.match(query[spans[-1][1]:s]):
             spans[-1][1] = e
         else:
-            spans.append([s, e])
+            spans.append([s, e, n["replace"], n["category"]])
     out = query
-    for s, e in reversed(spans):
-        b = re.search(r"\bbetween\s*$", out[:s], re.I)
-        if b:
-            s = b.start()
-        out = out[:s] + " " + out[e:]
+    for s, e, repl, cat in reversed(spans):
+        if cat in ("amount", "number"):
+            b = re.search(r"\bbetween\s*$", out[:s], re.I)
+            if b:
+                s = b.start()
+        out = out[:s] + " " + (repl or "") + " " + out[e:]
     # Tidy up what is left: empty quotes, dangling joiners, extra spaces.
     out = re.sub(r"[\"']\s*[\"']", " ", out)
     out = re.sub(r"\s*(?:-|–|—|to|and)\s*(?=$|[,;)])", " ", out, flags=re.I)
@@ -230,8 +538,37 @@ def strip_guesses(query, findings):
     out = re.sub(r"\b(?:is|vs\.?|or|and|for|at|of|between)\s*$", "", out.strip(), flags=re.I)
     out = re.sub(r"\([^()]*?:?\s*\)", lambda m: m.group(0) if re.search(r"\w\s*\)$", m.group(0)) else " ", out)
     out = re.sub(r"\s+([,;:?!])", r"\1", out)
+    out = re.sub(r"\b(\w+)(\s+\1\b)+", r"\1", out, flags=re.I)  # "price price" -> "price"
     out = re.sub(r"\s{2,}", " ", out).strip(" ,;:-")
     return out
+
+
+def describe(f):
+    c = f["category"]
+    if c == "amount":
+        return 'a guessed amount "%s"' % f["text"]
+    if c == "number":
+        return 'a number "%s"' % f["text"]
+    if c in ("loaded", "loaded-weak"):
+        return 'loaded wording "%s" the user never used' % f["text"]
+    if c == "name":
+        return 'a name "%s" that the user never mentioned and no source has shown' % f["text"]
+    return "a yes/no framing of an idea nobody mentioned (%s)" % ", ".join(f.get("terms", []))
+
+
+def describe_all(findings):
+    seen, parts = set(), []
+    for f in findings:
+        d = describe(f)
+        if d not in seen:
+            seen.add(d)
+            parts.append(d)
+    return "; ".join(parts)
+
+
+def short_terms(findings):
+    return ", ".join('"%s"' % (f["text"] if f["category"] != "hypothesis" else "yes/no framing")
+                     for f in findings)
 
 
 # --------------------------------------------------------------------------
@@ -258,12 +595,30 @@ def read_json(p, default):
         return default
 
 
-def write_json(p, data):
+def write_json(p, data, indent=None):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(p), prefix=".tmp-")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(data, f)
-    os.replace(tmp, p)
+        json.dump(data, f, indent=indent)
+        if indent:
+            f.write("\n")
+    for attempt in range(10):
+        try:
+            os.replace(tmp, p)
+            return
+        except PermissionError:  # Windows: another hook process has the file open
+            time.sleep(0.05 * (attempt + 1))
+    os.remove(tmp)
+    raise PermissionError("could not replace %s" % p)
+
+
+def _parse_act_on(value):
+    if isinstance(value, str):
+        value = [v.strip() for v in value.split(",")]
+    if not isinstance(value, (list, tuple)):
+        return None
+    vals = [v for v in value if v in CATEGORIES]
+    return tuple(vals) if vals else None
 
 
 def load_config():
@@ -273,7 +628,11 @@ def load_config():
         mode = DEFAULT_MODE
     strict_env = os.environ.get("BLINDFOLD_STRICT")
     strict = strict_env.lower() in ("1", "true", "yes") if strict_env else bool(cfg.get("strict"))
-    return {"mode": mode, "strict": strict}
+    act_on = _parse_act_on(os.environ.get("BLINDFOLD_ACT_ON")) or \
+        _parse_act_on(cfg.get("act_on")) or DEFAULT_ACT_ON
+    if strict:
+        act_on = CATEGORIES
+    return {"mode": mode, "strict": strict, "act_on": act_on}
 
 
 def append_log(session_id, record):
@@ -287,20 +646,20 @@ def append_log(session_id, record):
 # Evidence: what the user said and what tools returned
 # --------------------------------------------------------------------------
 
-def _texts(content):
-    """Yield the text inside a message content value (str or content blocks)."""
+def _texts(content, tool_results=True):
+    """Yield (source, text) inside a message content value."""
     if isinstance(content, str):
-        yield content
+        yield "user", content
     elif isinstance(content, list):
         for b in content:
             if isinstance(b, str):
-                yield b
+                yield "user", b
             elif isinstance(b, dict):
                 if b.get("type") in ("text", None) and isinstance(b.get("text"), str):
-                    yield b["text"]
-                elif b.get("type") == "tool_result":
-                    for t in _texts(b.get("content")):
-                        yield t
+                    yield "user", b["text"]
+                elif b.get("type") == "tool_result" and tool_results:
+                    for _, t in _texts(b.get("content")):
+                        yield "tool", t
 
 
 def _strings(obj):
@@ -317,31 +676,31 @@ def _strings(obj):
 
 
 def evidence_from_line(d):
-    """Text from one transcript line that counts as evidence.
+    """(source, text) pairs from one transcript line that count as evidence.
 
-    Evidence is anything the user typed or attached, and anything a tool
-    returned. The model's own text, thinking and tool inputs are NOT evidence:
-    a number that appears only there is the model's guess.
+    Evidence is anything the user typed or attached ("user"), and anything a
+    tool returned ("tool"). The model's own text, thinking and tool inputs are
+    NOT evidence: a number or name that appears only there is the model's guess.
     """
     t = d.get("type")
     if t == "user":
         msg = d.get("message") or {}
         if msg.get("role", "user") == "user":
-            for s in _texts(msg.get("content")):
-                yield s
+            for item in _texts(msg.get("content")):
+                yield item
     elif t == "attachment":
         a = d.get("attachment") or {}
         at = str(a.get("type", ""))
         if at == "queued_command":
             if isinstance(a.get("prompt"), str):
-                yield a["prompt"]
+                yield "user", a["prompt"]
         elif any(k in at for k in ("file", "paste", "selected", "image")):
             for s in _strings(a):
-                yield s
+                yield "user", s
 
 
-def _scan_file(fp, offset, evidence):
-    """Read transcript lines from offset; return the new offset."""
+def _scan_file(fp, offset, ev):
+    """Read transcript lines from offset into ev; return the new offset."""
     try:
         size = os.path.getsize(fp)
     except OSError:
@@ -362,8 +721,8 @@ def _scan_file(fp, offset, evidence):
         except ValueError:
             continue
         if isinstance(d, dict):
-            for s in evidence_from_line(d):
-                evidence.update(evidence_numbers(s))
+            for source, s in evidence_from_line(d):
+                ev.add(s, source)
     return offset + last_nl + 1
 
 
@@ -385,6 +744,8 @@ def load_state(session_id):
     st = read_json(path("state", safe_id(session_id) + ".json"), {})
     st.setdefault("offsets", {})
     st.setdefault("evidence", [])
+    st.setdefault("words", [])
+    st.setdefault("user_words", [])
     st.setdefault("blocked", [])
     return st
 
@@ -393,12 +754,23 @@ def save_state(session_id, st):
     write_json(path("state", safe_id(session_id) + ".json"), st)
 
 
+def state_evidence(st):
+    return Evidence(st["evidence"], st["words"], st["user_words"], st.get("choice"))
+
+
+def store_evidence(st, ev):
+    st["evidence"] = sorted(ev.numbers)
+    st["words"] = sorted(ev.words)
+    st["user_words"] = sorted(ev.user_words)
+    st["choice"] = ev.choice
+
+
 def gather_evidence(inp, st):
-    evidence = set(st["evidence"])
+    ev = state_evidence(st)
     for fp in transcript_files(inp.get("transcript_path"), inp.get("agent_transcript_path")):
-        st["offsets"][fp] = _scan_file(fp, st["offsets"].get(fp, 0), evidence)
-    st["evidence"] = sorted(evidence)
-    return evidence
+        st["offsets"][fp] = _scan_file(fp, st["offsets"].get(fp, 0), ev)
+    store_evidence(st, ev)
+    return ev
 
 
 # --------------------------------------------------------------------------
@@ -454,8 +826,13 @@ def replace_query(tool_input, location, new_text):
 # Hook handlers
 # --------------------------------------------------------------------------
 
-def _terms(findings):
-    return ", ".join('"%s"' % f["text"] for f in findings)
+ADVICE = ("Searching for a guessed answer, or with wording that assumes one, finds pages that "
+          "confirm it. Search neutrally for the underlying data, collect what independent "
+          "sources say, then reach the answer from the evidence.")
+
+
+def _rewritable(findings):
+    return [f for f in findings if f.get("replace") is not None]
 
 
 def handle_pretooluse(inp, cfg):
@@ -466,12 +843,12 @@ def handle_pretooluse(inp, cfg):
         return None
     sid = inp.get("session_id")
     st = load_state(sid)
-    evidence = gather_evidence(inp, st)
+    ev = gather_evidence(inp, st)
 
     checked = []
     for loc, text in queries:
-        findings, grounded = analyze(text, evidence, cfg["strict"])
-        checked.append((loc, text, findings, grounded))
+        acted, notes, grounded = analyze(text, ev, cfg["act_on"])
+        checked.append((loc, text, acted, notes, grounded))
     flagged = [c for c in checked if c[2]]
     mode = cfg["mode"]
     action = "allowed"
@@ -480,26 +857,28 @@ def handle_pretooluse(inp, cfg):
 
     if flagged:
         all_findings = [f for c in flagged for f in c[2]]
-        terms = _terms(all_findings)
-        first_loc, first_text, first_findings, _ = flagged[0]
+        terms = short_terms(all_findings)
+        what = describe_all(all_findings)
+        first_loc, first_text, first_findings = flagged[0][:3]
         suggestion = strip_guesses(first_text, first_findings)
+        example = (" For example: %r." % suggestion) if suggestion and suggestion != first_text \
+            and len(suggestion.split()) >= 2 else ""
         signature = json.dumps([tool, sorted(queries)], sort_keys=True)
-        user_msg = "⚠ Blindfold [%s]: guessed answer %s in %s query: %s" % (
-            mode, terms, tool, first_text[:160])
+        user_msg = "⚠ Blindfold [%s]: %s in %s query: %s" % (mode, terms, tool, first_text[:160])
+        only_names = not any(_rewritable(c[2]) for c in flagged)
 
-        if mode == "warn":
+        if mode == "observe":
+            action = "observed"
+        elif mode == "warn" or (mode == "rewrite" and only_names):
             action = "warned"
             output = {
                 "systemMessage": user_msg,
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "additionalContext": (
-                        "[Blindfold] Possible search smuggling: the %s query %r contains %s, a "
-                        "specific answer that is not in the user's request or in any source read "
-                        "so far. Searching for a guessed answer finds pages that confirm the guess. "
-                        "Do not treat these results as confirmation. Search neutrally for the "
-                        "underlying data (for example %r), collect the range of values, then "
-                        "compute the answer from the evidence." % (tool, first_text, terms, suggestion or "the topic without the number"))
+                        "[Blindfold] Possible search smuggling. The %s query %r contains %s. %s "
+                        "Do not treat these results as confirmation.%s" % (
+                            tool, first_text, what, ADVICE, example)),
                 },
             }
         elif mode == "block" and signature in st["blocked"]:
@@ -513,51 +892,50 @@ def handle_pretooluse(inp, cfg):
                     "hookEventName": "PreToolUse",
                     "permissionDecision": "deny",
                     "permissionDecisionReason": (
-                        "[Blindfold] Search not run. The query %r contains %s, a guessed answer "
-                        "that is not in the user's request or in any source you have read "
-                        "(search smuggling: searching for a guess finds pages that confirm it). "
-                        "Search neutrally for the underlying data instead%s, collect the range of "
-                        "values, and compute the answer from what you find." % (
-                            first_text, terms,
-                            ", for example %r" % suggestion if len(suggestion.split()) >= 2 else "")),
+                        "[Blindfold] Search not run (search smuggling). The query %r contains "
+                        "%s. %s%s" % (first_text, what, ADVICE, example)),
                 },
             }
         elif mode == "rewrite":
             action = "rewritten"
             new_input = dict(tool_input)
             rewrites = []
-            for loc, text, findings, _ in flagged:
-                clean = strip_guesses(text, findings)
-                if clean:
+            for loc, text, acted, _, _ in flagged:
+                clean = strip_guesses(text, acted)
+                if clean and clean != text:
                     new_input = replace_query(new_input, loc, clean)
                     rewritten[loc] = clean
                     rewrites.append("%r -> %r" % (text, clean))
+            names = [f for c in flagged for f in c[2] if f.get("replace") is None]
+            extra = (" The query still contains %s." % describe_all(names)) if names else ""
             output = {
-                "systemMessage": "⚠ Blindfold [rewrite]: removed %s from %s query" % (terms, tool),
+                "systemMessage": "⚠ Blindfold [rewrite]: removed %s from %s query" % (
+                    short_terms(_rewritable(all_findings)), tool),
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "updatedInput": new_input,
                     "additionalContext": (
-                        "[Blindfold] Your %s query contained a guessed answer (%s) and was "
-                        "rewritten before it ran: %s. Gather the evidence first and compute the "
-                        "answer from it, instead of searching for a guess." % (
-                            tool, terms, "; ".join(rewrites))),
+                        "[Blindfold] Your %s query contained %s and was rewritten before it ran: "
+                        "%s.%s %s" % (tool, describe_all(_rewritable(all_findings)),
+                                      "; ".join(rewrites), extra, ADVICE)),
                 },
             }
 
     save_state(sid, st)
-    for loc, text, findings, grounded in checked:
+    for loc, text, acted, notes, grounded in checked:
         append_log(sid, {
             "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
             "event": "query",
             "tool": tool,
             "field": loc,
             "query": text,
-            "verdict": "smuggled" if findings else "clean",
-            "guesses": [f["text"] for f in findings],
+            "verdict": "smuggled" if acted else ("note" if notes else "clean"),
+            "guesses": [f["text"] for f in acted],
+            "findings": [{"category": f["category"], "text": f["text"], "acted": f in acted}
+                         for f in acted + notes],
             "grounded": [g["text"] for g in grounded],
             "mode": mode,
-            "action": action if findings else "allowed",
+            "action": action if acted else "allowed",
             "rewritten_to": rewritten.get(loc),
             "cwd": inp.get("cwd"),
             "agent_id": inp.get("agent_id"),
@@ -570,7 +948,9 @@ def handle_userpromptsubmit(inp, cfg):
     if isinstance(prompt, str) and prompt:
         sid = inp.get("session_id")
         st = load_state(sid)
-        st["evidence"] = sorted(set(st["evidence"]) | evidence_numbers(prompt))
+        ev = state_evidence(st)
+        ev.add(prompt, "user")
+        store_evidence(st, ev)
         save_state(sid, st)
     return None
 
@@ -599,14 +979,20 @@ HANDLERS = {
 def run_hook():
     """Entry point for Claude Code. Never breaks the agent: fails open."""
     try:
-        inp = json.load(sys.stdin)
+        raw = sys.stdin.buffer.read() if hasattr(sys.stdin, "buffer") else sys.stdin.read()
+        inp = json.loads(raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw)
         cfg = load_config()
         if cfg["mode"] == "off":
             return 0
         handler = HANDLERS.get(inp.get("hook_event_name"))
         out = handler(inp, cfg) if handler else None
         if out:
-            sys.stdout.write(json.dumps(out))
+            data = json.dumps(out).encode("utf-8")  # ASCII-escaped JSON: safe on any console
+            if hasattr(sys.stdout, "buffer"):
+                sys.stdout.buffer.write(data)
+                sys.stdout.flush()
+            else:
+                sys.stdout.write(data.decode("ascii"))
     except Exception as e:  # noqa: BLE001 - a broken hook must never block the agent
         try:
             os.makedirs(home_dir(), exist_ok=True)
@@ -653,6 +1039,7 @@ def render_report(session_id):
     rows = [r for r in read_log(session_id) if r.get("event") == "query"]
     total = len(rows)
     smuggled = [r for r in rows if r.get("verdict") == "smuggled"]
+    noted = [r for r in rows if r.get("verdict") == "note"]
     rate = (100.0 * len(smuggled) / total) if total else 0.0
     counts = {}
     for r in smuggled:
@@ -666,6 +1053,8 @@ def render_report(session_id):
         "- Searches checked: **%d**" % total,
         "- Smuggled guesses: **%d** (%.0f%%)" % (len(smuggled), rate),
     ]
+    if noted:
+        lines.append("- Notes (logged, not acted on): %d" % len(noted))
     if counts:
         lines.append("- Actions: " + ", ".join("%s %d" % (k, v) for k, v in sorted(counts.items())))
     if smuggled:
@@ -678,15 +1067,20 @@ def render_report(session_id):
     if rows:
         lines += ["", "## All queries", ""]
         for i, r in enumerate(rows, 1):
-            mark = "FLAGGED" if r.get("verdict") == "smuggled" else "ok"
+            mark = {"smuggled": "FLAGGED", "note": "note"}.get(r.get("verdict"), "ok")
             extra = ""
+            notes = [f for f in r.get("findings", []) if not f.get("acted")]
+            if notes:
+                extra += " (notes: %s)" % ", ".join(
+                    "%s %s" % (f["category"], f["text"] if f["category"] != "hypothesis" else "")
+                    .strip() for f in notes)
             if r.get("grounded"):
-                extra = " (grounded: %s)" % ", ".join(r["grounded"])
+                extra += " (grounded: %s)" % ", ".join(r["grounded"])
             if r.get("rewritten_to"):
                 extra += " -> sent as `%s`" % r["rewritten_to"].replace("`", "'")
             lines.append("%d. [%s] %s `%s`%s" % (i, mark, r["tool"], r["query"].replace("`", "'"), extra))
-    lines += ["", "_Generated by Blindfold %s. A query is flagged when it contains a price, "
-              "percentage or other amount that neither the user nor any source read so far "
+    lines += ["", "_Generated by Blindfold %s. A query is flagged when it contains a guessed "
+              "amount or loaded wording that neither the user nor any source read so far "
               "supplied._" % __version__, ""]
     return "\n".join(lines)
 
@@ -712,20 +1106,33 @@ def render_summary():
 # Install
 # --------------------------------------------------------------------------
 
-def hook_config(command):
-    entry = lambda matcher, timeout: {  # noqa: E731
-        "matcher": matcher,
-        "hooks": [{"type": "command", "command": command, "timeout": timeout}],
-    }
+PLUGIN_COMMAND = 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/run.sh" hook'
+
+
+def hook_config(handler):
+    """Hook groups for settings.json. handler: the command fields of each hook."""
+    def h(timeout):
+        return dict(handler, type="command", timeout=timeout)
     return {
-        "PreToolUse": [entry(HOOK_MATCHER, 10)],
-        "UserPromptSubmit": [{"hooks": [{"type": "command", "command": command, "timeout": 10}]}],
-        "SessionEnd": [{"hooks": [{"type": "command", "command": command, "timeout": 5}]}],
+        "PreToolUse": [{"matcher": HOOK_MATCHER, "hooks": [h(10)]}],
+        "UserPromptSubmit": [{"hooks": [h(10)]}],
+        "SessionEnd": [{"hooks": [h(5)]}],
     }
+
+
+def exec_handler(python=None, script=None):
+    """Exec form: run Python directly, no shell. Works in Git Bash, PowerShell
+    and sh alike, and does not depend on "python3" vs "python" vs "py"."""
+    python = python or sys.executable
+    script = script or os.path.realpath(__file__)
+    if os.name == "nt":
+        python, script = python.replace("\\", "/"), script.replace("\\", "/")
+    return {"command": python, "args": [script, "hook"]}
 
 
 def _is_ours(group):
-    return any("blindfold" in str(h.get("command", "")) for h in group.get("hooks", []))
+    return any("blindfold" in (str(h.get("command", "")) + " " + " ".join(map(str, h.get("args", []))))
+               for h in group.get("hooks", []))
 
 
 def settings_path(project):
@@ -748,27 +1155,18 @@ def install(project=None, uninstall=False):
         if not hooks[event]:
             del hooks[event]
     if not uninstall:
-        script = os.path.abspath(__file__)
-        py = "python3" if os.name != "nt" else "python"
-        command = '%s "%s" hook' % (py, script)
-        for event, groups in hook_config(command).items():
+        for event, groups in hook_config(exec_handler()).items():
             hooks.setdefault(event, []).extend(groups)
     if not hooks:
         settings.pop("hooks", None)
     if os.path.exists(sp):
         with open(sp, encoding="utf-8") as f, open(sp + ".blindfold-backup", "w", encoding="utf-8") as b:
             b.write(f.read())
-    write_json(sp, settings)
-    with open(sp, "r+", encoding="utf-8") as f:  # pretty-print for humans
-        data = json.load(f)
-        f.seek(0)
-        f.truncate()
-        json.dump(data, f, indent=2)
-        f.write("\n")
+    write_json(sp, settings, indent=2)
     print("Blindfold %s %s" % ("removed from" if uninstall else "installed in", sp))
     if not uninstall:
-        print("Mode: %s (change with: python3 %s mode block)" % (load_config()["mode"], script))
-        print("Restart Claude Code (or open /hooks) to load it.")
+        print("Mode: %s (change with: blindfold mode block)" % load_config()["mode"])
+        print("Restart Claude Code to load it.")
     return 0
 
 
@@ -780,6 +1178,11 @@ USAGE = __doc__.split("Usage:")[1]
 
 
 def main(argv):
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles
+        except (AttributeError, ValueError):
+            pass
     if not argv or argv[0] in ("-h", "--help", "help"):
         print("Blindfold %s: catch search smuggling in AI research agents.\n\nUsage:%s" % (__version__, USAGE))
         return 0
@@ -790,23 +1193,25 @@ def main(argv):
         print(__version__)
         return 0
     if cmd == "check":
-        context, strict, words = "", False, []
+        context, act_on, words = "", load_config()["act_on"], []
         it = iter(args)
         for a in it:
             if a in ("-c", "--context"):
                 context += " " + next(it, "")
             elif a == "--strict":
-                strict = True
+                act_on = CATEGORIES
             else:
                 words.append(a)
         query = " ".join(words) or sys.stdin.read()
-        findings, grounded = analyze(query, evidence_numbers(context), strict)
-        if findings:
-            print("SMUGGLED  guessed: %s" % _terms(findings))
-            print("neutral:  %s" % (strip_guesses(query, findings) or "(nothing left; search the topic)"))
+        acted, notes, grounded = analyze(query, Evidence.from_text(context), act_on)
+        if acted:
+            print("SMUGGLED  %s" % describe_all(acted))
+            print("neutral:  %s" % (strip_guesses(query, acted) or "(nothing left; search the topic)"))
         else:
-            print("clean" + ("  (grounded: %s)" % _terms(grounded) if grounded else ""))
-        return 1 if findings else 0
+            print("clean" + ("  (grounded: %s)" % short_terms(grounded) if grounded else ""))
+        if notes:
+            print("notes:    %s" % describe_all(notes))
+        return 1 if acted else 0
     if cmd == "report":
         if args and args[0] == "--all":
             print(render_summary())
@@ -825,13 +1230,19 @@ def main(argv):
                 cfg["mode"] = a
             elif a in ("--strict", "--no-strict"):
                 cfg["strict"] = a == "--strict"
+            elif a.startswith("--act-on="):
+                cats = _parse_act_on(a.split("=", 1)[1])
+                if not cats:
+                    print("Categories: %s" % ", ".join(CATEGORIES), file=sys.stderr)
+                    return 2
+                cfg["act_on"] = list(cats)
             else:
                 print("Unknown mode %r. Choose one of: %s" % (a, ", ".join(MODES)), file=sys.stderr)
                 return 2
         if args:
             write_json(path("config.json"), cfg)
         eff = load_config()
-        print("mode: %s  strict: %s%s" % (eff["mode"], eff["strict"],
+        print("mode: %s  acts on: %s%s" % (eff["mode"], ",".join(eff["act_on"]),
               "  (BLINDFOLD_MODE overrides the config file)" if os.environ.get("BLINDFOLD_MODE") else ""))
         return 0
     if cmd in ("install", "uninstall"):

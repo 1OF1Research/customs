@@ -6,8 +6,8 @@
         "matcher": "^(WebSearch|WebFetch|mcp__.*([Ss]earch|[Rr]esearch|[Ff]etch|[Pp]erplexity|[Tt]avily|[Ee]xa|[Bb]rave|[Ss]erp|[Kk]agi|[Gg]oogle|[Bb]ing).*)$",
         "hooks": [
           {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" hook",
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/blindfold.py\" hook",
             "timeout": 10
           }
         ]
@@ -17,8 +17,8 @@
       {
         "hooks": [
           {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" hook",
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/blindfold.py\" hook",
             "timeout": 10
           }
         ]
@@ -28,8 +28,8 @@
       {
         "hooks": [
           {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" hook",
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/blindfold.py\" hook",
             "timeout": 5
           }
         ]

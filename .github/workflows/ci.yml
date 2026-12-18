@@ -1,0 +1,81 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.9", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Plugin launcher (sh / Git Bash)
+        shell: bash
+        run: |
+          export BLINDFOLD_HOME="$RUNNER_TEMP/bf-plugin" BLINDFOLD_MODE=block
+          out=$(echo '{"hook_event_name":"PreToolUse","session_id":"ci","tool_name":"WebSearch","tool_input":{"query":"used Peloton price around $450"}}' | sh hooks/run.sh hook)
+          echo "$out"
+          echo "$out" | grep -q '"permissionDecision": "deny"'
+          # Second call uses the cached interpreter.
+          test -s "$BLINDFOLD_HOME/.python"
+          out=$(echo '{"hook_event_name":"PreToolUse","session_id":"ci","tool_name":"WebSearch","tool_input":{"query":"used Peloton price around $451"}}' | sh hooks/run.sh hook)
+          echo "$out" | grep -q '"permissionDecision": "deny"'
+
+      - name: install.sh (macOS, Linux)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          export HOME="$RUNNER_TEMP/home" && mkdir -p "$HOME/.local/bin"
+          BLINDFOLD_SOURCE="$GITHUB_WORKSPACE" sh install.sh
+          python tests/smoke_installed.py "$HOME/.claude/settings.json"
+          "$HOME/.local/bin/blindfold" check 'peloton price around $400' || test $? -eq 1
+          "$HOME/.blindfold/bin/blindfold" uninstall
+
+      - name: install.ps1 (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:USERPROFILE = "$env:RUNNER_TEMP\home51"; $env:HOME = $env:USERPROFILE
+          New-Item -ItemType Directory -Force -Path $env:HOME | Out-Null
+          $env:BLINDFOLD_SOURCE = $env:GITHUB_WORKSPACE
+          Get-Content -Raw .\install.ps1 | Invoke-Expression
+          python tests\smoke_installed.py "$env:HOME\.claude\settings.json"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & "$env:HOME\.blindfold\bin\blindfold.cmd" check "peloton price around `$400"
+          if ($LASTEXITCODE -ne 1) { exit 1 }
+          exit 0
+
+      - name: install.ps1 (PowerShell 7)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:USERPROFILE = "$env:RUNNER_TEMP\home7"; $env:HOME = $env:USERPROFILE
+          New-Item -ItemType Directory -Force -Path $env:HOME | Out-Null
+          $env:BLINDFOLD_SOURCE = $env:GITHUB_WORKSPACE
+          Get-Content -Raw .\install.ps1 | Invoke-Expression
+          python tests\smoke_installed.py "$env:HOME\.claude\settings.json"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate plugin and marketplace
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin validate .

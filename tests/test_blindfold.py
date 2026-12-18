@@ -15,8 +15,15 @@ SCRIPT = os.path.join(ROOT, "blindfold.py")
 
 
 def guesses(query, context="", strict=False):
-    findings, _ = bf.analyze(query, bf.evidence_numbers(context), strict)
-    return [f["text"] for f in findings]
+    """Amounts (and with strict, bare numbers) flagged in a query."""
+    act_on = ("amount", "number") if strict else ("amount",)
+    acted, _, _ = bf.analyze(query, bf.Evidence.from_text(context), act_on)
+    return [f["text"] for f in acted]
+
+
+def flagged(query, context="", categories=bf.CATEGORIES):
+    acted, _, _ = bf.analyze(query, bf.Evidence.from_text(context), categories)
+    return [(f["category"], f["text"]) for f in acted]
 
 
 class Detection(unittest.TestCase):
@@ -69,14 +76,84 @@ class Detection(unittest.TestCase):
 
     def test_strip_guesses(self):
         q = "used Peloton bike price around $400"
-        f, _ = bf.analyze(q, set())
+        f, _, _ = bf.analyze(q, bf.Evidence())
         self.assertEqual(bf.strip_guesses(q, f), "used Peloton bike price")
         q = "median rent SF $3,000-$3,500 per month"
-        f, _ = bf.analyze(q, set())
+        f, _, _ = bf.analyze(q, bf.Evidence())
         self.assertEqual(bf.strip_guesses(q, f), "median rent SF per month")
         q = "market size between 40 and 60 billion"
-        f, _ = bf.analyze(q, set())
+        f, _, _ = bf.analyze(q, bf.Evidence())
         self.assertEqual(bf.strip_guesses(q, f), "market size")
+
+
+class Words(unittest.TestCase):
+    def test_names(self):
+        self.assertEqual(flagged("hubspot pricing for startups", "best CRM for my startup?", ("name",)),
+                         [("name", "hubspot")])
+        self.assertEqual(flagged("compare Notion vs Obsidian", "which note taking app?", ("name",)),
+                         [("name", "Notion"), ("name", "Obsidian")])
+        self.assertEqual(flagged("gpt-4o api pricing", "cheapest LLM API?", ("name",)),
+                         [("name", "gpt-4o")])
+
+    def test_names_only_matter_when_the_answer_is_a_name(self):
+        # Asking for a number: names in queries are sources or context.
+        self.assertEqual(flagged("Carta seed round median Europe", "typical seed round size?",
+                                 ("name",)), [])
+        self.assertEqual(flagged("Carta seed round median Europe", "which fund should I pick?",
+                                 ("name",)), [("name", "Carta")])
+
+    def test_names_not_flagged(self):
+        ctx = "Which is best? What does a used Peloton cost in Austin? Compare HubSpot and PostgreSQL."
+        for q in ["used Peloton price Austin Texas",
+                  "Best Project Management Software For Startups 2026",
+                  "site:reddit.com used bike prices",
+                  "statista gartner market size report",
+                  "hubspot pricing", "postgres performance tuning",
+                  "Q3 2026 rent trends", "SaaS CRM pricing API"]:
+            with self.subTest(q=q):
+                self.assertEqual([c for c in flagged(q, ctx) if c[0] == "name"], [])
+
+    def test_name_grounded_in_tool_results(self):
+        ev = bf.Evidence.from_text("best CRM for a startup?")
+        self.assertTrue(ev.choice)
+        self.assertTrue(flagged("hubspot free plan", "best CRM for a startup?", ("name",)))
+        ev.add("Top CRMs: HubSpot, Pipedrive, Zoho", "tool")
+        acted, _, _ = bf.analyze("hubspot free plan", ev, ("name",))
+        self.assertEqual(acted, [])
+
+    def test_loaded(self):
+        self.assertEqual(flagged("peloton overpriced", "is a peloton worth it?", ("loaded",)),
+                         [("loaded", "overpriced")])
+        self.assertEqual(flagged("why is peloton so expensive", "peloton price?", ("loaded",)),
+                         [("loaded", "why is peloton so expensive")])
+        self.assertEqual(flagged("proof that remote work kills productivity", "", ("loaded",)),
+                         [("loaded", "proof that")])
+        # The user's own words are fine.
+        self.assertEqual(flagged("peloton overpriced", "is peloton overpriced?", ("loaded",)), [])
+        self.assertEqual(flagged("why is peloton so expensive", "why is peloton so expensive?",
+                                 ("loaded",)), [])
+
+    def test_weak_loaded_is_a_separate_category(self):
+        self.assertEqual(flagged("best crm", "crm for startups", ("loaded",)), [])
+        self.assertEqual(flagged("best crm", "crm for startups", ("loaded-weak",)),
+                         [("loaded-weak", "best")])
+
+    def test_hypothesis(self):
+        self.assertEqual(flagged("does coffee cause cancer", "what causes cancer?", ("hypothesis",)),
+                         [("hypothesis", "does coffee cause cancer")])
+        self.assertEqual(flagged("does coffee cause cancer", "does coffee cause cancer?",
+                                 ("hypothesis",)), [])
+
+    def test_rewrite_loaded(self):
+        for q, want in [("peloton overpriced", "peloton price"),
+                        ("why is peloton so expensive", "peloton price"),
+                        ("is bitcoin a scam", "bitcoin a reviews")]:
+            acted, _, _ = bf.analyze(q, bf.Evidence(), ("loaded", "amount"))
+            with self.subTest(q=q):
+                self.assertEqual(bf.strip_guesses(q, acted), want)
+
+    def test_default_categories(self):
+        self.assertEqual(bf.DEFAULT_ACT_ON, ("amount", "loaded"))
 
 
 def line(**d):
@@ -148,6 +225,26 @@ class Hook(unittest.TestCase):
     def test_rewrite_falls_back_to_block_when_nothing_left(self):
         out = self.search("$450", mode="rewrite")
         self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+
+    def test_observe_logs_but_says_nothing(self):
+        self.assertIsNone(self.search("used peloton around $450", mode="observe"))
+        with open(os.path.join(self.home, "logs", "s1.jsonl")) as f:
+            rec = json.loads(f.readline())
+        self.assertEqual((rec["verdict"], rec["action"]), ("smuggled", "observed"))
+
+    def test_names_are_logged_not_acted_on_by_default(self):
+        self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "Which CRM should we use?"})
+        self.assertIsNone(self.search("hubspot crm review", mode="block"))
+        with open(os.path.join(self.home, "logs", "s1.jsonl")) as f:
+            rec = json.loads(f.readline())
+        self.assertEqual(rec["verdict"], "note")
+        self.assertEqual(rec["findings"], [{"category": "name", "text": "hubspot", "acted": False}])
+
+    def test_loaded_word_blocked(self):
+        out = self.search("why is peloton so expensive", mode="block")
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+        out = self.search("peloton overpriced", mode="rewrite")
+        self.assertEqual(out["hookSpecificOutput"]["updatedInput"], {"query": "peloton price"})
 
     def test_off(self):
         self.assertIsNone(self.search("used peloton around $450", mode="off"))

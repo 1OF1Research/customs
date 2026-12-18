@@ -1,3 +1,5 @@
 __pycache__/
 *.pyc
 .blindfold/
+bench/runs/
+bench/corpus_runs/
