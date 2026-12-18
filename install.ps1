@@ -16,9 +16,10 @@ $Dir = if ($env:BLINDFOLD_HOME) { $env:BLINDFOLD_HOME } else { Join-Path $UserHo
 function Find-Python {
     # The "py" launcher is the reliable way on Windows. "python" may be a
     # Microsoft Store stub that doesn't run Python, so every candidate is probed.
-    foreach ($cand in @(@('py', '-3'), @('python'), @('python3'))) {
-        $exe = $cand[0]
-        $pre = @($cand | Select-Object -Skip 1)
+    foreach ($cand in @('py -3', 'python', 'python3')) {
+        $parts = $cand -split ' '
+        $exe = $parts[0]
+        $pre = @($parts | Select-Object -Skip 1)
         if (-not (Get-Command $exe -ErrorAction SilentlyContinue)) { continue }
         try {
             $out = & $exe @pre -c 'import sys; assert sys.version_info >= (3, 8); print(sys.executable)' 2>$null
