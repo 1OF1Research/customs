@@ -22,7 +22,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.join(os.path.dirname(HERE), "docs")
 sys.path.insert(0, HERE)
-from leaderboard import CSS, bar_svg, pct  # noqa: E402
+from leaderboard import bar_svg, pct, shell  # noqa: E402
 from score import wilson  # noqa: E402
 
 FIELDS = {
@@ -97,32 +97,30 @@ def aggregate(issues):
 
 def page(rows):
     trs = []
-    for r in sorted(rows, key=lambda r: r["rate"]):
+    for i, r in enumerate(sorted(rows, key=lambda r: r["rate"])):
         trs.append('<tr><td class="model">%s</td><td class="bar">%s</td><td class="num rate">%s</td>'
                    '<td class="num muted">%s–%s</td><td class="num">%d</td><td class="num">%d</td></tr>' % (
-                       html.escape(r["model"]), bar_svg(r["rate"], *r["ci95"]), pct(r["rate"]),
+                       html.escape(r["model"]), bar_svg(r["rate"], r["ci95"][0], r["ci95"][1], i), pct(r["rate"]),
                        pct(r["ci95"][0]), pct(r["ci95"][1]), r["searches"], r["reports"]))
-    body = ("<table><thead><tr><th>Model</th><th>Searches with a guessed answer</th><th class=\"num\">Rate</th>"
-            "<th class=\"num\">95%% CI</th><th class=\"num\">Searches</th><th class=\"num\">Reports</th></tr></thead>"
-            "<tbody>%s</tbody></table>" % "\n".join(trs)) if rows else \
-        '<p class="pilot">No scores yet. Be the first: run <code>customs report --share</code>.</p>'
-    return """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="brand/customs-icon.svg">
-<title>customs community leaderboard</title><style>%s</style></head>
-<body><div class="viz-root"><main>
-<a class="brand" href="https://github.com/hedayat-farahi786/customs"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/customs-lockup-dark.svg"><img src="brand/customs-lockup-light.svg" alt="customs" height="24"></picture></a>
-<h1>Community leaderboard</h1>
-<p class="lede">Share of web searches in which people's own AI agents smuggled a guessed answer, as measured by
-Customs on their machines. Lower is better.</p>
-<div class="pilot"><strong>Self-reported.</strong> Each row adds up the scores people chose to share with
-<code>customs report --share</code>: only a model name, a search count and a percentage. The queries
-themselves never leave their machines. Each person counts once per model. Numbers aren't verified, and tasks
-differ from person to person. For a controlled comparison, see the <a href="index.html">Smuggle Index pilot</a>.</div>
-%s
-<footer>Updated %s · <a href="https://github.com/hedayat-farahi786/customs/issues?q=label%%3Ascore">all score
-issues</a> · <a href="https://github.com/hedayat-farahi786/customs">Customs</a></footer>
-</main></div></body></html>
-""" % (CSS, body, time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()))
+    table = ("<table><thead><tr><th>Model</th><th>Searches with a guessed answer</th><th class=\"num\">Rate</th>"
+             "<th class=\"num\">95%% CI</th><th class=\"num\">Searches</th><th class=\"num\">Reports</th></tr></thead>"
+             "<tbody>%s</tbody></table>" % "\n".join(trs)) if rows else \
+        ('<div class="empty"><b>No scores yet.</b>Be the first: run <code>customs report --share</code>.</div>')
+    body = """<p class="eyebrow mono reveal"><span class="dot"></span>Community leaderboard</p>
+<h1 class="reveal" style="--d:1">How often do <span>your agents guess?</span></h1>
+<p class="lede reveal" style="--d:2">Share of web searches in which people's own AI agents smuggled a guessed
+answer, as measured by customs on their machines. Lower is better.</p>
+<div class="note reveal" style="--d:3"><span class="tag mono">SELF-REPORTED</span><div>Each row adds up the scores
+people chose to share with <code>customs report --share</code>: only a model name, a search count and a percentage.
+The queries themselves never leave their machines. Each person counts once per model. Numbers aren't verified, and
+tasks differ from person to person. For a controlled comparison, see the <a href="index.html">Smuggle Index
+pilot</a>.</div></div>
+<div class="card reveal" style="--d:4"><div class="table-wrap">%s</div></div>
+<p class="caption">Updated %s · <a href="https://github.com/hedayat-farahi786/customs/issues?q=label%%3Ascore">all
+score issues</a> · close your issue any time to remove your score.</p>""" % (
+        table, time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()))
+    return shell("customs community leaderboard",
+                 "Self-reported search-smuggling rates from people running customs.", "community.html", body)
 
 
 def main():

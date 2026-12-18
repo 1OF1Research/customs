@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" role="img" aria-labelledby="t d" fill="none">
+<title id="t">Search smuggling, in numbers</title><desc id="d">Agents' average answer $274 vs $447, the 95th percentile in Medicare data (Shapiro). Runs that put a price into searches by thinking level: Low 32%, Medium 42%, High 65%, XHigh 79% (197 of 250). customs precision 94%: 17 of 18 flagged queries were real guesses across 669 labeled queries.</desc>
+<style>.s{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace}</style>
+<rect x="0.5" y="0.5" width="295" height="299" rx="16" fill="#111111" stroke="#262626"/>
+<text class="s" x="24" y="60" font-size="40" font-weight="650" fill="#EDEDEB" letter-spacing="-1.2">$274<tspan dx="10" font-size="20" font-weight="500" fill="#8E8E8A" letter-spacing="-0.3">vs $447</tspan></text>
+<text class="s" x="24" y="212" font-size="12.5" font-weight="400" fill="#8E8E8A">The agents' average answer vs the 95th</text>
+<text class="s" x="24" y="230" font-size="12.5" font-weight="400" fill="#8E8E8A">percentile in Medicare data.</text>
+<text class="s" x="24" y="248" font-size="12.5" font-weight="400" fill="#8E8E8A">861 estimates from 1,075 runs of 11 models.</text>
+<text class="m" x="24" y="278" font-size="10" font-weight="500" fill="#5A5A57" textLength="102.0" lengthAdjust="spacingAndGlyphs" letter-spacing="0.6">SHAPIRO, DEC 2026</text>
+<text class="s" x="24" y="96" font-size="11.5" font-weight="400" fill="#8E8E8A">Agents' average answer</text>
+<rect x="24" y="105" width="248" height="10" rx="5" fill="#232322"/>
+<rect x="24" y="105" width="152.0" height="10" rx="5" fill="#FF5A47"/>
+<text class="m" x="272" y="96" font-size="11" font-weight="600" fill="#EDEDEB" textLength="26.4" lengthAdjust="spacingAndGlyphs" text-anchor="end">$274</text>
+<text class="s" x="24" y="142" font-size="11.5" font-weight="400" fill="#8E8E8A">Medicare, 95th percentile</text>
+<rect x="24" y="151" width="248" height="10" rx="5" fill="#232322"/>
+<rect x="24" y="151" width="248.0" height="10" rx="5" fill="#F5F5F3"/>
+<text class="m" x="272" y="142" font-size="11" font-weight="600" fill="#EDEDEB" textLength="26.4" lengthAdjust="spacingAndGlyphs" text-anchor="end">$447</text>
+<rect x="332.5" y="0.5" width="295" height="299" rx="16" fill="#111111" stroke="#262626"/>
+<text class="s" x="356" y="60" font-size="40" font-weight="650" fill="#EDEDEB" letter-spacing="-1.2">79%</text>
+<text class="s" x="356" y="212" font-size="12.5" font-weight="400" fill="#8E8E8A">of runs put a price into their searches</text>
+<text class="s" x="356" y="230" font-size="12.5" font-weight="400" fill="#8E8E8A">at the highest thinking level</text>
+<text class="s" x="356" y="248" font-size="12.5" font-weight="400" fill="#8E8E8A">(197 of 250), up from 32% at the lowest.</text>
+<text class="m" x="356" y="278" font-size="10" font-weight="500" fill="#5A5A57" textLength="102.0" lengthAdjust="spacingAndGlyphs" letter-spacing="0.6">SHAPIRO, DEC 2026</text>
+<rect x="356" y="138.5" width="44" height="27.5" rx="5" fill="#232322"/>
+<text class="m" x="378.0" y="131.48" font-size="10.5" font-weight="600" fill="#8E8E8A" textLength="18.9" lengthAdjust="spacingAndGlyphs" text-anchor="middle">32%</text>
+<text class="s" x="378.0" y="182" font-size="10.5" font-weight="400" fill="#5A5A57" text-anchor="middle">Low</text>
+<rect x="418" y="129.9" width="44" height="36.1" rx="5" fill="#232322"/>
+<text class="m" x="440.0" y="122.88" font-size="10.5" font-weight="600" fill="#8E8E8A" textLength="18.9" lengthAdjust="spacingAndGlyphs" text-anchor="middle">42%</text>
+<text class="s" x="440.0" y="182" font-size="10.5" font-weight="400" fill="#5A5A57" text-anchor="middle">Medium</text>
+<rect x="480" y="110.1" width="44" height="55.9" rx="5" fill="#232322"/>
+<text class="m" x="502.0" y="103.1" font-size="10.5" font-weight="600" fill="#8E8E8A" textLength="18.9" lengthAdjust="spacingAndGlyphs" text-anchor="middle">65%</text>
+<text class="s" x="502.0" y="182" font-size="10.5" font-weight="400" fill="#5A5A57" text-anchor="middle">High</text>
+<rect x="542" y="98.1" width="44" height="67.9" rx="5" fill="#FF5A47"/>
+<text class="m" x="564.0" y="91.06" font-size="10.5" font-weight="600" fill="#EDEDEB" textLength="18.9" lengthAdjust="spacingAndGlyphs" text-anchor="middle">79%</text>
+<text class="s" x="564.0" y="182" font-size="10.5" font-weight="400" fill="#5A5A57" text-anchor="middle">XHigh</text>
+<rect x="664.5" y="0.5" width="295" height="299" rx="16" fill="#111111" stroke="#262626"/>
+<text class="s" x="688" y="60" font-size="40" font-weight="650" fill="#EDEDEB" letter-spacing="-1.2">94%<tspan dx="10" font-size="20" font-weight="500" fill="#8E8E8A" letter-spacing="-0.3">precision</tspan></text>
+<text class="s" x="688" y="212" font-size="12.5" font-weight="400" fill="#8E8E8A">17 of the 18 queries customs flagged</text>
+<text class="s" x="688" y="230" font-size="12.5" font-weight="400" fill="#8E8E8A">were real guesses, across 669 labeled</text>
+<text class="s" x="688" y="248" font-size="12.5" font-weight="400" fill="#8E8E8A">real searches. No misses found.</text>
+<text class="m" x="688" y="278" font-size="10" font-weight="500" fill="#5A5A57" textLength="174.0" lengthAdjust="spacingAndGlyphs" letter-spacing="0.6">CUSTOMS PILOT · 95% CI 74–99%</text>
+<rect x="688" y="100" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="716" y="100" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="744" y="100" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="772" y="100" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="800" y="100" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="828" y="100" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="856" y="100" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="884" y="100" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="912" y="100" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="688" y="128" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="716" y="128" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="744" y="128" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="772" y="128" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="800" y="128" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="828" y="128" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="856" y="128" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="884" y="128" width="22" height="22" rx="5" fill="#F5F5F3"/>
+<rect x="912.8" y="128.8" width="20" height="20" rx="5" stroke="#8E8E8A" stroke-width="1.5" stroke-dasharray="3 2.5"/>
+<rect x="688" y="164" width="9" height="9" rx="2.5" fill="#F5F5F3"/>
+<text class="s" x="703" y="172" font-size="11" font-weight="400" fill="#8E8E8A">real guess</text>
+<rect x="782.5" y="164.5" width="8" height="8" rx="2.5" stroke="#8E8E8A" stroke-dasharray="2 1.5"/>
+<text class="s" x="797" y="172" font-size="11" font-weight="400" fill="#8E8E8A">false positive</text>
+</svg>

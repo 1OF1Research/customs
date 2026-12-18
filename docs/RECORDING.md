@@ -1,5 +1,19 @@
 # Recording the demo
 
+The README shows `docs/readme/demo.svg`: the same recorded run, drawn as a
+Claude Code window by `docs/brand/visuals.py` (with every other README visual and
+`docs/brand/social.svg`). Its searches, the hold and the answer are copied from
+`docs/demo.cast`; only the window, the typing and the timing are drawn. To rebuild:
+
+```bash
+python3 docs/brand/visuals.py
+```
+
+`docs/social.png` is `docs/brand/social.svg` rendered at 1280x640 in a headless
+browser. Keep everything inside the 80px safe border GitHub recommends.
+
+## The recorded take
+
 `docs/demo.gif` is a real `claude -p` run with Customs in block mode, rendered
 from Claude Code's event stream by `docs/render_stream.py`. Only the typing of
 the two commands is simulated. The current take was recorded under the customs name
