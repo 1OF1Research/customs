@@ -1,34 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="240" viewBox="0 0 960 240" role="img" aria-labelledby="t d" fill="none">
-<title id="t">How search smuggling happens</title><desc id="d">1. You ask: what's the 95th percentile therapist rate in Seattle? No number in the question. 2. Your agent searches 'Seattle therapist rate around $250'. Nobody said $250; the agent guessed it. 3. customs holds it. Searches instead: 'Seattle therapist rate'.</desc>
-<style>.s{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace}.r{font-family:'Iowan Old Style', 'Charter', 'Source Serif 4', 'Source Serif Pro', Georgia, Cambria, 'Times New Roman', serif}</style>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="244" viewBox="0 0 960 244" role="img" aria-labelledby="t d" fill="none">
+<title id="t">How a made-up number becomes a finding</title><desc id="d">1. You ask what senior engineers make in Berlin, with no number. 2. Your agent searches 'senior engineer salary Berlin €85,000'; nobody said €85,000. 3. You get back 'about €85,000' with three sources: its own guess, now with citations.</desc>
+<style>.s{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace}</style>
 <defs><filter id="ink" x="-20%" y="-40%" width="140%" height="180%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.9" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4.5 0 0 0 -1.05" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></defs>
-<rect x="0.5" y="0.5" width="287" height="239" rx="16" fill="#FAF9F5" stroke="#E3DFD5"/>
+<rect x="0.5" y="0.5" width="287" height="243" rx="16" fill="#FAF9F5" stroke="#E3DFD5"/>
 <circle cx="38" cy="38" r="11.5" stroke="#E3DFD5"/>
 <text class="s" x="38" y="42.5" font-size="12" font-weight="650" fill="#1F1E1C" text-anchor="middle">1</text>
 <text class="m" x="58" y="42" font-size="11" font-weight="500" fill="#6F6B62" textLength="46.2" lengthAdjust="spacingAndGlyphs" letter-spacing="1">YOU ASK</text>
-<text class="r" x="28" y="96" font-size="21" font-weight="400" fill="#141413">“What’s the 95th</text>
-<text class="r" x="28" y="125" font-size="21" font-weight="400" fill="#141413">percentile therapist</text>
-<text class="r" x="28" y="154" font-size="21" font-weight="400" fill="#141413">rate in Seattle?”</text>
-<text class="s" x="28" y="208" font-size="13.5" font-weight="400" fill="#6F6B62">No number in the question.</text>
-<rect x="336.5" y="0.5" width="287" height="239" rx="16" fill="#FAF9F5" stroke="#E3DFD5"/>
+<text class="s" x="28" y="96" font-size="22" font-weight="720" fill="#141413" letter-spacing="-0.77">What do senior</text>
+<text class="s" x="28" y="124" font-size="22" font-weight="720" fill="#141413" letter-spacing="-0.77">engineers make</text>
+<text class="s" x="28" y="152" font-size="22" font-weight="720" fill="#141413" letter-spacing="-0.77">in Berlin?</text>
+<text class="s" x="28" y="196" font-size="14" font-weight="650" fill="#1F1E1C">No number in the question.</text>
+<text class="s" x="28" y="216" font-size="14" font-weight="400" fill="#6F6B62">You want the real figure.</text>
+<rect x="336.5" y="0.5" width="287" height="243" rx="16" fill="#FAF9F5" stroke="#E3DFD5"/>
 <circle cx="374" cy="38" r="11.5" stroke="#E3DFD5"/>
 <text class="s" x="374" y="42.5" font-size="12" font-weight="650" fill="#1F1E1C" text-anchor="middle">2</text>
 <text class="m" x="394" y="42" font-size="11" font-weight="500" fill="#6F6B62" textLength="125.4" lengthAdjust="spacingAndGlyphs" letter-spacing="1">YOUR AGENT SEARCHES</text>
-<text class="m" x="364" y="100" font-size="16.5" font-weight="400" fill="#1F1E1C" textLength="168.3" lengthAdjust="spacingAndGlyphs">Seattle therapist</text>
-<text class="m" x="364" y="129" font-size="16.5" font-weight="400" fill="#1F1E1C" textLength="108.9" lengthAdjust="spacingAndGlyphs">rate around</text>
-<rect x="478.8" y="110.0" width="47.6" height="26" rx="5" fill="#F7E4DE"/>
-<text class="m" x="482.8" y="129" font-size="16.5" font-weight="600" fill="#C8442C" textLength="39.6" lengthAdjust="spacingAndGlyphs">$250</text>
-<text class="s" x="364" y="190" font-size="13.5" font-weight="600" fill="#1F1E1C">Nobody said $250.</text>
-<text class="s" x="364" y="208" font-size="13.5" font-weight="400" fill="#6F6B62">The agent guessed it, then searched for it.</text>
-<rect x="672" y="0" width="288" height="240" rx="16" fill="#141413"/>
+<text class="m" x="364" y="96" font-size="16.5" font-weight="400" fill="#1F1E1C" textLength="148.5" lengthAdjust="spacingAndGlyphs">senior engineer</text>
+<text class="m" x="364" y="124" font-size="16.5" font-weight="400" fill="#1F1E1C" textLength="128.7" lengthAdjust="spacingAndGlyphs">salary Berlin</text>
+<rect x="360.0" y="133.0" width="77.3" height="26" rx="5" fill="#F7E4DE"/>
+<text class="m" x="364" y="152" font-size="16.5" font-weight="600" fill="#C8442C" textLength="69.3" lengthAdjust="spacingAndGlyphs">€85,000</text>
+<text class="s" x="364" y="196" font-size="14" font-weight="650" fill="#1F1E1C">Nobody said €85,000.</text>
+<text class="s" x="364" y="216" font-size="14" font-weight="400" fill="#6F6B62">The agent made it up.</text>
+<rect x="672" y="0" width="288" height="244" rx="16" fill="#141413"/>
 <circle cx="710" cy="38" r="11.5" stroke="#33312D"/>
 <text class="s" x="710" y="42.5" font-size="12" font-weight="650" fill="#F0EEE6" text-anchor="middle">3</text>
-<text class="m" x="730" y="42" font-size="11" font-weight="500" fill="#A29E94" textLength="46.2" lengthAdjust="spacingAndGlyphs" letter-spacing="1">CUSTOMS</text>
-<g transform="translate(906 39) rotate(-8)"><animateTransform attributeName="transform" type="scale" additive="sum" dur="6.0s" repeatCount="indefinite" values="2.2;2.2;0.93;1;1;2.2" keyTimes="0;0.04;0.1;0.14;0.94;1" calcMode="spline" keySplines="0 0 1 1;0.5 0 1 1;0.2 0.8 0.4 1;0 0 1 1;0.6 0 1 1"/><animate attributeName="opacity" dur="6.0s" repeatCount="indefinite" values="0;0;1;1;1;0" keyTimes="0;0.04;0.09;0.14;0.94;1"/><g filter="url(#ink)"><rect x="-31.7" y="-14.0" width="63.4" height="28.0" rx="5" stroke="#EE6A4F" stroke-width="2"/><rect x="-28.2" y="-10.5" width="56.4" height="21.0" rx="3" stroke="#EE6A4F" stroke-width="0.75" opacity="0.7"/><text class="s" x="0" y="4.32" font-size="12" font-weight="800" fill="#EE6A4F" text-anchor="middle" letter-spacing="2.4000000000000004">HELD</text></g></g>
-<text class="s" x="700" y="92" font-size="13.5" font-weight="400" fill="#A29E94">Searches instead</text>
-<text class="m" x="700" y="122" font-size="16.5" font-weight="400" fill="#F0EEE6" textLength="217.8" lengthAdjust="spacingAndGlyphs">Seattle therapist rate</text>
-<text class="s" x="700" y="190" font-size="13.5" font-weight="600" fill="#F0EEE6">Real data first.</text>
-<text class="s" x="700" y="208" font-size="13.5" font-weight="400" fill="#A29E94">The guess stays at the border.</text>
-<path d="M305.0 120h14m-5 -5l5 5l-5 5" stroke="#A8A397" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M641.0 120h14m-5 -5l5 5l-5 5" stroke="#A8A397" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="m" x="730" y="42" font-size="11" font-weight="500" fill="#A29E94" textLength="79.2" lengthAdjust="spacingAndGlyphs" letter-spacing="1">YOU GET BACK</text>
+<text class="s" x="700" y="96" font-size="22" font-weight="720" fill="#F0EEE6" letter-spacing="-0.77">“About €85,000.”</text>
+<rect x="700.5" y="114.5" width="92" height="24" rx="12" stroke="#33312D"/>
+<path d="M711 127l3 3l6 -6" stroke="#A29E94" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="m" x="726" y="131" font-size="10.5" font-weight="500" fill="#A29E94" textLength="56.7" lengthAdjust="spacingAndGlyphs" letter-spacing="0.6">3 SOURCES</text>
+<text class="s" x="700" y="196" font-size="14" font-weight="650" fill="#F0EEE6">Its own guess,</text>
+<text class="s" x="700" y="216" font-size="14" font-weight="400" fill="#A29E94">now with citations.</text>
+<path d="M305.0 122h14m-5 -5l5 5l-5 5" stroke="#A8A397" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M641.0 122h14m-5 -5l5 5l-5 5" stroke="#A8A397" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

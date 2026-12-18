@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg">
-    <img src="docs/readme/hero-light.svg" width="100%" alt="customs. Your agent guessed the answer. Then it searched for the guess. customs holds that search before it runs. An open-source hook for Claude Code.">
+    <img src="docs/readme/hero-light.svg" width="100%" alt="customs. Your AI agent made up a number. Then it searched for proof. customs catches the made-up part before the search goes out.">
   </picture>
 </p>
 
@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="#install">Install</a> &nbsp;·&nbsp;
-  <a href="#why-it-matters">Why it matters</a> &nbsp;·&nbsp;
+  <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
   <a href="#what-it-catches">What it catches</a> &nbsp;·&nbsp;
   <a href="https://hedayat-farahi786.github.io/customs/">Smuggle Index</a> &nbsp;·&nbsp;
   <a href="https://hedayat-farahi786.github.io/customs/community.html">Leaderboard</a>
@@ -22,34 +22,17 @@
 
 <br>
 
-<table>
-<tr>
-<th width="50%">Without customs</th>
-<th width="50%">🛂 With customs</th>
-</tr>
-<tr>
-<td valign="top">
+| You asked | Your agent searched | customs |
+|---|---|---|
+| What do senior engineers make in Berlin? | `senior engineer salary Berlin €85,000` | 🛑 **Held.** Nobody said €85,000. |
+| Should I buy a Tesla Model 3? | `is the Tesla Model 3 overpriced` | 🛑 **Held.** "Overpriced" assumes the answer. |
+| How much does a wedding in NYC cost? | `average cost of a wedding NYC $35,000` | 🛑 **Held.** $35,000 is the agent's guess. |
+| What are good budget noise-cancelling headphones? | `best budget noise cancelling headphones under $100` | 🛑 **Held.** You said "budget", not $100. |
+| I was offered €85,000 in Berlin. Is that fair? | `senior engineer salary Berlin €85,000` | ✅ **Cleared.** You said €85,000. |
 
-**You:** What are good budget noise-cancelling headphones right now?
+<p align="center"><b>Same question, minus the made-up part. The agent searches for the real number instead.</b></p>
 
-**Agent searches:**<br>`best budget noise cancelling headphones under $100`
-
-A $100 limit you never set is now part of the search.
-
-</td>
-<td valign="top">
-
-**You:** What are good budget noise-cancelling headphones right now?
-
-**customs:** <b>HELD</b> · guessed amount `$100`. Nobody said $100.
-
-**Agent searches:**<br>`best cheap ANC headphones 2026 review Soundcore Q20i Q30 Edifier W830NB`
-
-</td>
-</tr>
-</table>
-
-<p align="center"><b>Same question. The $100 was the agent's guess, and customs caught it.</b></p>
+<br>
 
 <p align="center">
   <picture>
@@ -62,6 +45,8 @@ A $100 limit you never set is now part of the search.
 
 ## Install
 
+**Claude Code.** One line, then restart Claude Code and research as usual. `customs report` shows what it held.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/hedayat-farahi786/customs/main/install.sh | sh
 ```
@@ -70,7 +55,14 @@ curl -fsSL https://raw.githubusercontent.com/hedayat-farahi786/customs/main/inst
 irm https://raw.githubusercontent.com/hedayat-farahi786/customs/main/install.ps1 | iex
 ```
 
-Restart Claude Code and research as usual. `customs report` shows what it held.
+**Any other agent.** customs is one Python file with no dependencies. Call it before your agent sends a search, and pass what the user said and what the agent has read with `-c`, so numbers from either pass. It exits with `1` and prints a neutral query when the search smuggles a guess.
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/hedayat-farahi786/customs/main/customs.py
+python3 customs.py check "senior engineer salary Berlin €85,000" -c "What do senior engineers make in Berlin?"
+# SMUGGLED  a guessed amount "€85,000"
+# neutral:  senior engineer salary Berlin
+```
 
 <details>
 <summary>Install as a Claude Code plugin instead</summary>
@@ -87,14 +79,14 @@ Then run `/customs:report` inside Claude Code. Use one install method, not both.
 
 </details>
 
-## Why it matters
+## How it works
 
-Ask an agent for the 95th percentile of therapist rates in Seattle. Many agents don't collect data first: they guess a number, then search for it. The search engine returns pages that mention the guess, so it comes back to you as a finding, with real citations. Only the search queries show what happened.
+Many AI agents don't collect data first. They guess an answer, then search for it. The search engine finds pages that mention the guess, so it comes back to you as a finding, with real citations. Only the search queries show what happened.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/story-dark.svg">
-    <img src="docs/readme/story-light.svg" width="100%" alt="1. You ask: what's the 95th percentile therapist rate in Seattle? No number in the question. 2. Your agent searches 'Seattle therapist rate around $250'. Nobody said $250; the agent guessed it. 3. customs holds it, and the agent searches 'Seattle therapist rate' instead.">
+    <img src="docs/readme/story-light.svg" width="100%" alt="1. You ask what senior engineers make in Berlin, with no number. 2. Your agent searches 'senior engineer salary Berlin €85,000'; nobody said €85,000. 3. You get back 'about €85,000' with three sources: its own guess, now with citations.">
   </picture>
 </p>
 
@@ -107,18 +99,13 @@ Ask an agent for the 95th percentile of therapist rates in Seattle. Many agents 
   </picture>
 </p>
 
+customs sits between the agent and the search engine. It reads every query before it goes out, compares it with what you said and what the agent has read, and holds the made-up part. No model calls and no network: nothing leaves your machine.
+
 ## What it catches
 
-customs reads every search before it runs. It holds a search that contains a **guessed answer**: an amount or loaded wording that neither you nor any page the agent has read supplied.
+A **guessed answer**: an amount, or loaded wording like "overpriced" or "why is X so expensive", that neither you nor any page the agent has read supplied. A number counts as **grounded**, and passes, if it appears in your messages or in anything a tool returned. Years, dates, `top 10`, `gpt-4o` and `python 3.12` are never flagged.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/catches-dark.svg">
-    <img src="docs/readme/catches-light.svg" width="100%" alt="Held: 'Seattle therapist hourly rate around $250', 'best budget noise cancelling headphones under $100', 'peloton overpriced'. Cleared: 'average rent 1-bedroom Austin TX 2026', and 'iPhone 16 price $799' after reading a page that lists $799.">
-  </picture>
-</p>
-
-A number counts as **grounded**, and passes, if it appears in your messages or in anything a tool returned. Years, dates, `top 10`, `gpt-4o` and `python 3.12` are never flagged. customs checks `WebSearch`, `WebFetch`, and MCP search tools such as Exa, Tavily, Perplexity, Brave and Kagi.
+In Claude Code it checks `WebSearch`, `WebFetch`, and MCP search tools such as Exa, Tavily, Perplexity, Brave and Kagi, and you choose what happens to a held search:
 
 | Mode | What happens to a held search |
 |---|---|

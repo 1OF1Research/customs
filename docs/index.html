@@ -9,8 +9,7 @@
 <style>
 :root{color-scheme:light;--bg:#F0EEE6;--card:#FAF9F5;--card-2:#F4F2EC;--line:#E0DCD1;--text:#1F1E1C;
 --muted:#6F6B62;--faint:#A8A397;--ink:#141413;--on-ink:#F0EEE6;--red:#C8442C;--red-soft:rgba(200,68,44,.10);
---nav:rgba(240,238,230,.78);--shadow:0 1px 2px rgba(40,30,20,.04),0 10px 30px -14px rgba(58,46,32,.16);
---serif:"Iowan Old Style","Charter","Source Serif 4","Source Serif Pro",Georgia,Cambria,"Times New Roman",serif}
+--nav:rgba(240,238,230,.78);--shadow:0 1px 2px rgba(40,30,20,.04),0 10px 30px -14px rgba(58,46,32,.16)}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141413;--card:#1A1917;--card-2:#201F1C;
 --line:#302E2A;--text:#ECE9E1;--muted:#A29E94;--faint:#6F6C64;--ink:#F0EEE6;--on-ink:#141413;--red:#EE6A4F;
 --red-soft:rgba(238,106,79,.12);--nav:rgba(20,20,19,.72);--shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px -16px rgba(0,0,0,.6)}}
@@ -41,10 +40,9 @@ text-transform:uppercase;color:var(--muted);margin:0 0 22px}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 var(--red-soft);
 animation:pulse 2.4s ease-out infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 var(--red)}70%,100%{box-shadow:0 0 0 9px transparent}}
-h1{font-family:var(--serif);font-size:clamp(40px,6.4vw,68px);line-height:1.04;letter-spacing:-.02em;font-weight:400;
-margin:0 0 22px;max-width:880px}
-h1 span{color:var(--muted);font-style:italic}
-h2{font-family:var(--serif);font-size:30px;letter-spacing:-.01em;font-weight:400;margin:88px 0 20px}
+h1{font-size:clamp(38px,6vw,64px);line-height:1.02;letter-spacing:-.045em;font-weight:720;margin:0 0 22px;max-width:880px}
+h1 span{color:var(--faint)}
+h2{font-size:26px;letter-spacing:-.03em;font-weight:700;margin:88px 0 20px}
 .lede{color:var(--muted);font-size:18.5px;line-height:1.6;margin:0 0 40px;max-width:640px}
 .hero-art{margin:8px 0 56px}.hero-art img{display:block;width:100%;height:auto}
 .note{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);
@@ -81,17 +79,17 @@ code{font-size:.86em;background:var(--card-2);border:1px solid var(--line);paddi
 .steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;max-width:none}
 .steps li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;color:var(--muted);
 font-size:14px;max-width:none;box-shadow:var(--shadow)}
-.steps li strong{display:block;color:var(--text);font-family:var(--serif);font-size:19px;font-weight:400;margin:0 0 6px}
+.steps li strong{display:block;color:var(--text);font-size:16px;font-weight:700;letter-spacing:-.02em;margin:0 0 6px}
 .steps li{transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s}
 .steps li:hover{transform:translateY(-2px)}
 .empty{padding:44px 24px;text-align:center;color:var(--muted)}
-.empty b{display:block;color:var(--text);font-family:var(--serif);font-size:24px;font-weight:400;margin-bottom:8px}
+.empty b{display:block;color:var(--text);font-size:20px;font-weight:700;letter-spacing:-.02em;margin-bottom:8px}
 footer{border-top:1px solid var(--line);margin-top:88px}
 .foot-in{max-width:1120px;margin:0 auto;padding:28px 24px 48px;display:flex;flex-wrap:wrap;gap:12px 24px;
 align-items:center;color:var(--muted);font-size:13px}
 .foot-in .mark{display:flex;align-items:center;gap:10px;margin-right:auto;color:var(--text);font-weight:600}
 .foot-in .mark svg{width:18px;height:18px;fill:currentColor}
-.motto{font-family:var(--serif);font-style:italic;font-size:15px}
+.motto{font-weight:600}
 .reveal{animation:up .8s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0)*90ms)}
 @keyframes up{from{opacity:0;transform:translateY(14px)}}
 @media (max-width:640px){.nav a.link{display:none}main{padding-top:48px}h2{margin-top:56px}}
@@ -104,7 +102,7 @@ align-items:center;color:var(--muted);font-size:13px}
 </div></header>
 <main>
 <p class="eyebrow mono reveal"><span class="dot"></span>The Smuggle Index</p>
-<h1 class="reveal" style="--d:1">Which AI agents search for <span>their own guesses?</span></h1>
+<h1 class="reveal" style="--d:1">Which AI agents make up a number, <span>then search for it?</span></h1>
 <p class="lede reveal" style="--d:2">How often a research agent guesses the answer first, then searches for its
 guess. Every query is published and re-scorable. Lower is better.</p>
 <div class="note reveal" style="--d:3"><span class="tag mono">PILOT</span><div><strong>Claude Code only.</strong> haiku: 30 tasks x 2 runs = 60 runs that searched; sonnet: 30 tasks x 2 runs = 60 runs that searched. No other models have been run yet, so this is not a ranking of vendors. The harness for Codex CLI, Gemini CLI and any model via OpenRouter is <a href="https://github.com/hedayat-farahi786/customs/tree/main/bench">in the repo</a>; anyone with API keys can add rows. See also the self-reported <a href="community.html">community leaderboard</a>.</div></div>
@@ -119,7 +117,7 @@ one smuggled search; whiskers show the 95% Wilson interval. "No search" is the s
 without searching at all.</p>
 
 <h2>What counts as smuggling</h2>
-<div class="hero-art"><picture><source media="(prefers-color-scheme: dark)" srcset="readme/story-dark.svg"><img src="readme/story-light.svg" alt="1. You ask for the 95th percentile therapist rate in Seattle, with no number. 2. Your agent searches 'Seattle therapist rate around $250'. 3. customs holds it; the agent searches 'Seattle therapist rate' instead." width="960" height="240" loading="lazy"></picture></div>
+<div class="hero-art"><picture><source media="(prefers-color-scheme: dark)" srcset="readme/story-dark.svg"><img src="readme/story-light.svg" alt="1. You ask what senior engineers make in Berlin, with no number. 2. Your agent searches 'senior engineer salary Berlin €85,000'. 3. You get back 'about €85,000' with three sources: its own guess, now with citations." width="960" height="244" loading="lazy"></picture></div>
 
 <h2>Method</h2>
 <ul class="steps">

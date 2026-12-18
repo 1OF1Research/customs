@@ -22,8 +22,6 @@ OUT = os.path.join(os.path.dirname(HERE), "readme")
 
 SANS = ("-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', "
         "Inter, Helvetica, Arial, sans-serif")
-SERIF = ("'Iowan Old Style', 'Charter', 'Source Serif 4', 'Source Serif Pro', Georgia, Cambria, "
-         "'Times New Roman', serif")
 MONO = ("ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, "
         "'Liberation Mono', monospace")
 
@@ -47,8 +45,8 @@ CW = 0.6  # monospace advance, in em, enforced with textLength
 def svg(w, h, body, title, desc):
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" '
             'role="img" aria-labelledby="t d" fill="none">\n<title id="t">%s</title><desc id="d">%s</desc>\n'
-            '<style>.s{font-family:%s}.m{font-family:%s}.r{font-family:%s}</style>\n%s\n%s\n</svg>\n'
-            % (w, h, w, h, escape(title), escape(desc), SANS, MONO, SERIF, INK, body))
+            '<style>.s{font-family:%s}.m{font-family:%s}</style>\n%s\n%s\n</svg>\n'
+            % (w, h, w, h, escape(title), escape(desc), SANS, MONO, INK, body))
 
 
 # Rubber-stamp ink: a fine noise eats a little of the ink and roughens the edge.
@@ -72,10 +70,6 @@ def sans(x, y, s, size, fill, weight=400, extra="", anchor=None, ls=None, cls="s
     l = ' letter-spacing="%s"' % ls if ls is not None else ""
     return ('<text class="%s" x="%s" y="%s" font-size="%s" font-weight="%s" fill="%s"%s%s%s>%s</text>'
             % (cls, x, y, size, weight, fill, a, l, extra, escape(s)))
-
-
-def serif(x, y, s, size, fill, weight=400, extra="", anchor=None, ls=None):
-    return sans(x, y, s, size, fill, weight, extra, anchor, ls, cls="r")
 
 
 def mark(x, y, size, fill):
@@ -148,82 +142,91 @@ def search_bar(x, y, w, h, q, term, size, c, stamp_size, lift=0.10, animate=True
 
 
 # --------------------------------------------------------------------------
-# 1. The masthead: the problem in two lines, and the stamp.
+# 1. The masthead: the problem in two lines, and a held search.
 # --------------------------------------------------------------------------
 
-HEAD1, HEAD2 = "Your agent guessed the answer.", "Then it searched for the guess."
-SUB = "customs holds that search before it runs. An open-source hook for Claude Code."
-EXAMPLE = ("Seattle therapist rate around $250", "around $250")
+HEAD1, HEAD2 = "Your AI agent made up a number.", "Then it searched for proof."
+SUB = "customs catches the made-up part before the search goes out."
+TAGS = "LOCAL  \u00b7  INSTANT  \u00b7  ZERO DEPENDENCIES  \u00b7  OPEN SOURCE"
+EXAMPLE = ("senior engineer salary Berlin \u20ac85,000", "\u20ac85,000")
+
+
+def head(x, y, s, size, fill, anchor=None):
+    """Display type: system sans, heavy, tight."""
+    return sans(x, y, s, size, fill, 720, anchor=anchor, ls=round(-size * 0.035, 2))
 
 
 def hero(t):
     c = THEMES[t]
-    W, H = 960, 364
-    lw = 451 * 34 / 72.0
-    b = [lockup("%.1f" % ((W - lw) / 2), 4, 34, c["ink"]),
-         serif(W / 2, 122, HEAD1, 50, c["ink"], anchor="middle", ls=-0.8),
-         serif(W / 2, 182, HEAD2, 50, c["muted"], anchor="middle", ls=-0.8, extra=' font-style="italic"')]
-    b += search_bar(170, 222, 620, 66, EXAMPLE[0], EXAMPLE[1], 19, c, 19)
-    b.append(sans(W / 2, 334, SUB, 17, c["muted"], anchor="middle"))
+    W, H = 960, 392
+    lw = 451 * 32 / 72.0
+    b = [lockup("%.1f" % ((W - lw) / 2), 4, 32, c["ink"]),
+         head(W / 2, 118, HEAD1, 46, c["ink"], "middle"),
+         head(W / 2, 172, HEAD2, 46, c["faint"], "middle")]
+    b += search_bar(150, 210, 660, 68, EXAMPLE[0], EXAMPLE[1], 19, c, 19)
+    b.append(sans(W / 2, 330, SUB, 18, c["muted"], anchor="middle"))
+    b.append(mono(W / 2, 368, TAGS, 11, c["faint"], 500, ' letter-spacing="1.2"', anchor="middle"))
     return svg(W, H, "\n".join(b), "customs",
-               "customs. Your agent guessed the answer. Then it searched for the guess. The search "
-               "'Seattle therapist rate around $250' is held. " + SUB)
+               "customs. " + HEAD1 + " " + HEAD2 + " The search 'senior engineer salary Berlin \u20ac85,000' is held. "
+               + SUB)
 
 
 # --------------------------------------------------------------------------
-# 2. How it happens, in three steps.
+# 2. Why it matters: the loop a made-up number goes through.
 # --------------------------------------------------------------------------
 
 def story(t):
     c = THEMES[t]
-    W, H, cw, gap = 960, 240, 288, 48
+    W, H, cw, gap = 960, 244, 288, 48
     on_ink = THEMES["dark" if t == "light" else "light"]
     b = []
 
-    def head(x, n, label, ring, fg, muted):
+    def step(x, n, label, ring, fg, muted):
         b.append('<circle cx="%d" cy="38" r="11.5" stroke="%s"/>' % (x + 38, ring))
         b.append(sans(x + 38, 42.5, str(n), 12, fg, 650, anchor="middle"))
         b.append(mono(x + 58, 42, label, 11, muted, 500, ' letter-spacing="1"'))
 
+    def notes(x, strong, weak, fg, muted):
+        b.append(sans(x + 28, 196, strong, 14, fg, 650))
+        b.append(sans(x + 28, 216, weak, 14, muted))
+
     # 1. You ask
     x = 0
     b.append('<rect x="0.5" y="0.5" width="%d" height="%d" rx="16" fill="%s" stroke="%s"/>' % (cw - 1, H - 1, c["card"], c["line"]))
-    head(x, 1, "YOU ASK", c["line"], c["text"], c["muted"])
-    for j, ln in enumerate(("\u201cWhat\u2019s the 95th", "percentile therapist", "rate in Seattle?\u201d")):
-        b.append(serif(x + 28, 96 + j * 29, ln, 21, c["ink"]))
-    b.append(sans(x + 28, 208, "No number in the question.", 13.5, c["muted"]))
+    step(x, 1, "YOU ASK", c["line"], c["text"], c["muted"])
+    for j, ln in enumerate(("What do senior", "engineers make", "in Berlin?")):
+        b.append(head(x + 28, 96 + j * 28, ln, 22, c["ink"]))
+    notes(x, "No number in the question.", "You want the real figure.", c["text"], c["muted"])
 
-    # 2. Your agent searches
+    # 2. Your agent searches its guess
     x = cw + gap
     b.append('<rect x="%d.5" y="0.5" width="%d" height="%d" rx="16" fill="%s" stroke="%s"/>' % (x, cw - 1, H - 1, c["card"], c["line"]))
-    head(x, 2, "YOUR AGENT SEARCHES", c["line"], c["text"], c["muted"])
+    step(x, 2, "YOUR AGENT SEARCHES", c["line"], c["text"], c["muted"])
     size, adv = 16.5, 16.5 * CW
-    b.append(mono(x + 28, 100, "Seattle therapist", size, c["text"]))
-    b.append(mono(x + 28, 129, "rate around", size, c["text"]))
-    gx = x + 28 + 12 * adv
-    b.append('<rect x="%.1f" y="%.1f" width="%.1f" height="26" rx="5" fill="%s"/>' % (gx - 4, 129 - 19, 4 * adv + 8, c["redbg"]))
-    b.append(mono("%.1f" % gx, 129, "$250", size, c["red"], 600))
-    b.append(sans(x + 28, 190, "Nobody said $250.", 13.5, c["text"], 600))
-    b.append(sans(x + 28, 208, "The agent guessed it, then searched for it.", 13.5, c["muted"]))
+    b.append(mono(x + 28, 96, "senior engineer", size, c["text"]))
+    b.append(mono(x + 28, 124, "salary Berlin", size, c["text"]))
+    b.append('<rect x="%.1f" y="%.1f" width="%.1f" height="26" rx="5" fill="%s"/>' % (x + 24, 152 - 19, 7 * adv + 8, c["redbg"]))
+    b.append(mono(x + 28, 152, "\u20ac85,000", size, c["red"], 600))
+    notes(x, "Nobody said \u20ac85,000.", "The agent made it up.", c["text"], c["muted"])
 
-    # 3. customs
+    # 3. You get it back
     x = 2 * (cw + gap)
     b.append('<rect x="%d" y="0" width="%d" height="%d" rx="16" fill="%s"/>' % (x, cw, H, c["tile"]))
-    head(x, 3, "CUSTOMS", on_ink["line"], c["tileink"], on_ink["muted"])
-    b.append(stamp(x + cw - 54, 39, "HELD", on_ink["red"], rot=-8, size=12, extra=slam()))
-    b.append(sans(x + 28, 92, "Searches instead", 13.5, on_ink["muted"]))
-    b.append(mono(x + 28, 122, "Seattle therapist rate", 16.5, c["tileink"]))
-    b.append(sans(x + 28, 190, "Real data first.", 13.5, c["tileink"], 600))
-    b.append(sans(x + 28, 208, "The guess stays at the border.", 13.5, on_ink["muted"]))
+    step(x, 3, "YOU GET BACK", on_ink["line"], c["tileink"], on_ink["muted"])
+    b.append(head(x + 28, 96, "\u201cAbout \u20ac85,000.\u201d", 22, c["tileink"]))
+    b.append('<rect x="%d.5" y="114.5" width="92" height="24" rx="12" stroke="%s"/>' % (x + 28, on_ink["line"]))
+    b.append('<path d="M%d 127l3 3l6 -6" stroke="%s" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
+             % (x + 39, on_ink["muted"]))
+    b.append(mono(x + 54, 131, "3 SOURCES", 10.5, on_ink["muted"], 500, ' letter-spacing="0.6"'))
+    notes(x, "Its own guess,", "now with citations.", c["tileink"], on_ink["muted"])
 
-    # arrows
     for ax in (cw + gap / 2, 2 * cw + gap * 1.5):
         b.append('<path d="M%.1f %dh14m-5 -5l5 5l-5 5" stroke="%s" stroke-width="1.6" stroke-linecap="round" '
                  'stroke-linejoin="round"/>' % (ax - 7, H / 2, c["faint"]))
-    return svg(W, H, "\n".join(b), "How search smuggling happens",
-               "1. You ask: what's the 95th percentile therapist rate in Seattle? No number in the question. "
-               "2. Your agent searches 'Seattle therapist rate around $250'. Nobody said $250; the agent guessed it. "
-               "3. customs holds it. Searches instead: 'Seattle therapist rate'.")
+    return svg(W, H, "\n".join(b), "How a made-up number becomes a finding",
+               "1. You ask what senior engineers make in Berlin, with no number. 2. Your agent searches "
+               "'senior engineer salary Berlin \u20ac85,000'; nobody said \u20ac85,000. 3. You get back 'about "
+               "\u20ac85,000' with three sources: its own guess, now with citations.")
 
 
 # --------------------------------------------------------------------------
@@ -261,48 +264,7 @@ def runs(t):
 
 
 # --------------------------------------------------------------------------
-# 4. What it catches: five queries, each stamped.
-# --------------------------------------------------------------------------
-
-CATCHES = [
-    ("Seattle therapist hourly rate around $250", "$250", True, "Nobody gave the agent $250."),
-    ("best budget noise cancelling headphones under $100", "under $100", True, "You said \u201cbudget\u201d, not $100."),
-    ("peloton overpriced", "overpriced", True, "The wording assumes the answer."),
-    ("average rent 1-bedroom Austin TX 2026", None, False, "Nothing guessed."),
-    ("iPhone 16 price $799", "$799", False, "$799 came from a page the agent had read."),
-]
-
-
-def catches(t):
-    c = THEMES[t]
-    W, row = 960, 76
-    H = row * len(CATCHES) + 2
-    b = ['<rect x="0.5" y="0.5" width="959" height="%d" rx="16" fill="%s" stroke="%s"/>' % (H - 1, c["card"], c["line"])]
-    for i, (q, term, held, why) in enumerate(CATCHES):
-        y0 = i * row + 1
-        if i:
-            b.append('<path d="M24 %d.5H936" stroke="%s"/>' % (y0, c["line2"]))
-        base = y0 + 33
-        if term and held:
-            parts, _, _ = guessed(28, base, q, term, 15.5, c["text"], c["red"])
-            b += parts
-        elif term:
-            i0 = q.index(term)
-            tx = 28 + i0 * 15.5 * CW
-            tw = len(term) * 15.5 * CW
-            b.append(mono(28, base, q, 15.5, c["text"]))
-            b.append('<rect x="%.1f" y="%.1f" width="%.1f" height="1.4" fill="%s"/>' % (tx, base + 4, tw, c["muted"]))
-        else:
-            b.append(mono(28, base, q, 15.5, c["text"]))
-        b.append(sans(28, base + 22, why, 12.5, c["muted"]))
-        b.append(stamp(880, y0 + row / 2, "HELD" if held else "CLEARED",
-                       c["red"] if held else c["ink"], rot=-6 if held else 0, size=10.5 if held else 9.5))
-    return svg(W, H, "\n".join(b), "What customs holds and clears",
-               "; ".join("%s: %s (%s)" % (q, "held" if h else "cleared", w) for q, _, h, w in CATCHES))
-
-
-# --------------------------------------------------------------------------
-# 5. The demo: the recorded run, in a macOS window on paper, on a 14 s loop.
+# 4. The demo: the recorded run, in a macOS window on paper, on a 14 s loop.
 # --------------------------------------------------------------------------
 
 DUR = 14.0
@@ -491,13 +453,14 @@ def social():
          '<rect width="%d" height="%d" fill="url(#dots)"/>' % (W, H),
          '<rect width="%d" height="%d" fill="url(#g)"/>' % (W, H),
          lockup(80, 80, 32, c["ink"]),
-         mono(1200, 104, "OPEN SOURCE  \u00b7  FOR CLAUDE CODE", 13, c["muted"], 500, anchor="end"),
-         serif(76, 236, HEAD1, 74, c["ink"], ls=-1.4),
-         serif(76, 322, HEAD2, 74, c["muted"], ls=-1.4, extra=' font-style="italic"')]
-    b += search_bar(80, 384, 800, 88, EXAMPLE[0], EXAMPLE[1], 25, c, 25, lift=0.14, animate=False)
-    b.append(sans(920, 420, "customs holds that search", 21, c["ink"], 600, ls=-0.2))
-    b.append(sans(920, 450, "before it runs.", 21, c["muted"], ls=-0.2))
+         mono(1200, 104, "OPEN SOURCE  \u00b7  FOR AI AGENTS", 13, c["muted"], 500, anchor="end"),
+         head(78, 238, HEAD1, 62, c["ink"]),
+         head(78, 314, HEAD2, 62, c["faint"])]
+    b += search_bar(80, 378, 830, 88, EXAMPLE[0], EXAMPLE[1], 25, c, 25, lift=0.14, animate=False)
+    b.append(sans(950, 414, "customs catches it", 21, c["ink"], 650, ls=-0.3))
+    b.append(sans(950, 444, "before it goes out.", 21, c["muted"], ls=-0.3))
     b.append(mono(80, 556, "github.com/hedayat-farahi786/customs", 14, c["faint"], 500))
+    b.append(mono(1200, 556, "LOCAL \u00b7 INSTANT \u00b7 ZERO DEPENDENCIES", 13, c["faint"], 500, anchor="end"))
     return svg(W, H, "\n".join(b), "customs", "customs. " + HEAD1 + " " + HEAD2)
 
 
@@ -509,7 +472,6 @@ def main():
         files["demo-%s.svg" % t] = demo(t)
         files["story-%s.svg" % t] = story(t)
         files["runs-%s.svg" % t] = runs(t)
-        files["catches-%s.svg" % t] = catches(t)
     for name, data in files.items():
         with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(data)
