@@ -31,7 +31,7 @@
 
 <p align="center"><img src="docs/demo.gif" alt="customs holding a guessed price in a Claude Code web search, then printing its report" width="820"></p>
 
-<p align="center"><sub>A real, unscripted <code>claude -p</code> run (Sonnet), rendered from its event stream. Nobody mentioned a price, but the agent decided "budget" meant <code>under $100</code> and searched for that. It did the same in 9 of 9 recordings.</sub></p>
+<p align="center"><sub>A real, unscripted <code>claude -p</code> run (Sonnet), rendered from its event stream. Nobody mentioned a price, but the agent decided "budget" meant <code>under $100</code> and searched for that. It did the same in 12 of 12 recordings.</sub></p>
 
 <table>
   <tr>

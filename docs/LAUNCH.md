@@ -38,7 +38,7 @@ Customs is a small open-source hook for Claude Code that reads every web search 
 
 Things we learned building it:
 
-- In a small pilot (30 research tasks, 60 runs each for Haiku and Sonnet in Claude Code), 12% of runs smuggled a guess. That's less than in Shapiro's study, and it's often subtle. Asked for "budget noise-cancelling headphones", Sonnet decided on its own that budget meant "under $100" and searched for that, in 9 of 9 recordings.
+- In a small pilot (30 research tasks, 60 runs each for Haiku and Sonnet in Claude Code), 12% of runs smuggled a guess. That's less than in Shapiro's study, and it's often subtle. Asked for "budget noise-cancelling headphones", Sonnet decided on its own that budget meant "under $100" and searched for that, in 12 of 12 recordings.
 - Most naive detectors drown in false positives: occupation codes like 21-1013, "top 5%" when the user said "95th percentile", product names in "which X" questions. On 669 labeled real queries, the default checks are 94% precise (17/18) with no misses found. The labels are in the repo.
 
 The benchmark harness is in the repo, so anyone with API keys can run the same 30 tasks on GPT, Gemini or open models. Every query is published so anyone can re-score it. There's also an opt-in `customs report --share`, which posts just your model, search count and percentage to a community leaderboard.

@@ -57,6 +57,8 @@ try:
     FALLBACK_CMAPS = [_cmap(p) for p in FALLBACK_PATHS]
 except ImportError:  # fontTools is optional; without it, symbols may show as boxes
     MONO_CMAP, FALLBACK_CMAPS = None, []
+    sys.stderr.write("note: fontTools is not installed, so symbols the monospace font lacks (such as the "
+                     "hand in 'held this search') will render as boxes. pip install fonttools\n")
 
 
 def font_for(c, bold):
@@ -209,7 +211,7 @@ def main(src, dst, idle=2.0, last=8.0):
         f.write("file '%s'\n" % frames[-1][0])
     subprocess.check_call(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0",
                            "-i", listing, "-vf",
-                           "split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];"
+                           "split[a][b];[a]palettegen=max_colors=128:stats_mode=full[p];"
                            "[b][p]paletteuse=dither=none", "-loop", "0", dst])
 
 
