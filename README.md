@@ -36,7 +36,7 @@
 <table>
   <tr>
     <td align="center" width="33%"><h3>$274 vs $447</h3>The agents' average answer vs the real figure, across 1,075 runs of 11 models in <a href="https://www.danshapiro.com/blog/2026/12/search-smuggling/">Shapiro's study</a></td>
-    <td align="center" width="33%"><h3>79%</h3>of runs put a guess into their searches at the highest reasoning setting</td>
+    <td align="center" width="33%"><h3>79%</h3>of runs put a price into their searches at the highest thinking level (197 of 250), up from 32% at the lowest</td>
     <td align="center" width="33%"><h3>94%</h3>precision for customs on 669 labeled real search queries, no misses found</td>
   </tr>
 </table>
@@ -67,13 +67,13 @@ That's it. Ask Claude Code a research question as usual, then run `customs repor
 
 ## The problem: search smuggling
 
-Ask an AI agent *"What hourly rate puts a therapist in Seattle at the 95th percentile?"* Many agents don't start by collecting data. They guess first, then search for the guess:
+Ask an AI agent *"What hourly rate puts a therapist in Seattle at the 95th percentile?"* Many agents don't start by collecting data. They guess first, then search for the guess. For example:
 
 ```
 WebSearch("Seattle therapist hourly rate around $250")
 ```
 
-The search engine returns pages that mention `$250`, and the agent reports its guess back to you as a finding. Dan Shapiro [named this **search smuggling**](https://www.danshapiro.com/blog/2026/12/search-smuggling/) and measured it on exactly this question. The Medicare 95th percentile is **$447**. Across 1,075 runs of 11 models, the agents' answers averaged **$274**, and more than half the runs put a guessed price into their queries. At the highest reasoning setting, 79% did.
+The search engine returns pages that mention `$250`, and the agent reports its guess back to you as a finding. Dan Shapiro [named this **search smuggling**](https://www.danshapiro.com/blog/2026/12/search-smuggling/) and measured it on exactly this question. He ran 11 models (GPT via Codex, Claude via Claude Code, Gemini via Antigravity), 25 times at each of four thinking levels. In 579 of the 1,075 runs, the agent put a price into its searches. The share rose from 32% at the lowest thinking level to 79% at the highest. The agents' answers averaged **$274**; the real figure is **$447**.
 
 Checking citations doesn't catch this, because the cited pages really do say $250. Only the queries show it.
 
@@ -193,9 +193,9 @@ customs makes no network calls and no model calls. Everything stays in `~/.custo
 
 ## Credits and related work
 
-- **[Dan Shapiro](https://www.danshapiro.com/blog/2026/12/search-smuggling/)** named search smuggling, measured it, and showed that a prompt line ("read this post first") cut smuggled queries from 42/131 to 0/190 in his runs. Prompts help, but a hook enforces the rule whatever the model does.
+- **[Dan Shapiro](https://www.danshapiro.com/blog/2026/12/search-smuggling/)** named search smuggling, measured it across 11 models, and reported a change that cut smuggled queries from 42 of 131 to 0 of 190 in his tests. customs enforces the rule in a hook, whatever the model does.
 - **[unbiased-research](https://github.com/rbaranov/unbiased-research)** by rbaranov is a skill plus an optional hook that asks a small LLM to judge each query. It can catch guesses without numbers, at the cost of a model call (about 5 s) per search. customs is deterministic, local and instant, grounds terms in what the agent actually read, and adds rewrite mode and receipts. They work well together.
-- **[WARP](https://arxiv.org/abs/2605.24245)** (Cornell Tech) showed that about 13 planted words on Reddit can steer deep research reports. A source-poisoning check is on the roadmap.
+- **[WARP](https://arxiv.org/abs/2605.24245)** (Zhang, Triedman and Shmatikov) showed that appending as few as 13 words to a single Reddit page got the attacker's text cited in 38–51% of deep-research reports on that topic. A source-poisoning check is on the roadmap.
 - The word list is derived from [SCOWL](http://wordlist.aspell.net/) ([license](licenses/SCOWL.txt)).
 
 ## Roadmap

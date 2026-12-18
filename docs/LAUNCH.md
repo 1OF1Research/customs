@@ -20,7 +20,10 @@ All of these are on https://github.com/hedayat-farahi786/customs.
    - That opens a pre-filled issue. Click **Create**. Within a minute the **Actions** tab runs "community leaderboard" and your row appears in `docs/community.html`.
 
 Before posting:
-- Check these facts against [Shapiro's post](https://www.danshapiro.com/blog/2026/12/search-smuggling/), since it couldn't be reached from the build machine: the Seattle therapist question, $447 vs $274, 1,075 runs, 11 models, 79% at the highest setting, and his prompt fix (42/131 → 0/190).
+- **Facts.** The figures in README.md were checked against excerpts of [Shapiro's post](https://www.danshapiro.com/blog/2026/12/search-smuggling/) and the [WARP abstract](https://arxiv.org/abs/2605.24245). Both sites were blocked from the build machine, so the excerpts came through a search engine.
+  - **Confirmed:** 11 models (4 GPT via Codex, 4 Claude via Claude Code, 3 Gemini via Antigravity); 25 runs × 4 thinking levels; 1,075 runs; 13,248 searches; 579 of 1,075 runs with a price in a query; 32% at Low rising to 79% at XHigh (197 of 250); answers averaged $274 against a real $447; a change that took smuggled queries from 42/131 to 0/190; "checking links isn't enough". For WARP: as few as 13 words on one Reddit page, cited in 38–51% of reports.
+  - **Not confirmed, so removed from the docs:** that $447 is a Medicare figure, and what exactly the 42/131 → 0/190 change was.
+  - Read the post once yourself before posting, and don't add claims beyond these.
 - Post on a weekday morning, US Eastern time, and stay in the thread for the first few hours.
 
 ## Show HN
@@ -44,7 +47,7 @@ Repo: https://github.com/hedayat-farahi786/customs
 
 ## Reply in Shapiro's HN thread
 
-Thanks for naming this. We turned your definition into a deterministic Claude Code hook. It checks each search query for amounts that neither the user nor any page the agent had already read supplied, then warns, blocks, or rewrites. A prompt line helps, but a hook enforces the rule whatever the model does. Code, and 669 labeled real queries: https://github.com/hedayat-farahi786/customs
+Thanks for naming this. We turned your definition into a deterministic Claude Code hook. It checks each search query for amounts that neither the user nor any page the agent had already read supplied, then warns, blocks, or rewrites. A prompt can help, but a hook enforces the rule whatever the model does. Code, and 669 labeled real queries: https://github.com/hedayat-farahi786/customs
 
 ## Short post (X / LinkedIn)
 

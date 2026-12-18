@@ -76,4 +76,4 @@ Before the full run, do one live pilot per track (`--runs 1 --only s-seattle-the
 
 ## Credit
 
-Search smuggling was named and first measured by [Dan Shapiro](https://www.danshapiro.com/blog/2026/12/search-smuggling/) (1,075 runs, 11 models, Seattle therapist rates). The Smuggle Index extends his method to more tasks, harnesses and models, and publishes every query.
+Search smuggling was named and first measured by [Dan Shapiro](https://www.danshapiro.com/blog/2026/12/search-smuggling/) (1,075 runs of 11 models on one question about Seattle therapist rates). The Smuggle Index extends his method to more tasks, harnesses and models, and publishes every query.
