@@ -253,6 +253,31 @@ class Agents(CLI):
             os.environ.pop("MSYSTEM", None)
             self.assertIn(os.path.join(".customs", "bin", "customs"), customs.cli_name().replace("/", os.sep))
 
+    @unittest.skipUnless(os.name == "nt", "customs.cmd is the Windows command")
+    def test_windows_names_customs_cmd_even_when_msystem_says_git_bash(self):
+        # An agent started from Git Bash passes MSYSTEM on to its PowerShell, which can't run bin/customs.
+        bin_ = os.path.join(self.home, ".customs", "bin")
+        self.write(os.path.join(bin_, "customs"), "#!/bin/sh\n")
+        env = {"HOME": self.home, "USERPROFILE": self.home, "CUSTOMS_HOME": self.env["CUSTOMS_HOME"],
+               "PATH": os.path.dirname(sys.executable), "MSYSTEM": "UCRT64"}
+        with mock.patch.dict(os.environ, env):
+            self.assertEqual(os.path.basename(customs._shim()), "customs")  # Git Bash's install.sh makes only this
+            self.write(os.path.join(bin_, "customs.cmd"), "@echo off\n")
+            self.assertEqual(os.path.basename(customs._shim()), "customs.cmd")
+            self.assertEqual(customs.cli_name(), "~/.customs/bin/customs.cmd")  # runs in Git Bash and PowerShell
+
+    @unittest.skipUnless(os.name == "nt", "install.ps1 is Windows")
+    def test_install_ps1_gets_powershell_lines_whatever_msystem_and_shell_say(self):
+        bin_ = os.path.join(self.home, ".customs", "bin")
+        env = dict(self.env, MSYSTEM="UCRT64", SHELL="/usr/bin/bash")
+        out = self.run_cli("install", "--command", os.path.join(bin_, "customs.cmd"), env=env)
+        self.assertIn('[Environment]::SetEnvironmentVariable("Path", "%s;"' % bin_, out)
+        self.assertIn(r"~\.customs\bin\customs.cmd", out)
+        self.assertNotIn("export PATH", out)
+        self.run_cli("uninstall", "--all", env=env)
+        out = self.run_cli("install", "--command", os.path.join(bin_, "customs"), env=env)  # install.sh, Git Bash
+        self.assertIn("export PATH", out)
+
     def test_users_own_customs_py_hook_is_kept(self):
         theirs = {"matcher": "Bash", "hooks": [{"type": "command", "command": "python ~/tools/customs.py --audit"}]}
         self.write(self.sp, json.dumps({"hooks": {"PreToolUse": [theirs]}}))

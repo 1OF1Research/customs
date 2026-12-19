@@ -188,6 +188,7 @@
         & $py $script install --command $shim @extra
         if ($LASTEXITCODE -ne 0) { Stop-Install "setup did not finish (exit code $LASTEXITCODE)." }
         if (-not $wasOnPath) {
+            if ($env:CUSTOMS_NO_MODIFY_PATH) { Write-Host "  Your PATH was left unchanged (CUSTOMS_NO_MODIFY_PATH is set)." -ForegroundColor DarkGray }
             # Started with -c or -File (from CMD: powershell -c "irm ... | iex"), this PowerShell ends
             # with the script, and so does its PATH change: the person types in the shell that started it.
             $ownProcess = $false

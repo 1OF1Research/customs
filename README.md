@@ -88,7 +88,7 @@ Your agent can install it for you:
     <img src="docs/readme/prompt-light.svg" width="100%" alt="Claude Code, Codex, Gemini CLI and OpenCode">
 </picture>
 
-**2. Paste this and press Enter.** Your agent reads the install guide and the installer, then asks to run it: allow it.
+**2. Paste this and press Enter.** Your agent reads the install guide, then asks to run the installer: allow it.
 
 ```text
 Install customs by following https://github.com/HedayatFarahi/customs/blob/main/INSTALL.md
@@ -97,9 +97,9 @@ Install customs by following https://github.com/HedayatFarahi/customs/blob/main/
 **3. Restart your agent.** That's it: every web search is now checked.<br>
 <sub>Using Codex? Type <code>/hooks</code> in Codex and approve customs once.</sub>
 
-<a name="claude-chat"></a>**Using a regular Claude chat** (claude.ai, or a chat in the Claude app)? A chat can't run customs' check, but it can use the customs skill: the same rule, as instructions Claude follows. Download [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) and upload it under **Customize → Skills**, with **Settings → Capabilities → Code execution and file creation** turned on.
+<a name="claude-chat"></a>**Using a regular Claude chat** (claude.ai, or a chat in the Claude app)? A chat can't run customs' check, but it can use the customs skill: the same rule, as instructions Claude follows. Download [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) and upload it in Claude under **Plugins → Add → Upload plugin** (in an older sidebar: **Customize → Skills**), with code execution turned on in Settings (**Code execution and file creation**, or **Create and edit files**).
 
-<sub>Unlike the hook, the skill can't stop a guessed search. In our test, Claude searched with a price nobody gave in 21 of 24 research runs without it, and 0 of 24 with it.</sub>
+<sub>Unlike the hook, the skill can't stop a guessed search. In a pilot in Claude Code (4 questions, 4 runs each for Haiku and Sonnet), Claude searched with an amount nobody gave in 27 of 32 runs without the skill, and 0 of 32 with it. When the user gave a budget, it kept it in 8 of 8 runs.</sub>
 
 <details>
 <summary><b>Prefer the terminal?</b> Install it with one line</summary>
@@ -253,7 +253,7 @@ It checks web search, web fetch and MCP search tools (Exa, Tavily, Perplexity, B
 | How often agents guess (pilot) | 30 research tasks, 2 runs each, in Claude Code, counted by customs' checks | Haiku and Sonnet: **7 of 60 runs each (12%)**, 95% CI 6–22% |
 | Four models, Dec 18 | The same 30 tasks, 1 run each, default effort, without customs | Runs with a guess in a search: Opus 7/30 · Fable 6/30 · Sonnet 4/30 · Haiku 3/30 |
 | Seattle question | Shapiro's question, in our own Claude Code runs | Runs with a guess in a search: Haiku 2 of 3 · Sonnet 1 of 8 · Opus (high effort) 0 of 6 |
-| The customs skill (pilot) | The 3 questions agents guessed on most, 4 runs each for Haiku and Sonnet in Claude Code, with and without the skill; customs only observing | Runs with a guess in a search: **21 of 24 without the skill → 0 of 24 with it**. Searches per run barely changed (2.3 → 2.2) |
+| The customs skill (pilot) | The 4 questions agents guessed on most, 4 runs each for Haiku and Sonnet in Claude Code, with and without the skill; customs only observing | Runs with a guess in a search: **27 of 32 without the skill → 0 of 32 with it**. A budget the user gave stayed in the search in 8 of 8 runs either way. Answers with prices: 40 of 40 → 36 of 40 |
 | Warn mode | The with-customs half of the four-model run | Answers barely changed at this sample size. Told the user customs caught a guess: Sonnet 3 of 3 · Opus 1 of 5 · Haiku and Fable none |
 
 A pilot on Claude models, not a ranking. Labels were made with Claude; human labels are welcome. Everything is in [`bench/`](bench/).
@@ -276,7 +276,8 @@ A pilot on Claude models, not a ranking. Labels were made with Claude; human lab
 | Claude Code plugin | `claude plugin marketplace add HedayatFarahi/customs && claude plugin install customs@customs` | Yes, the same hook |
 | Your own agent (Python) | `from customs import check` before each search | Yes, wherever your code calls it |
 | Any language (Node, shell, PowerShell) | `customs check --json "<query>" -c "<context>"` | Yes, wherever your code calls it |
-| Cursor | - | Not yet. A hook is on the roadmap |
+| Claude chats, other agents with skills | the customs skill: [INSTALL.md](INSTALL.md) | No: the skill asks the agent to keep guesses out, but can't stop a search |
+| Cursor | the customs skill: [INSTALL.md](INSTALL.md) | Not by a hook yet: the skill asks it to. A hook is on the roadmap |
 <!-- agents:end -->
 
 The Claude Code plugin replaces the install line; use one, not both. On Windows it needs Git for Windows, and in Windows PowerShell 5.1 you run its two commands one at a time, without `&&`. With the plugin, change the mode with `/customs:mode block` and see what it caught with `/customs:report`. Remove it: `claude plugin uninstall customs@customs`.

@@ -225,5 +225,21 @@ def time_now():
     return time.strftime("%Y-%m-%dT%H:%M:%S+0000")
 
 
+class SkillEval(unittest.TestCase):
+    def test_skill_use_is_read_from_the_session_transcript(self):
+        # The --output-format json result never holds tool calls, so the transcript is where they are.
+        import skill_eval
+        home = tempfile.mkdtemp()
+        d = os.path.join(home, ".claude", "projects", "C--work")
+        os.makedirs(d)
+        call = {"type": "tool_use", "name": "Skill", "input": {"skill": "customs"}}
+        with open(os.path.join(d, "s1.jsonl"), "w", encoding="utf-8") as f:
+            f.write(json.dumps({"message": {"role": "assistant", "content": [call]}}) + "\n")
+            f.write(json.dumps({"message": {"role": "assistant", "content": [dict(call, name="WebSearch")]}}) + "\n")
+            f.write("not json\n")
+        self.assertEqual(skill_eval.skill_calls(home, "s1"), 1)
+        self.assertEqual(skill_eval.skill_calls(home, "other"), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -39,7 +39,7 @@ import sys
 import time
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-__version__ = "0.4.2"
+__version__ = "0.4.3"
 
 MODES = ("off", "observe", "warn", "block", "rewrite")
 DEFAULT_MODE = "warn"
@@ -1673,6 +1673,8 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
     if flagged:
         all_findings = [f for c in flagged for f in c[2]]
         first_loc, first_text, first_findings = flagged[0][:3]
+        # Codex sends several queries at once: quote each one the guesses came from, not just the first.
+        quoted = '" and "'.join(dict.fromkeys(c[1] for c in flagged))
         suggestion = strip_guesses(first_text, first_findings)
         signature = json.dumps([tool, sorted(queries)], sort_keys=True)
         only_names = not any(_rewritable(c[2]) for c in flagged)
@@ -1689,7 +1691,7 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
                 "systemMessage": agent_message("warn", all_findings, neutral, tool, agent),
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
-                    "additionalContext": model_message("warn", first_text, all_findings, neutral, label),
+                    "additionalContext": model_message("warn", quoted, all_findings, neutral, label),
                 },
             }
         elif mode == "block" and (signature in st["blocked"] or _was_blocked(sid, signature)):
@@ -1697,7 +1699,7 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
             output = {"systemMessage": agent_message("retry", all_findings, neutral, tool, agent),
                       "hookSpecificOutput": {
                           "hookEventName": "PreToolUse",
-                          "additionalContext": model_message("warn", first_text, all_findings, neutral, label),
+                          "additionalContext": model_message("warn", quoted, all_findings, neutral, label),
                       }}
         elif mode == "block" or (mode == "rewrite" and len(suggestion.split()) < 2):
             action = "blocked"
@@ -1887,14 +1889,16 @@ def handle_gemini_aftertool(inp, cfg):
 # ---- Codex CLI: the same events as Claude Code (developers.openai.com/codex/hooks). Web search is
 # the local "webrun" tool, its queries in search_query[].q; MCP tools keep Claude Code's names.
 CODEX_SEARCH_TOOLS = ("webrun", "web_search")
+CODEX_SEEN = "codex-seen"
 
 
 def handle_codex_pretooluse(inp, cfg):
     tool = inp.get("tool_name") or ""
     if tool not in CODEX_SEARCH_TOOLS and not re.match(HOOK_MATCHER, tool):
         return None
-    out = handle_pretooluse(dict(inp, tool_name="WebSearch" if tool in CODEX_SEARCH_TOOLS else tool,
-                                 tool_label=tool), cfg, agent="Codex")
+    search = tool in CODEX_SEARCH_TOOLS  # "webrun" is Codex's internal name: the model reads "web search"
+    out = handle_pretooluse(dict(inp, tool_name="WebSearch" if search else tool,
+                                 tool_label="web search" if search else tool), cfg, agent="Codex")
     if not out:
         return None
     if out.get("systemMessage"):
@@ -1926,10 +1930,24 @@ HANDLERS = {
 }
 
 
+def _mark_codex_seen():
+    """Codex skips a hook nobody approved with /hooks, and says nothing. This file tells doctor that Codex
+    has run customs' hook since it was last written to hooks.json."""
+    p = path(CODEX_SEEN)
+    if not os.path.exists(p):
+        try:
+            os.makedirs(home_dir(), exist_ok=True)
+            open(p, "w").close()
+        except OSError:
+            pass
+
+
 def run_hook(agent=None):
     """Entry point for every hook (agent: "codex" for Codex's). Never breaks the agent: fails open."""
     inp = None
     try:
+        if agent == "codex":
+            _mark_codex_seen()
         raw = sys.stdin.buffer.read() if hasattr(sys.stdin, "buffer") else sys.stdin.read()
         # -sig: an event piped through PowerShell 5.1 starts with a BOM, and must still be checked.
         inp = json.loads(raw.decode("utf-8-sig", "replace") if isinstance(raw, bytes) else raw.lstrip("\ufeff"))
@@ -2217,10 +2235,16 @@ def _ps_call(cmd):
 
 
 def _shim():
-    """The installers' command, as they printed it: bin/customs for sh and Git Bash, customs.cmd for
-    Windows; None if there is none."""
-    shim = os.path.join(home_dir(), "bin", "customs" if _posix_shell() else "customs.cmd")
-    return shim if os.path.isfile(shim) else None
+    """The installers' command: bin/customs for sh, customs.cmd on Windows; None if there is none.
+    customs.cmd runs in Git Bash, PowerShell and CMD alike, so it comes first even when MSYSTEM says Git
+    Bash (an agent started from Git Bash passes MSYSTEM on to its PowerShell, which can't run bin/customs).
+    Git Bash's install.sh makes only bin/customs."""
+    names = ("customs",) if os.name != "nt" else ("customs.cmd", "customs") if _posix_shell() else ("customs.cmd",)
+    for n in names:
+        shim = os.path.join(home_dir(), "bin", n)
+        if os.path.isfile(shim):
+            return shim
+    return None
 
 
 def _shim_broken(shim):
@@ -3089,9 +3113,12 @@ AGENTS = (
     {"id": "cli", "name": "Any language (Node, shell, PowerShell)", "status": "library", "detect": "",
      "setup": "`customs check --json \"<query>\" -c \"<context>\"`",
      "checked": "Yes, wherever your code calls it"},
+    {"id": "skill", "name": "Claude chats, other agents with skills", "status": "skill", "detect": "",
+     "setup": "the customs skill: [INSTALL.md](INSTALL.md)",
+     "checked": "No: the skill asks the agent to keep guesses out, but can't stop a search"},
     {"id": "cursor", "name": "Cursor", "status": "roadmap", "detect": "command:cursor|command:cursor-agent|dir:~/.cursor",
-     "setup": "-", "found": "no customs hook yet; call customs check from your code",
-     "checked": "Not yet. A hook is on the roadmap"},
+     "setup": "the customs skill: [INSTALL.md](INSTALL.md)", "found": "no customs hook yet; use the customs skill",
+     "checked": "Not by a hook yet: the skill asks it to. A hook is on the roadmap"},
 )
 
 
@@ -3165,7 +3192,7 @@ def render_agents(color=False, unicode_ok=True):
     """`customs agents`: every agent customs knows, and which of them are on this machine."""
     s = Style(color, unicode_ok)
     word = {"hook": "every search checked by a hook", "plugin": "the same hook, as a plugin",
-            "library": "checked where your code calls it"}
+            "library": "checked where your code calls it", "skill": "the customs skill: asks, can't stop a search"}
     w = max(len(a["name"]) for a in AGENTS)
     out = [""]
     for a in AGENTS:
@@ -3249,8 +3276,19 @@ def codex_hooks(script=None):
 
 def codex_install(uninstall=False, dry_run=False, script=None):
     """Add (or remove) customs' hooks in Codex's hooks.json. Returns what happened, or None."""
-    return _json_hooks_install("codex", os.path.join(codex_home(), "hooks.json"), lambda: codex_hooks(script),
-                               uninstall, dry_run)
+    hp = os.path.join(codex_home(), "hooks.json")
+
+    def read():
+        try:
+            with open(hp, "rb") as f:
+                return f.read()
+        except OSError:
+            return None
+    before = read()
+    result = _json_hooks_install("codex", hp, lambda: codex_hooks(script), uninstall, dry_run)
+    if result and not dry_run and not _failed(result) and read() != before:
+        _rm(path(CODEX_SEEN))  # a changed hook waits for /hooks again until Codex runs it; an unchanged one doesn't
+    return result
 
 
 LEFT_ALONE = "; left it alone"  # every result that means "this agent is not set up" ends with it
@@ -3489,14 +3527,19 @@ def _rmdir(p):
         pass
 
 
+_POWERSHELL = []  # [True] while `install --command ...customs.cmd` runs: install.ps1 is PowerShell
+
+
 def _posix_shell():
+    if os.name == "nt" and _POWERSHELL:
+        return False  # an agent started from Git Bash passes MSYSTEM on to the PowerShell it runs
     return os.name != "nt" or bool(os.environ.get("MSYSTEM"))  # Git Bash counts
 
 
 def _shown(p):
     """A path as the person's shell writes it: ~ for home; / in Git Bash."""
     t = _tilde(p)
-    return t.replace("\\", "/") if os.name == "nt" and os.environ.get("MSYSTEM") else t
+    return t.replace("\\", "/") if os.name == "nt" and _posix_shell() else t
 
 
 def path_line(folder):
@@ -4233,9 +4276,9 @@ def doctor():
                 row(warn_, label, err + where, again)
             elif off_:
                 row(warn_, label, "set up, but " + off_[0], off_[1])
-            elif aid == "codex":
+            elif aid == "codex" and not project and not os.path.exists(path(CODEX_SEEN)):
                 row(ok, label, "on, and it caught a test guess " +
-                    s.dim("· approve it once in Codex: /hooks"))
+                    s.dim("· not run by Codex yet: approve it with /hooks"))
             else:
                 row(ok, label, "on, and it caught a test guess" + (s.dim(where) if len(setups) > 1 else ""))
     if plugin:
@@ -4640,6 +4683,8 @@ def main(argv):
         return 0
     # install, uninstall
     dry = bool(opts.get("--dry-run")) or os.environ.get("CUSTOMS_DRY_RUN", "") not in ("", "0")
+    if os.name == "nt" and str(opts.get("--command") or "").lower().endswith(".cmd"):
+        _POWERSHELL[:] = [True]  # from install.ps1: PowerShell lines, whatever MSYSTEM and SHELL say
     return install(opts.get("--project"), uninstall=(cmd == "uninstall"), command=opts.get("--command"),
                    dry_run=dry, script=opts.get("--script"),
                    everything=bool(opts.get("--all") or opts.get("--purge")))

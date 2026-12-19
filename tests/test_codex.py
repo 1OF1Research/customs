@@ -46,6 +46,16 @@ class CodexHook(unittest.TestCase):
         self.assertIn("customs", out["hookSpecificOutput"]["additionalContext"])
         self.assertNotIn("permissionDecision", out["hookSpecificOutput"])
 
+    def test_warn_quotes_each_guessed_query_and_says_web_search(self):
+        # Codex batches queries: the note must quote the one each guess came from, in plain words.
+        out = self.search("road bike reviews", "best road bike under $800", "road bike under $1200 RTINGS",
+                          mode="warn")
+        ctx = out["hookSpecificOutput"]["additionalContext"]
+        self.assertIn('your web search "best road bike under $800" and "road bike under $1200 RTINGS" ran', ctx)
+        self.assertNotIn("webrun", ctx)
+        self.assertIn("customs stopped this web search", self.search("best road bike under $800")
+                      ["hookSpecificOutput"]["permissionDecisionReason"])
+
     def test_rewrite_changes_only_the_guessed_query(self):
         out = self.search("road bike reviews", "best road bike under $800", mode="rewrite")
         qs = out["hookSpecificOutput"]["updatedInput"]["search_query"]
@@ -115,6 +125,44 @@ class CodexInstall(unittest.TestCase):
         self.run_customs("uninstall")
         with open(self.hooks, encoding="utf-8") as f:
             self.assertEqual(json.load(f), theirs)
+
+
+class CodexNotApprovedYet(unittest.TestCase):
+    """Codex skips a hook nobody approved with /hooks and says nothing: doctor must tell."""
+
+    def setUp(self):
+        self.home = tempfile.mkdtemp()
+        self.env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, PYTHONIOENCODING="utf-8", NO_COLOR="1",
+                        XDG_CONFIG_HOME=os.path.join(self.home, ".config"), CUSTOMS_NO_MODIFY_PATH="1",
+                        CUSTOMS_HOME=os.path.join(self.home, ".customs"), CODEX_HOME=os.path.join(self.home, ".codex"))
+        for k in ("CUSTOMS_MODE", "MSYSTEM"):
+            self.env.pop(k, None)
+        self.env["PATH"] = os.pathsep.join(d for d in self.env.get("PATH", "").split(os.pathsep)
+                                           if ".customs" not in d and os.path.join(".local", "bin") not in d)
+        os.makedirs(os.path.join(self.home, ".codex"))  # Codex is detected by its folder
+        self.seen = os.path.join(self.home, ".customs", "codex-seen")
+
+    def tearDown(self):
+        shutil.rmtree(self.home, ignore_errors=True)
+
+    def run_customs(self, *args, stdin=None):
+        return subprocess.run([sys.executable, SCRIPT] + list(args), env=self.env, capture_output=True,
+                              input=stdin, timeout=120).stdout.decode("utf-8")
+
+    def test_doctor_says_codex_has_not_run_the_hook_until_it_does(self):
+        self.run_customs("install")
+        self.assertIn("not run by Codex yet: approve it with /hooks", self.run_customs("doctor"))
+        self.assertFalse(os.path.exists(self.seen))  # doctor's own test runs in a throwaway home
+        self.run_customs("hook", "codex", stdin=json.dumps(
+            {"hook_event_name": "UserPromptSubmit", "session_id": "c1", "prompt": "hi"}).encode())
+        self.assertTrue(os.path.exists(self.seen))
+        out = self.run_customs("doctor")
+        self.assertNotIn("not run by Codex yet", out)
+        self.assertRegex(out, r"Codex CLI\s+on, and it caught a test guess")
+        self.run_customs("install")  # nothing changed in hooks.json, so Codex's approval still holds
+        self.assertTrue(os.path.exists(self.seen))
+        self.run_customs("uninstall")  # a changed hook needs /hooks again
+        self.assertFalse(os.path.exists(self.seen))
 
 
 if __name__ == "__main__":

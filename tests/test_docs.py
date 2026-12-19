@@ -109,6 +109,22 @@ class Skill(unittest.TestCase):
             self.assertNotRegex(text, r"<[a-zA-Z]+>")  # no XML tags
             self.assertLess(len(text.splitlines()), 500)
 
+    def test_frontmatter_parses_as_strict_yaml(self):
+        # Lenient loaders (Claude Code, Codex, Gemini CLI, OpenCode) read anything; strict YAML, as on
+        # GitHub, rejects an unquoted value with ": " or " #" in it, or one that starts with a YAML indicator.
+        for name in os.listdir(os.path.join(ROOT, "skills")):
+            front = re.match(r"---\n(.*?)\n---\n", read("skills", name, "SKILL.md"), re.S).group(1)
+            for line in front.splitlines():
+                self.assertRegex(line, r"^[a-z][a-z0-9_-]*: \S", line)  # one key: value per line
+                value = line.split(": ", 1)[1]
+                if value[0] in "'\"":
+                    self.assertTrue(value.endswith(value[0]) and len(value) > 1, line)
+                    continue
+                self.assertNotIn(": ", value, "quote this value: " + line)
+                self.assertNotIn(" #", value, "quote this value: " + line)
+                self.assertNotIn(value[0], "-?:,[]{}#&*!|>%@`", line)
+                self.assertFalse(value.endswith(":"), line)
+
 
 class Changelog(unittest.TestCase):
     def test_newest_comes_first(self):

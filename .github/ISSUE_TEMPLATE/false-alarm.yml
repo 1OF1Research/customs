@@ -29,4 +29,4 @@ body:
     id: version
     attributes:
       label: Version and agent
-      placeholder: customs 0.4.2, Claude Code (or Gemini CLI, or your own agent)
+      placeholder: customs 0.4.3, Claude Code (or Gemini CLI, or your own agent)

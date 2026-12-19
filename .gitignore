@@ -3,3 +3,4 @@ __pycache__/
 .customs/
 bench/runs/
 bench/corpus_runs/
+docs/_*.html

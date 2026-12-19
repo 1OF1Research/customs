@@ -2,6 +2,27 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.4.3 — 2026-12-19
+
+The skill:
+
+- It keeps an amount the user gave in the search ("my budget is $150"). Before, it sometimes dropped it.
+- It looks up each product's price by name once it has candidates, so answers still give prices.
+- It applies to any web search, not only price questions, and its header is valid YAML for strict parsers.
+- Re-measured in a pilot in Claude Code (4 questions, 4 runs each for Haiku and Sonnet): runs with a guess in a search went from 27 of 32 without the skill to 0 of 32 with it. With the user's own $150, 8 of 8 runs kept it either way. `bench/skill_eval.py` now checks that the skill was loaded and includes that control.
+
+Installing:
+
+- INSTALL.md, the guide agents follow, needs fewer commands. If an agent's safety rules refuse the install command, it stops and gives the user the line to paste.
+- Agents with Agent Skills get the skill's `SKILL.md` to save unchanged; chat assistants get `customs-skill.zip`.
+- The upload path in Claude is Plugins → Add → Upload plugin (Customize → Skills in an older sidebar).
+- On Windows, hints name `customs.cmd`, which runs in PowerShell, CMD and Git Bash alike.
+- `install.ps1` says when it left PATH unchanged (`CUSTOMS_NO_MODIFY_PATH`).
+- `customs doctor` says when Codex hasn't run the hook yet: approve it with `/hooks`. Reinstalling without changes keeps that approval.
+- The Codex note says "web search", and lists each flagged search when Codex batches several.
+- The agents table lists the skill route for Claude chats, Cursor and other agents with skills.
+- SECURITY.md says fixes go into the latest release.
+
 ## 0.4.2 — 2026-12-19
 
 - A customs skill for Claude chats, where hooks can't run: upload `customs-skill.zip` from the release in

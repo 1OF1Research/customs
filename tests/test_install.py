@@ -209,6 +209,16 @@ class InstallPs1(Installers, unittest.TestCase):
                                    errors="replace", stdin=subprocess.DEVNULL, timeout=60)
                 self.assertEqual((r.returncode, r.stdout.split()[:1]), (0, ["customs"]), (m.group(1), r.stdout, r.stderr))
 
+    def test_from_an_agent_started_in_git_bash_it_still_prints_powershell_lines(self):
+        # The agent's PowerShell inherits MSYSTEM and SHELL from Git Bash; install.ps1 still runs in PowerShell.
+        home = os.path.join(self.tmp.name, "home")
+        code, out = self.run_installer(self.env(home, MSYSTEM="UCRT64", SHELL="/usr/bin/bash"))
+        self.assertEqual(code, 0, out)
+        self.assertIn("[Environment]::SetEnvironmentVariable", out)
+        self.assertNotIn("export PATH", out)
+        self.assertIn("Your PATH was left unchanged (CUSTOMS_NO_MODIFY_PATH is set).", out)
+        self.assertIn("customs.cmd", out)
+
 
 if __name__ == "__main__":
     unittest.main()

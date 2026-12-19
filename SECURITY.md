@@ -8,6 +8,8 @@ Please don't open a public issue. Use GitHub's private vulnerability reporting i
 
 Helpful details: the version (`customs --version`), your OS, and the steps or input that trigger the problem.
 
+Fixes go into the latest release only. To update, install again.
+
 ## What customs does and doesn't do
 
 - It makes **no network calls** and **no model calls**. The only exception is `customs report --share`, which opens a pre-filled GitHub issue in your browser, and nothing is sent until you click Create.

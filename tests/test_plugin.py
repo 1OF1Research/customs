@@ -35,6 +35,13 @@ class Plugin(unittest.TestCase):
         with open(os.path.join(PLUGIN, ".claude-plugin", "plugin.json"), encoding="utf-8") as f:
             p = json.load(f)
         self.assertTrue(os.path.exists(os.path.join(PLUGIN, p["icon"])))
+        self.assertEqual(p["network"]["hosts"], [])  # customs reaches no host: said so for directory review
+
+    def test_plugin_readme_says_how_to_install_it(self):
+        with open(os.path.join(PLUGIN, "README.md"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("claude plugin marketplace add HedayatFarahi/customs", text)
+        self.assertIn("claude plugin install customs@customs", text)
 
     def test_report_command_has_no_inline_shell_or_preapproved_tools(self):
         with open(os.path.join(PLUGIN, "commands", "report.md"), encoding="utf-8") as f:
