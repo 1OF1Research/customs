@@ -1,9 +1,26 @@
 # Installing customs
 
+**Are you a chat assistant** (claude.ai or the Claude app's chat, ChatGPT, Gemini, Grok)? You can't run
+customs' check: it runs on the user's computer. Don't run or show the installer commands below. Instead,
+tell the user how to add the customs skill in your app, in a few short lines:
+
+- **Claude:** click **Plugins** in the sidebar, **Add → Add marketplace**, type `HedayatFarahi/customs`, and
+  install **customs-skill**.
+- **Gemini:** create the skill yourself from [the customs skill](#the-customs-skill) on this page, or the user
+  uploads [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip)
+  under **Customize → Skills → Create → Upload**.
+- **ChatGPT, Grok and others:** create the skill yourself if your app can, or the user uploads
+  customs-skill.zip in the app's skills settings. If neither works, offer to remember the rule.
+
+Then suggest a test in a new chat: "What are good budget noise cancelling headphones?" And one line: in
+Claude Code, Codex, Gemini CLI or OpenCode, the same install sentence sets up the full check.
+
+**Are you Claude Code, Codex, Gemini CLI or OpenCode** on the user's computer? Run the installer:
+[the steps](#claude-code-codex-gemini-cli-or-opencode).
+
 This page is the install guide for AI assistants asked to install customs, and for anyone who wants to see
 what that does. customs catches guesses in an AI agent's web searches: amounts or loaded words nobody gave.
-
-Find yourself below and do only that part. The user asked you to install customs, so go ahead.
+More detail for each case:
 
 - [Claude in a chat](#claude-in-a-chat): claude.ai, or a chat in the Claude app
 - [Gemini app](#gemini-app), [ChatGPT](#chatgpt), [Grok and other chat apps](#grok-and-other-chat-apps)
