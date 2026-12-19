@@ -2,6 +2,10 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Answers end with one customs line, on a line of its own, starting with customs' mark: `[█] customs caught 2 guesses in my searches: "$100", "overpriced"`. With the hook, customs writes that line itself, counting every guess it caught since the user's last question, so the count is exact. With the skill, the agent writes it in the same form, or `[█] customs: no guesses in my searches`.
+
 ## 0.4.7 — 2026-12-20
 
 - The Claude Code plugin steps aside when customs' own hook is set up in Claude Code, so each search is checked, logged and reported once. Installing the plugin on claude.ai also turns it on in Claude Code, so people with both got every search twice, and a plugin from before 0.4.6 logged a stopped search as "sent on retry".

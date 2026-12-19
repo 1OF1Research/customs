@@ -1661,6 +1661,13 @@ def model_message(outcome, query, findings, neutral="", tool="WebSearch"):
             "not \"a hook\" or \"the search hook\"). For example: " + ex)
 
 
+def closing_line(guesses):
+    """The line the agent ends its answer with: written by customs, so the count is exact."""
+    n = len(guesses)
+    shown = ", ".join('"%s"' % g for g in guesses[:5]) + (", ..." if n > 5 else "")
+    return "[\u2588] customs caught %d %s in my searches: %s" % (n, "guess" if n == 1 else "guesses", shown)
+
+
 def handle_pretooluse(inp, cfg, agent="Claude"):
     tool = inp.get("tool_name", "")
     label = inp.get("tool_label") or tool  # the agent's own name for the tool, for the model
@@ -1755,7 +1762,19 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
                 },
             }
 
-    if new_block or seen != (st["offsets"], st.get("models") or {}):
+    caught_now = [f["text"] for c in flagged for f in c[2]] if flagged and mode != "observe" else []
+    if caught_now:
+        # Every guess caught since the user's last question, the parallel searches' too.
+        fresh = read_json(state_path(sid), {})
+        before = fresh.get("turn_guesses") if isinstance(fresh, dict) else None
+        st["turn_guesses"] = list(dict.fromkeys((before if isinstance(before, list) else
+                                                 st.get("turn_guesses") or []) + caught_now))
+        hso = (output or {}).get("hookSpecificOutput")
+        if isinstance(hso, dict) and hso.get("additionalContext"):
+            hso["additionalContext"] += (
+                " End your answer with this line, on a line of its own, copied exactly: %s (If customs "
+                "gives you a newer line later, use that one instead.)" % closing_line(st["turn_guesses"]))
+    if caught_now or new_block or seen != (st["offsets"], st.get("models") or {}):
         # Searches run in parallel: re-read what the others saved since, so a signature another
         # search just blocked is not lost (the last writer would otherwise win).
         fresh = read_json(state_path(sid), {})
@@ -1764,6 +1783,8 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
                 st["blocked"] = fresh["blocked"]
             if "pending" in fresh:
                 st["pending"] = fresh["pending"]
+            if isinstance(fresh.get("turn_guesses"), list):
+                st["turn_guesses"] = list(dict.fromkeys(fresh["turn_guesses"] + (st.get("turn_guesses") or [])))
         if new_block and new_block not in st["blocked"]:
             st["blocked"] = (st["blocked"] + [new_block])[-50:]
             _mark_blocked(sid, new_block)
@@ -1798,6 +1819,7 @@ def handle_userpromptsubmit(inp, cfg):
         ev = state_evidence(st)
         ev.add(prompt[:MAX_PROMPT], "user")  # a huge paste must not cost the hook its time budget
         store_evidence(st, ev)
+        st["turn_guesses"] = []  # the closing line counts the guesses of one answer
         save_state(sid, st)
     return None
 
@@ -3129,7 +3151,7 @@ AGENTS = (
     {"id": "cli", "name": "Any language (Node, shell, PowerShell)", "status": "library", "detect": "",
      "setup": "`customs check --json \"<query>\" -c \"<context>\"`",
      "checked": "Yes, wherever your code calls it"},
-    {"id": "skill", "name": "Claude chats, other agents with skills", "status": "skill", "detect": "",
+    {"id": "skill", "name": "Claude chats, Gemini, Grok, other agents with skills", "status": "skill", "detect": "",
      "setup": "the customs skill: [INSTALL.md](INSTALL.md)",
      "checked": "No: the skill asks the agent to keep guesses out, but can't stop a search"},
     {"id": "cursor", "name": "Cursor", "status": "roadmap", "detect": "command:cursor|command:cursor-agent|dir:~/.cursor",

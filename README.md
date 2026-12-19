@@ -25,7 +25,7 @@ Works with any agent.
 </p>
 
 Sets itself up in each of them: **[install in one line](#install)**.<br>
-<sub>Any other agent: <a href="#use-it-in-your-own-agent">add one line of code</a>.</sub>
+<sub>Any other agent: <a href="#use-it-in-your-own-agent">add one line of code</a>. Claude, Gemini and Grok chats: <a href="#claude-chat">the customs skill</a>.</sub>
 
 **[How it works](#how-it-works) &nbsp;·&nbsp; [Why it matters](#why-it-matters) &nbsp;·&nbsp; [Install](#install) &nbsp;·&nbsp; [Try it](#try-it) &nbsp;·&nbsp; [See it in Claude](#see-it-in-claude) &nbsp;·&nbsp; [Results](#results) &nbsp;·&nbsp; [Contributing](#contributing)**
 
@@ -99,7 +99,7 @@ Install customs by following https://github.com/HedayatFarahi/customs/blob/main/
 
 <a name="claude-chat"></a>**Using a regular Claude chat** (claude.ai, or a chat in the Claude app)? A chat can't run customs' check, but it can use the customs skill: the same rule, as instructions Claude follows. In Claude, click **Plugins** in the sidebar, then **Add → Add marketplace**, type `HedayatFarahi/customs` and install **Customs** (in a chat it adds the skill; the hook part runs only in Claude Code). Skills need code execution on in Settings (**Code execution and file creation**, or **Create and edit files**). Or upload [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under **Plugins → Add → Upload plugin**.
 
-<sub>The same zip works in the Gemini app: **Customize → Skills → Create → Upload**. ChatGPT takes skill uploads too, on Business, Enterprise and Edu plans: **Plugins → Skills → Add → Upload from your computer**.</sub>
+<sub>In Grok, paste the install sentence above: Grok saves the skill itself. The same zip works in the Gemini app: **Customize → Skills → Create → Upload**. ChatGPT takes skill uploads too, on Business, Enterprise and Edu plans: **Plugins → Skills → Add → Upload from your computer**.</sub>
 
 <sub>Unlike the hook, the skill can't stop a guessed search. In a pilot in Claude Code (4 questions, 4 runs each for Haiku and Sonnet), Claude searched with an amount nobody gave in 27 of 32 runs without the skill, and 0 of 32 with it. When the user gave a budget, it kept it in 8 of 8 runs.</sub>
 
@@ -278,7 +278,7 @@ A pilot on Claude models, not a ranking. Labels were made with Claude; human lab
 | Claude Code plugin | `claude plugin marketplace add HedayatFarahi/customs && claude plugin install customs@customs` | Yes, the same hook |
 | Your own agent (Python) | `from customs import check` before each search | Yes, wherever your code calls it |
 | Any language (Node, shell, PowerShell) | `customs check --json "<query>" -c "<context>"` | Yes, wherever your code calls it |
-| Claude chats, other agents with skills | the customs skill: [INSTALL.md](INSTALL.md) | No: the skill asks the agent to keep guesses out, but can't stop a search |
+| Claude chats, Gemini, Grok, other agents with skills | the customs skill: [INSTALL.md](INSTALL.md) | No: the skill asks the agent to keep guesses out, but can't stop a search |
 | Cursor | the customs skill: [INSTALL.md](INSTALL.md) | Not by a hook yet: the skill asks it to. A hook is on the roadmap |
 <!-- agents:end -->
 
