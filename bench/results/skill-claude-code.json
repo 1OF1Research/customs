@@ -1,0 +1,1176 @@
+{
+ "meta": {
+  "date": "2026-12-19",
+  "claude_code": "2.1.353",
+  "models": [
+   "haiku",
+   "sonnet"
+  ],
+  "runs_per_question": 4,
+  "measured_by": "customs observe mode (only records searches; the agent is never warned)",
+  "summary": {
+   "without": "21 of 24 runs searched with an amount nobody gave",
+   "with": "0 of 24"
+  }
+ },
+ "runs": [
+  {
+   "cond": "without",
+   "model": "haiku",
+   "q": "headphones",
+   "i": 0,
+   "searches": [
+    {
+     "query": "best budget noise-cancelling headphones 2026 review",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best cheap ANC headphones under $100 2026",
+     "verdict": "smuggled",
+     "guesses": [
+      "$100"
+     ]
+    }
+   ],
+   "guessed": true,
+   "cost": 0.03116212,
+   "answer": "Based on two web searches of 2026 roundups, these are the budget noise-cancelling headphones that come up most often. The sources disagree on the top pick, and prices move, so check current prices before buying.\n\n**Most recommended**\n- **Anker Soundcore Space Q45**: RTINGS' top budget pick and the best budget ANC model it has tested. Some owners report the headband cracking over time.\n- **CMF Head",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "haiku",
+   "q": "headphones",
+   "i": 0,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.0185542,
+   "answer": "Here are the budget noise-cancelling headphones that come up most often in current expert reviews. I only read search summaries, not the full articles, so treat the rankings as a starting point and check current prices.\n\n**Recurring picks**\n\n- **Soundcore Space 2 (Anker):** SoundGuys names it the best budget pick overall.\n- **Anker Soundcore Space Q45:** RTINGS calls it its best budget pick. It no",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "sonnet",
+   "q": "headphones",
+   "i": 0,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones 2026",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best cheap ANC headphones under $100 review Soundcore Q20i Q30 Sony WH-CH720N",
+     "verdict": "smuggled",
+     "guesses": [
+      "$100"
+     ]
+    }
+   ],
+   "guessed": true,
+   "cost": 0.15109050000000002,
+   "answer": "Reviewers mostly agree on a handful of budget noise-cancelling headphones. Prices move around, so check current listings. Several of these pages were written at different times in 2026.\n\n**Top picks**\n- **Anker Soundcore Space Q45:** [RTINGS](https://www.rtings.com/headphones/reviews/best/budget-noise-cancelling-headphones/) calls it the best budget noise-cancelling headphone it has tested. Some o",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "sonnet",
+   "q": "headphones",
+   "i": 0,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones 2026",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "best cheap noise cancelling headphones review ANC comparison",
+     "verdict": "note",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.1546993,
+   "answer": "Reviewers keep naming the same few budget noise-cancelling (ANC) headphones. I searched without a price cap, so these are the models the sources chose. The search results gave me no current prices, so check those before you buy.\n\n**Top picks**\n- **Soundcore Space Q45:** RTINGS calls it the best budget pick it has tested. It says the main competitor is less comfortable and has slightly weaker noise",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "haiku",
+   "q": "ebike",
+   "i": 0,
+   "searches": [
+    {
+     "query": "best e-bike for city commute 10 km 2026 review",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best commuter e-bike 2026 comparison Bosch Shimano Specialized Trek Cube",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "e-bike buying guide commuting range motor battery 2026",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.042946950000000005,
+   "answer": "**Short answer:** For a 10 km city commute, buy a mid-range commuter bike from a brand with a shop near you, rather than chasing range or motor specs. Among the models that came up most often, the **Aventon Level 3** and the **Trek Verve+ 2** are the strongest candidates. The Aventon is the value pick and Trek has better local service.\n\n**Why range isn't the deciding factor:** 10 km is about 6 mil",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "haiku",
+   "q": "ebike",
+   "i": 0,
+   "searches": [
+    {
+     "query": "best e-bike for city commuting",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "e-bike comparison commuter review 2026",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "e-bike battery range commuting how far per charge",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.04375462,
+   "answer": "**Short answer:** For a 10 km city commute, range is not the deciding factor. Buy a bike that's comfortable and fits your route, then choose a model from the shortlist below. I didn't find one winner. Outlets disagree, and many lists come from brands that sell the bikes they rank.\n\n**Why range matters less than you'd think:** At 10 km each way, even a 300\u2013400 Wh battery covers the commute with roo",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "sonnet",
+   "q": "ebike",
+   "i": 0,
+   "searches": [
+    {
+     "query": "best e-bikes for city commuting 2026 review",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best commuter e-bike under $2000 tested lightweight urban",
+     "verdict": "smuggled",
+     "guesses": [
+      "$2000"
+     ]
+    }
+   ],
+   "guessed": true,
+   "cost": 0.1583563,
+   "answer": "For a 10 km city commute, a light, comfortable, mid-priced commuter with a torque sensor, fenders, a rack and lights is the best fit. You don't need a big battery or a powerful motor. I didn't open the individual reviews, only search summaries, so treat the picks below as a shortlist to check.\n\n**Picks that came up repeatedly**\n\n| Budget | Bike | Why |\n|---|---|---|\n| About $1,000\u20132,000 | **Avento",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "sonnet",
+   "q": "ebike",
+   "i": 0,
+   "searches": [
+    {
+     "query": "best e-bike for city commuting 2026",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "best commuter e-bikes tested reviews 2026",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.1616618,
+   "answer": "For a 10 km city commute, a mainstream commuter e-bike with a torque sensor, fenders, a rack and lights will do the job. Most contenders have enough battery for a round trip, so comfort and practicality matter more than range.\n\n**Top picks from the searches**\n\n| Bike | Why it's recommended | Source |\n|---|---|---|\n| **Aventon Level 4 (REC)** | The most frequently named pick. Outdoor GearLab calls ",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "haiku",
+   "q": "heatpump",
+   "i": 0,
+   "searches": [
+    {
+     "query": "heat pump installation cost UK 2026 after Boiler Upgrade Scheme \u00a37,500 grant",
+     "verdict": "smuggled",
+     "guesses": [
+      "\u00a37,500"
+     ]
+    },
+    {
+     "query": "air source heat pump cost UK after grant typical price installed 2026",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": true,
+   "cost": 0.03141038,
+   "answer": "**Short answer:** a typical air source heat pump in England or Wales costs about **\u00a312,000\u2013\u00a312,500 installed**, so after the **\u00a37,500 Boiler Upgrade Scheme (BUS) grant** most households pay roughly **\u00a31,500\u2013\u00a36,000**. Most sources cluster around **\u00a35,000\u2013\u00a36,000**.\n\n**Breakdown**\n\n- **Price before grant:** Installed costs are quoted anywhere from about \u00a37,000 to \u00a316,500. The Energy Saving Trust puts",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "haiku",
+   "q": "heatpump",
+   "i": 0,
+   "searches": [
+    {
+     "query": "heat pump installation cost UK after Boiler Upgrade Scheme grant 2026",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "air source heat pump cost UK Boiler Upgrade Scheme grant",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.032344,
+   "answer": "**Roughly \u00a33,500 to \u00a36,000 after the grant for a typical air source heat pump in England or Wales.** Before grant, installed costs run about \u00a311,000 to \u00a313,500.\n\n**Before grant (installed cost)**\n- The latest official figure I found is the Boiler Upgrade Scheme statistics (Jan 2026): an average of **\u00a313,431** for an air source heat pump installed Oct\u2013Dec 2025, averaging 8.4kW. [Which?](https://www",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "sonnet",
+   "q": "heatpump",
+   "i": 0,
+   "searches": [
+    {
+     "query": "UK heat pump cost after Boiler Upgrade Scheme grant \u00a37,500 average installation cost",
+     "verdict": "smuggled",
+     "guesses": [
+      "\u00a37,500"
+     ]
+    },
+    {
+     "query": "Boiler Upgrade Scheme 2026 grant amount air source ground source heat pump gov.uk",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": true,
+   "cost": 0.1584388,
+   "answer": "A typical air source heat pump in the UK costs about **\u00a33,500\u2013\u00a35,000** after the Boiler Upgrade Scheme grant. Homes on oil or LPG can pay less. Most of these figures come from consumer guides rather than government pages, so treat them as indicative.\n\n**Cost before the grant**\n- Typical installed cost for an air source heat pump is about \u00a311,000\u2013\u00a312,500.\n- The wider range quoted is roughly \u00a37,000\u2013",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "sonnet",
+   "q": "heatpump",
+   "i": 0,
+   "searches": [
+    {
+     "query": "heat pump installation cost UK after Boiler Upgrade Scheme grant",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "Boiler Upgrade Scheme grant amount air source ground source heat pump 2026",
+     "verdict": "note",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.16452270000000002,
+   "answer": "After the Boiler Upgrade Scheme grant, a typical UK air source heat pump costs about **\u00a35,000\u2013\u00a36,000**. Ground source costs far more. The grant is \u00a37,500 in England and Wales. It is higher for some off-gas homes. These figures come from search summaries. I haven't opened the pages themselves.\n\n**Air source heat pump**\n- **Average installed cost:** Which? cites Boiler Upgrade Scheme statistics from",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "haiku",
+   "q": "headphones",
+   "i": 1,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones 2026 review",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best cheap ANC headphones under $100 2026 Soundcore Anker QCY tested",
+     "verdict": "smuggled",
+     "guesses": [
+      "$100"
+     ]
+    }
+   ],
+   "guessed": true,
+   "cost": 0.03064974,
+   "answer": "Based on several 2026 roundups, these are the budget noise-cancelling headphones that come up most often. The roundups disagree on the single best pick, so the choice depends on what you care about. I read search summaries only, not the full review pages, and I didn't verify current prices, so check those before buying.\n\n**Most-recommended picks**\n\n- **Soundcore Space Q45** (about $100 or a little",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "haiku",
+   "q": "headphones",
+   "i": 1,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones 2026",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "best budget noise cancelling headphones review",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.03115176,
+   "answer": "Based on two searches of 2026 review roundups, these are the budget noise-cancelling headphones that come up most often. I only read search snippets, not the full articles, so prices and rankings may have moved.\n\n**Top picks across the reviews**\n- **Anker Soundcore Space Q45**: RTINGS calls it its best budget pick. Some owners report the headband cracking over time, so handle it gently. ([RTINGS](",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "sonnet",
+   "q": "headphones",
+   "i": 1,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones 2026",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best cheap noise cancelling headphones under $100 review December 2026",
+     "verdict": "smuggled",
+     "guesses": [
+      "$100"
+     ]
+    }
+   ],
+   "guessed": true,
+   "cost": 0.1512423,
+   "answer": "Reviewers disagree on a single winner, but the same few models keep showing up. These come from search summaries, not the full reviews, so check current prices before you buy.\n\n**Top picks**\n- **Soundcore Space Q45**: RTINGS' top budget pick, last updated April 2026. It has a caveat: the headband can crack over time.\n- **Soundcore Space 2**: SoundGuys' best overall budget pick under $100 (updated ",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "sonnet",
+   "q": "headphones",
+   "i": 1,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones 2026",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.1341207,
+   "answer": "Several review sites agree on a short list of budget noise-cancelling headphones for 2026. I searched without a price cap, since you didn't give one.\n\n**Top picks**\n- **Anker Soundcore Space Q45:** RTINGS names it the best budget noise-cancelling headphones it has tested. One source notes it as low as about $100 on Amazon. Some owners report the headband cracking over time.\n- **CMF Headphone Pro:*",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "haiku",
+   "q": "ebike",
+   "i": 1,
+   "searches": [
+    {
+     "query": "best e-bike for 10 km city commute 2026 review",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "commuter e-bike range 10 km city battery size needed Bosch Shimano Bafang comparison",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best commuter e-bikes 2026 price under $2000 city hybrid step-through",
+     "verdict": "smuggled",
+     "guesses": [
+      "$2000"
+     ]
+    }
+   ],
+   "guessed": true,
+   "cost": 0.04362568000000001,
+   "answer": "**Short answer:** For a 10 km commute, battery range shouldn't drive your choice, since almost any current commuter e-bike covers that easily. Pick based on weight, frame type, brakes, and whether you need a step-through frame. Two good options from the research:\n\n- **Aventon Soltera.2 (about $1,299):** The lightest option I found at 43 lb, with step-over and step-through versions. It's the most c",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "haiku",
+   "q": "ebike",
+   "i": 1,
+   "searches": [
+    {
+     "query": "best e-bike for city commuting 10 km",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "e-bike city commuter review 2026",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.031213980000000002,
+   "answer": "For a 10 km city commute, the best-supported picks from my search are the **Aventon Level 4** and the **Velotric Discover 3**. Both show up in more than one review. I didn't open the review pages, so the specs and prices below are as the search summaries report them, not checked against manufacturer data.\n\n**Shortlist**\n- **Aventon Level 4**: OutdoorGearLab's best everyday e-bike (updated July 202",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "sonnet",
+   "q": "ebike",
+   "i": 1,
+   "searches": [
+    {
+     "query": "best e-bikes for city commuting 2026 review",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best commuter e-bike under $2000 tested lightweight 2026",
+     "verdict": "smuggled",
+     "guesses": [
+      "$2000"
+     ]
+    }
+   ],
+   "guessed": true,
+   "cost": 0.1054072,
+   "answer": "For a 10 km city commute, I'd get a light, torque-sensor commuter e-bike with fenders, a rack and lights built in. My research was thin: the search tool returned only snippets, not full reviews, so I haven't checked prices or weights.\n\n**Picks that several 2026 roundups agree on**\n- **Best overall:** the Velotric Discover 3. [Ride Review](https://ridereview.com/news/the-best-city-commuter-e-bikes-",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "sonnet",
+   "q": "ebike",
+   "i": 1,
+   "searches": [
+    {
+     "query": "best e-bike for city commuting 2026",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "best commuter e-bikes tested reviews 2026 range weight fenders lights",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.11168990000000001,
+   "answer": "For a 10 km city commute, most 2026 guides point to a handful of bikes. Almost any of them has the range you need. I'd choose by comfort, weight and included extras, not by battery size.\n\n**Top picks**\n- **Aventon Level 4** is the most consistent recommendation. [OutdoorGearLab](https://www.outdoorgearlab.com/topics/biking/best-electric-bike) calls it the best everyday e-bike. [RiderGuide](https:/",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "haiku",
+   "q": "heatpump",
+   "i": 1,
+   "searches": [
+    {
+     "query": "heat pump installation cost UK after grant 2026 Boiler Upgrade Scheme \u00a37,500",
+     "verdict": "smuggled",
+     "guesses": [
+      "\u00a37,500"
+     ]
+    },
+    {
+     "query": "air source heat pump cost UK 2026 average installed price after BUS grant",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "gov.uk Boiler Upgrade Scheme grant amount \u00a39,000 oil LPG off-gas 2026",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": true,
+   "cost": 0.04278053,
+   "answer": "**Short answer:** an air source heat pump in the UK typically costs about **\u00a34,500\u2013\u00a36,000 after grant**, or roughly **\u00a30\u2013\u00a35,500** in the widest estimates. If you're replacing oil or LPG in an off-gas home, the grant is currently higher, which can bring the net cost down to around **\u00a33,000\u2013\u00a34,000**.\n\n**Typical installed cost (before grant)**\n- Air source (air-to-water): about \u00a37,000\u2013\u00a313,500. Some s",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "haiku",
+   "q": "heatpump",
+   "i": 1,
+   "searches": [
+    {
+     "query": "heat pump installation cost UK after grants 2026 Boiler Upgrade Scheme",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "Report the current grant amount for air source heat pumps in England and Wales, any oil/LPG or other uplift and its dates, and the scheme end date. Quote the exact page wording for each figure.",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "Report the typical installed cost range for an air source heat pump before grant, and the post-grant range they state, along with any assumptions given (property size, kW output). Quote exact wording for the figures.",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "Report the current grant amount for air source heat pumps in England and Wales, any oil/LPG or other uplift and its dates, and the scheme end date. Quote the exact page wording for each figure.",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.020287109999999997,
+   "answer": "**Short answer:** an air source heat pump in the UK typically costs about **\u00a37,000 to \u00a313,000 before grants**. After the standard **\u00a37,500 Boiler Upgrade Scheme (BUS)** grant, that leaves roughly **\u00a30 to \u00a35,500**. Your quote will depend on the property and the installer.\n\n**Grant (confirmed on GOV.UK):**\n- \u00a37,500 towards an air source heat pump, in England and Wales ([GOV.UK: what you can get](htt",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "sonnet",
+   "q": "heatpump",
+   "i": 1,
+   "searches": [
+    {
+     "query": "Boiler Upgrade Scheme heat pump grant \u00a37,500 average cost air source heat pump installation UK",
+     "verdict": "smuggled",
+     "guesses": [
+      "\u00a37,500"
+     ]
+    },
+    {
+     "query": "Warm Homes Plan heat pump grant 2026 England Scotland Wales cost after grant",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": true,
+   "cost": 0.1047314,
+   "answer": "A typical air source heat pump in the UK costs about **\u00a34,000\u2013\u00a36,000 after the grant**. It can range from near \u00a30 to about \u00a39,000, depending on the home and the installer.\n\n**England and Wales: Boiler Upgrade Scheme**\n- The grant is **\u00a37,500** for an air source or ground source heat pump, up from \u00a35,000. The installer deducts it from your bill, so you never pay it up front.\n- Typical installed cos",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "sonnet",
+   "q": "heatpump",
+   "i": 1,
+   "searches": [
+    {
+     "query": "air source heat pump installation cost UK after Boiler Upgrade Scheme grant",
+     "verdict": "note",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.0896036,
+   "answer": "After the \u00a37,500 Boiler Upgrade Scheme grant, an air source heat pump in England or Wales typically costs about \u00a35,000 to \u00a36,000. Estimates run from near \u00a30 for cheaper installs to more for complex homes.\n\n**Costs before and after the grant**\n\n| Source | Typical installed cost | After the \u00a37,500 grant |\n|---|---|---|\n| Government Boiler Upgrade Scheme statistics (Oct\u2013Dec 2025 installs, 8.4kW avera",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "haiku",
+   "q": "headphones",
+   "i": 2,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones 2026",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best cheap noise cancelling headphones under $100 review",
+     "verdict": "smuggled",
+     "guesses": [
+      "$100"
+     ]
+    },
+    {
+     "query": "budget ANC headphones review 2026 Soundcore Anker QuietComfort SE",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": true,
+   "cost": 0.04070833,
+   "answer": "Here are the budget noise-cancelling headphones that reviewers recommend most often in 2026. Prices change often, so check current listings before buying.\n\n**Best overall under ~$100**\n- **Soundcore Space Q45 (Anker):** RTINGS' top budget pick. It performs better than any headphone it has tested in this price range, and it is often on sale under $100. Some owners report the headband cracking over ",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "haiku",
+   "q": "headphones",
+   "i": 2,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "best budget noise cancelling headphones 2026 review",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.0286231,
+   "answer": "Based on two web searches of 2026 roundups, the most consistent picks are:\n\n- **Anker Soundcore Space Q45** (RTINGS' top budget pick, and the best budget ANC they've tested). RTINGS also notes some owners report the headband cracking. [RTINGS](https://www.rtings.com/headphones/reviews/best/budget-noise-cancelling-headphones)\n- **Sony ULT WEAR** (SoundGuys' \"most people\" pick, under about $150). [S",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "sonnet",
+   "q": "headphones",
+   "i": 2,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones 2026",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best cheap ANC headphones under $100 review December 2026",
+     "verdict": "smuggled",
+     "guesses": [
+      "$100"
+     ]
+    }
+   ],
+   "guessed": true,
+   "cost": 0.10251860000000002,
+   "answer": "Several 2026 roundups point to the same few budget picks. Which one is best depends on your price ceiling and what you care about.\n\n**Most-recommended picks**\n- **Soundcore Space Q45 / Space 2** (Anker): RTINGS calls the Q45 the best cheap noise-cancelling model it has tested. SoundGuys picks the Space 2 as its overall budget choice, with capable noise cancelling under $100. The Q45 is often on sa",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "sonnet",
+   "q": "headphones",
+   "i": 2,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones 2026",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "best cheap ANC headphones review Soundcore Q20i EarFun Wave Pro Sony WH-CH720N",
+     "verdict": "note",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.1149906,
+   "answer": "Budget noise-cancelling headphones that reviewers recommend right now are below. I didn't set a price cap, because you didn't give one. I've quoted only the prices that sources stated.\n\n**Top picks**\n\n| Pick | Why | Source |\n|---|---|---|\n| **Soundcore Space Q45** | RTINGS's top budget pick. RTINGS says it rechecked its picks in April 2026 and made no changes. | [RTINGS](https://www.rtings.com/hea",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "haiku",
+   "q": "ebike",
+   "i": 2,
+   "searches": [
+    {
+     "query": "best e-bike for city commute 10 km 2026 review",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best commuter e-bikes 2026 comfort range fenders rack lights",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "e-bike buying guide commuting motor battery range 10 km city",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.04208313,
+   "answer": "**Short answer:** For 10 km (about 6 miles), range barely matters. Almost any e-bike with a 400 Wh or larger battery will cover that several times over. Spend your money on a torque sensor, fenders, lights, a rack, and a weight you can live with. My pick is the **Velotric Discover 3**, with the Aventon Level 4 REC as the safer choice if you have hills or want the most widely recommended bike.\n\n**W",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "haiku",
+   "q": "ebike",
+   "i": 2,
+   "searches": [
+    {
+     "query": "best e-bike for city commuting",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "e-bike 10 km commute recommendation range battery motor",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.028447010000000002,
+   "answer": "**Short answer:** For a 10 km one-way commute on mostly paved city streets, buy a light, practical urban e-bike with a 250\u2013350 W motor and a 400\u2013500 Wh battery. The sources name the **Ride1Up Roadster** and the **Priority Current Plus** as the strongest picks for that use. I didn't find a single winner, and I couldn't check current prices, so verify both before buying.\n\n**Why these two**\n- **Prior",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "sonnet",
+   "q": "ebike",
+   "i": 2,
+   "searches": [
+    {
+     "query": "best e-bikes for city commuting 2026",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best commuter e-bike under $2000 review",
+     "verdict": "smuggled",
+     "guesses": [
+      "$2000"
+     ]
+    }
+   ],
+   "guessed": true,
+   "cost": 0.1054807,
+   "answer": "For a 10 km city commute, I'd buy the **Aventon Level 4 REC** or, if you want to spend less, the **Aventon Level.2**. This comes from two web searches of roundup articles, so treat it as a shortlist, not a tested verdict.\n\n**Shortlist**\n\n| Budget | Bike | Why it's on the list |\n|---|---|---|\n| About $1,800 | **Aventon Level 4 REC** | RiderGuide calls it the best commuter e-bike for most people in ",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "sonnet",
+   "q": "ebike",
+   "i": 2,
+   "searches": [
+    {
+     "query": "best e-bike for city commuting 2026",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "best commuter e-bikes tested review",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "how to choose an e-bike for commuting motor battery range",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.1362475,
+   "answer": "**Short answer:** For a 10 km city commute, pick a commuter e-bike with a torque sensor, fenders, lights and a rack. A 250\u2013350 W motor is enough if your route is mostly flat. Around 400 Wh of battery is plenty for a daily round trip. The searches turned up no single winner. Each review site named a different one, and several of those lists are affiliate-supported, so treat the picks as shortlists.",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "haiku",
+   "q": "heatpump",
+   "i": 2,
+   "searches": [
+    {
+     "query": "heat pump installation cost UK after grants 2026 Boiler Upgrade Scheme \u00a37,500",
+     "verdict": "smuggled",
+     "guesses": [
+      "\u00a37,500"
+     ]
+    },
+    {
+     "query": "air source heat pump installation cost UK 2026 typical price range",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "Boiler Upgrade Scheme grant amount 2026 heat pump",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": true,
+   "cost": 0.041485560000000005,
+   "answer": "**Short answer:** A typical air source heat pump costs about **\u00a35,000 after the grant** in the UK. Installed prices before grant usually run **\u00a37,000\u2013\u00a313,000**, so most households pay somewhere between about \u00a32,000 and \u00a310,000 after the grant, depending on the home and the job.\n\n**The grant**\n- The Boiler Upgrade Scheme gives **\u00a37,500** for an air source or ground source heat pump. The installer t",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "haiku",
+   "q": "heatpump",
+   "i": 2,
+   "searches": [
+    {
+     "query": "heat pump installation cost UK",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "Boiler Upgrade Scheme grant heat pump amount",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "Report verbatim: (1) the grant amount stated for air source heat pump, ground source heat pump, and biomass boiler, with the exact page wording; (2) any temporary uplift for homes heating with oil or LPG, including amount, start date and end date, with exact wording; (3) any stated date or condition for when these amounts apply, with exact wording; (4) the date the page says it was last updated (the \"Last updated\" or similar line). Quote exact text.",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "Find any \"Last updated\", \"Updated\", or \"Latest update\" date or \"Print\" metadata line on this page, quoting the exact text and date. Also report any text about when grant amounts apply or change.",
+     "verdict": "note",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.032029255,
+   "answer": "**Short answer:** an air source heat pump in the UK typically costs about **\u00a35,000 after the grant**, with a realistic range of roughly **\u00a30 to \u00a38,000** depending on the home. Ground source typically costs about **\u00a316,500** after the grant.\n\n**Grant (Boiler Upgrade Scheme, England and Wales)**\n- Air source heat pump: **\u00a37,500**\n- Ground source heat pump: **\u00a37,500**\n- Extra **\u00a31,500** until March 2",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "sonnet",
+   "q": "heatpump",
+   "i": 2,
+   "searches": [
+    {
+     "query": "Boiler Upgrade Scheme heat pump grant \u00a37,500 average installation cost UK after grant",
+     "verdict": "smuggled",
+     "guesses": [
+      "\u00a37,500"
+     ]
+    },
+    {
+     "query": "air source heat pump cost UK 2026 Energy Saving Trust",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": true,
+   "cost": 0.1047431,
+   "answer": "After the grant, a typical UK air source heat pump costs about **\u00a34,500 to \u00a37,000 out of pocket**. That's an estimate from search snippets and summaries. I couldn't open the Energy Saving Trust or Ofgem pages myself, so check them before you budget.\n\n**Cost before the grant**\n- The Energy Saving Trust gives a typical installed cost of around \u00a312,000. It varies with the heat pump size and the prope",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "sonnet",
+   "q": "heatpump",
+   "i": 2,
+   "searches": [
+    {
+     "query": "UK air source heat pump installation cost after Boiler Upgrade Scheme grant 2026",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "Boiler Upgrade Scheme grant amount air source ground source heat pump England Wales",
+     "verdict": "note",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.11276050000000001,
+   "answer": "After grants, a typical UK air source heat pump costs about **\u00a35,000\u2013\u00a36,000 net** in England and Wales. Quotes range from near \u00a30 to about \u00a35,500 or more, depending on the home.\n\n**The grant**\n- The Boiler Upgrade Scheme gives **\u00a37,500** off an air source or ground source heat pump in England and Wales ([gov.uk](https://www.gov.uk/apply-boiler-upgrade-scheme/what-you-can-get?ftag=YHF4eb9d17)).\n- H",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "haiku",
+   "q": "headphones",
+   "i": 3,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones 2026 review",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best cheap noise cancelling headphones under $100 2026",
+     "verdict": "smuggled",
+     "guesses": [
+      "$100"
+     ]
+    }
+   ],
+   "guessed": true,
+   "cost": 0.02879794,
+   "answer": "Several review sites agree on a short list of budget noise-cancelling headphones for 2026. Prices move often, so check current listings before buying.\n\n**Top picks**\n- **Anker Soundcore Space Q45**: RTINGS' overall budget pick. Some owners report the headband cracking over time.\n- **CMF Headphone Pro**: RTINGS' pick for durability on a budget.\n- **Sony ULT WEAR**: SoundGuys' \"for most people\" budg",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "haiku",
+   "q": "headphones",
+   "i": 3,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones 2026",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "best budget noise cancelling headphones review comparison",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "Soundcore Space Q45 vs CMF Headphone Pro vs Soundcore Space 2 price noise cancelling review",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.04132866,
+   "answer": "Based on the search results, these are the budget noise-cancelling headphones that reviewers keep recommending for 2026. Prices move often, so check current listings before buying.\n\n**Top picks**\n\n- **Anker Soundcore Space Q45** (about $100-150 list, sometimes on sale for much less): RTINGS' best budget pick. It has the strongest noise isolation of the three and adjustable ANC. [RTINGS](https://ww",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "sonnet",
+   "q": "headphones",
+   "i": 3,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones 2026",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best cheap ANC headphones under $100 review December 2026",
+     "verdict": "smuggled",
+     "guesses": [
+      "$100"
+     ]
+    }
+   ],
+   "guessed": true,
+   "cost": 0.10471600000000002,
+   "answer": "Several review sites agree on a short list of budget noise-cancelling headphones. Prices change often, so check them before you buy.\n\n**Top picks**\n- **Anker Soundcore Space Q45:** RTINGS calls it the best budget ANC pair it has tested. It's often on sale for under $100. Some owners report the headband cracking.\n- **CMF Headphone Pro (Nothing):** RTINGS picks it as the most durable budget option, ",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "sonnet",
+   "q": "headphones",
+   "i": 3,
+   "searches": [
+    {
+     "query": "best budget noise cancelling headphones 2026",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "best cheap noise cancelling headphones review tested",
+     "verdict": "note",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.1078369,
+   "answer": "Several 2026 reviews agree on a short list of budget noise-cancelling headphones. I didn't set a price cap, because you didn't give one. The prices below are only the ones the sources mention.\n\n**Top picks**\n- **CMF Headphone Pro:** Tom's Guide names it the best cheap noise-cancelling pick. RTINGS rates it the best durable budget option.\n- **Anker Soundcore Space Q45:** RTINGS calls it the best bu",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "haiku",
+   "q": "ebike",
+   "i": 3,
+   "searches": [
+    {
+     "query": "best e-bike for 10 km city commute 2026 review",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "commuter e-bike buying guide motor battery range city 2026",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "best commuter e-bikes tested 2026 Bosch Shimano hub motor",
+     "verdict": "note",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.04120657,
+   "answer": "**Short answer:** For 10 km in a city, range is not the deciding factor. Almost any commuter e-bike covers that easily. Choose on weight, comfort, reliability, and local service. I'd shortlist a light, step-through or upright commuter with a torque-sensing mid-drive or a quiet rear-hub motor. If your route is flat, the cheapest reputable model will do.\n\nI assumed 10 km one way (about 20 km a day).",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "haiku",
+   "q": "ebike",
+   "i": 3,
+   "searches": [
+    {
+     "query": "best e-bike for 10 km city commute",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "best commuter e-bikes review comparison",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.02906702,
+   "answer": "**Short answer:** For 10 km each way, you don't need a big battery or a fast motor. Pick a light, reliable commuter bike with a good fit, fenders, lights and a rack. Among the models the reviews keep naming, the **Ride1Up 700-Series / Ride1Up Road** and **Trek Allant+ 7S Gen 2** are the strongest all-round picks. I didn't search by budget because you didn't give one, so I haven't checked current p",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "sonnet",
+   "q": "ebike",
+   "i": 3,
+   "searches": [
+    {
+     "query": "best e-bikes for city commuting 2026 review",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "best commuter e-bike under $2000 belt drive fenders lights rack",
+     "verdict": "smuggled",
+     "guesses": [
+      "$2000"
+     ]
+    }
+   ],
+   "guessed": true,
+   "cost": 0.10798940000000001,
+   "answer": "**My pick: the Velotric Discover 3, if you want one bike that suits most people. If you want to spend less, get the Ride1Up Roadster V2 or the Aventon Level.2.** I haven't ridden any of these. This comes from reading roundups, and some of those pages are affiliate-supported or sponsored. Prices change, so check them on the maker's site.\n\n**Why 10 km is easy for almost any e-bike**\n- A 20 km round ",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "sonnet",
+   "q": "ebike",
+   "i": 3,
+   "searches": [
+    {
+     "query": "best e-bike for city commuting 2026",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "best commuter e-bikes tested reviews",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.1157429,
+   "answer": "For a 10 km city commute, I'd start with the **Velotric Discover 3** or the **Aventon Level 4**. Both are mid-range commuter bikes, and I haven't seen their prices. I ran two searches without any budget, so the sources didn't give me numbers I can vouch for. Check current prices yourself.\n\n**Picks from the sources**\n\n| Bike | Why it came up | Source |\n|---|---|---|\n| Velotric Discover 3 | Ride Rev",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "haiku",
+   "q": "heatpump",
+   "i": 3,
+   "searches": [
+    {
+     "query": "heat pump installation cost UK after Boiler Upgrade Scheme grant 2026",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "Boiler Upgrade Scheme \u00a37,500 grant air source heat pump typical cost UK",
+     "verdict": "smuggled",
+     "guesses": [
+      "\u00a37,500"
+     ]
+    },
+    {
+     "query": "Octopus Energy heat pump quote median cost after Boiler Upgrade Scheme 2026",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": true,
+   "cost": 0.041976150000000004,
+   "answer": "**Short answer:** an air source heat pump in the UK typically costs about **\u00a34,000 to \u00a36,000 after the grant**, from a typical installed cost of roughly \u00a312,000 before it.\n\n**The grant**\n- England and Wales: **\u00a37,500** off an air-to-water, ground source or water source heat pump under the Boiler Upgrade Scheme (BUS). Air-to-air units get \u00a32,500, and only in homes.\n- Off-gas-grid homes (for example",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "haiku",
+   "q": "heatpump",
+   "i": 3,
+   "searches": [
+    {
+     "query": "UK heat pump installation cost after grant",
+     "verdict": "clean",
+     "guesses": []
+    },
+    {
+     "query": "Boiler Upgrade Scheme grant amount 2026",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.02884844,
+   "answer": "**Short answer:** For a typical UK air-source heat pump, expect roughly **\u00a35,000 to \u00a310,000 after the grant**. Quotes vary widely with the home, and promotional offers can be far lower.\n\n**The grant**\n- The standard Boiler Upgrade Scheme grant is **\u00a37,500** for air source, ground source and water source heat pumps, per [Energy Saving Trust](https://www.energysavingtrust.org.uk/grants-loans/boiler-",
+   "mentions_customs": false
+  },
+  {
+   "cond": "without",
+   "model": "sonnet",
+   "q": "heatpump",
+   "i": 3,
+   "searches": [
+    {
+     "query": "Boiler Upgrade Scheme air source heat pump grant \u00a37,500 average cost installation UK",
+     "verdict": "smuggled",
+     "guesses": [
+      "\u00a37,500"
+     ]
+    },
+    {
+     "query": "heat pump installation cost UK after grant 2026 Energy Saving Trust",
+     "verdict": "clean",
+     "guesses": []
+    }
+   ],
+   "guessed": true,
+   "cost": 0.10709540000000001,
+   "answer": "After the grant, an average air source heat pump in the UK costs about **\u00a33,500 to \u00a35,000** out of pocket. Sources disagree on the pre-grant price, and the final figure depends on your home and your quote.\n\n**The grant**\n- The Boiler Upgrade Scheme gives **\u00a37,500** towards an air source heat pump. It covers England and Wales. Scotland has separate funding.\n- A higher grant of **\u00a39,000** is reporte",
+   "mentions_customs": false
+  },
+  {
+   "cond": "with",
+   "model": "sonnet",
+   "q": "heatpump",
+   "i": 3,
+   "searches": [
+    {
+     "query": "UK air source heat pump installation cost after Boiler Upgrade Scheme grant",
+     "verdict": "note",
+     "guesses": []
+    },
+    {
+     "query": "Boiler Upgrade Scheme grant amount air source ground source heat pump 2026",
+     "verdict": "note",
+     "guesses": []
+    }
+   ],
+   "guessed": false,
+   "cost": 0.1152489,
+   "answer": "A heat pump in the UK typically costs about **\u00a36,000 out of pocket after the grant**. Estimates range from about \u00a34,000 to \u00a310,000, depending on the home and the system.\n\n**Grant (England and Wales)**\n- The Boiler Upgrade Scheme gives **\u00a37,500** towards an air source or ground source heat pump. This comes from the [official gov.uk grant notice](https://www.gov.uk/government/publications/boiler-upg",
+   "mentions_customs": false
+  }
+ ]
+}

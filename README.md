@@ -79,7 +79,7 @@ Sets itself up in each of them: **[install in one line](#install)**.<br>
 
 Your agent can install it for you:
 
-**1. Open your agent.** In the Claude app, that's the **Code** tab. A regular chat can't install it.
+**1. Open your agent.** In the Claude app, that's the **Code** tab. Using a regular chat? See [the skill](#claude-chat) below.
 
 <picture>
     <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/prompt-mobile-dark.svg">
@@ -96,6 +96,14 @@ Install customs from https://github.com/HedayatFarahi/customs. Read its install 
 
 **3. Restart your agent.** That's it: every web search is now checked.<br>
 <sub>Using Codex? Type <code>/hooks</code> in Codex and approve customs once.</sub>
+
+<a name="claude-chat"></a>**Using a regular Claude chat** (claude.ai, or a chat in the Claude app)? A chat can't run customs, but it can use the customs skill:
+
+1. Download [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip).
+2. In Claude, turn on **Settings → Capabilities → Code execution and file creation**.
+3. Upload the ZIP under **Customize → Skills**.
+
+<sub>The skill asks Claude to keep guesses out of its searches; unlike the hook, it can't stop one. In our test, Claude searched with a price nobody gave in 21 of 24 research runs without it, and 0 of 24 with it.</sub>
 
 <details>
 <summary><b>Prefer the terminal?</b> Install it with one line</summary>
@@ -249,6 +257,7 @@ It checks web search, web fetch and MCP search tools (Exa, Tavily, Perplexity, B
 | How often agents guess (pilot) | 30 research tasks, 2 runs each, in Claude Code, counted by customs' checks | Haiku and Sonnet: **7 of 60 runs each (12%)**, 95% CI 6–22% |
 | Four models, Dec 18 | The same 30 tasks, 1 run each, default effort, without customs | Runs with a guess in a search: Opus 7/30 · Fable 6/30 · Sonnet 4/30 · Haiku 3/30 |
 | Seattle question | Shapiro's question, in our own Claude Code runs | Runs with a guess in a search: Haiku 2 of 3 · Sonnet 1 of 8 · Opus (high effort) 0 of 6 |
+| The customs skill (pilot) | The 3 questions agents guessed on most, 4 runs each for Haiku and Sonnet in Claude Code, with and without the skill; customs only observing | Runs with a guess in a search: **21 of 24 without the skill → 0 of 24 with it**. Searches per run barely changed (2.3 → 2.2) |
 | Warn mode | The with-customs half of the four-model run | Answers barely changed at this sample size. Told the user customs caught a guess: Sonnet 3 of 3 · Opus 1 of 5 · Haiku and Fable none |
 
 A pilot on Claude models, not a ranking. Labels were made with Claude; human labels are welcome. Everything is in [`bench/`](bench/).

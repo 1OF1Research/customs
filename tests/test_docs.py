@@ -93,6 +93,23 @@ class Plugin(unittest.TestCase):
                 self.assertIn("/customs:" + n[:-3], text, n)
 
 
+class Skill(unittest.TestCase):
+    """skills/<name>/SKILL.md, as Claude and the Agent Skills spec expect it."""
+
+    def test_frontmatter(self):
+        root = os.path.join(ROOT, "skills")
+        for name in os.listdir(root):
+            text = read("skills", name, "SKILL.md")
+            m = re.match(r"---\n(.*?)\n---\n", text, re.S)
+            self.assertTrue(m, name)
+            fields = dict(line.split(": ", 1) for line in m.group(1).splitlines() if ": " in line)
+            self.assertEqual(fields.get("name"), name)
+            self.assertRegex(name, r"^[a-z0-9]+(-[a-z0-9]+)*$")
+            self.assertTrue(0 < len(fields.get("description", "")) <= 1024)
+            self.assertNotRegex(text, r"<[a-zA-Z]+>")  # no XML tags
+            self.assertLess(len(text.splitlines()), 500)
+
+
 class Changelog(unittest.TestCase):
     def test_newest_comes_first(self):
         # Unreleased work, or else the version customs.py says it is, heads the changelog.

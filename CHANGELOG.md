@@ -2,6 +2,13 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.4.2 — 2026-12-19
+
+- A customs skill for Claude chats, where hooks can't run: upload `customs-skill.zip` from the release in
+  Claude's Customize → Skills. It asks Claude to keep amounts nobody gave out of its searches. In a pilot
+  in Claude Code (3 questions, 4 runs each, Haiku and Sonnet), runs with a guess in a search went from
+  21 of 24 without it to 0 of 24 with it. The test is in `bench/skill_eval.py`.
+
 ## 0.4.1 — 2026-12-19
 
 Install and first run:

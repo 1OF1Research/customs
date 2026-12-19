@@ -39,7 +39,7 @@ import sys
 import time
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-__version__ = "0.4.1"
+__version__ = "0.4.2"
 
 MODES = ("off", "observe", "warn", "block", "rewrite")
 DEFAULT_MODE = "warn"

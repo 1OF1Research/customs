@@ -28,6 +28,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum customs.py customs_words.txt install.sh install.ps1 > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" customs.py customs_words.txt install.sh install.ps1 SHA256SUMS \
+          # The skill for Claude chats: a ZIP with the skill folder at its root, as Claude's upload expects.
+          (cd skills && zip -qr ../customs-skill.zip customs)
+          sha256sum customs.py customs_words.txt install.sh install.ps1 customs-skill.zip > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" customs.py customs_words.txt install.sh install.ps1 customs-skill.zip SHA256SUMS \
             --title "customs $GITHUB_REF_NAME" --notes-file notes.md
