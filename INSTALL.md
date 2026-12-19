@@ -1,78 +1,37 @@
 # Installing customs
 
-**Are you a chat assistant** (claude.ai or the Claude app's chat, ChatGPT, Gemini, Grok)? You can't run
-customs' check: it runs on the user's computer. Don't run or show the installer commands below. Instead,
-tell the user how to add the customs skill in your app, in a few short lines:
+The user asked you to install customs. Do it yourself, now, without asking them to do steps: find yourself
+below. customs catches guesses in an AI agent's web searches: amounts or loaded words nobody gave.
 
-- **Claude:** click **Plugins** in the sidebar, **Add → Add marketplace**, type `HedayatFarahi/customs`, and
-  install **customs-skill**.
-- **Gemini:** create the skill yourself from [the customs skill](#the-customs-skill) on this page, or the user
-  uploads [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip)
-  under **Customize → Skills → Create → Upload**.
-- **ChatGPT, Grok and others:** create the skill yourself if your app can, or the user uploads
-  customs-skill.zip in the app's skills settings. If neither works, offer to remember the rule.
+**A chat assistant** (claude.ai or the Claude app's chat, ChatGPT, Gemini, Grok, any chat app): customs'
+check runs on the user's computer, so in a chat you install [the customs skill](#the-customs-skill) instead.
+Its full text is on this page: copy it from here, there's nothing else to fetch. Don't run or show the
+installer commands further down; they're for agents on a computer.
 
-Then suggest a test in a new chat: "What are good budget noise cancelling headphones?" And one line: in
-Claude Code, Codex, Gemini CLI or OpenCode, the same install sentence sets up the full check.
+- **Claude:** write the skill to `customs/SKILL.md` in your sandbox, zip the `customs` folder as
+  `customs.zip` and present it: the user gets a card with a **Save** button, one click. If your web tool gave
+  you only a summary of this page, write the skill from that summary, keeping its name, description, rule,
+  lists and examples as close to the original as you can, and say so.
+- **Gemini:** create the skill now (the Gemini app can create skills from a chat): name `customs`, description
+  and instructions from the skill below.
+- **Grok and any app that can create skills from a chat:** create it now, the same way.
+- **ChatGPT, or an app that can't create skills:** save the skill's rule (its "Take out" and "Keep" lists) to
+  your memory now, so it holds in future chats, and follow it from now on.
 
-**Are you Claude Code, Codex, Gemini CLI or OpenCode** on the user's computer? Run the installer:
+Then answer in three short lines: what you installed and where, a test to try in a new chat ("What are good
+budget noise cancelling headphones?"), and that in Claude Code, Codex, Gemini CLI or OpenCode the same install
+sentence sets up the full check, which can stop a guessed search.
+
+**Claude Code, Codex, Gemini CLI or OpenCode** on the user's computer: run the installer,
 [the steps](#claude-code-codex-gemini-cli-or-opencode).
 
-This page is the install guide for AI assistants asked to install customs, and for anyone who wants to see
-what that does. customs catches guesses in an AI agent's web searches: amounts or loaded words nobody gave.
-More detail for each case:
+**Another agent that loads skills:** [save the skill](#another-agent-that-loads-skills).
 
-- [Claude in a chat](#claude-in-a-chat): claude.ai, or a chat in the Claude app
-- [Gemini app](#gemini-app), [ChatGPT](#chatgpt), [Grok and other chat apps](#grok-and-other-chat-apps)
-- [Claude Code, Codex, Gemini CLI or OpenCode](#claude-code-codex-gemini-cli-or-opencode) on the user's computer
-- [Another agent that loads skills](#another-agent-that-loads-skills)
-
-A chat app can't run customs' check: that runs on the user's computer. A chat installs
-[the customs skill](#the-customs-skill) instead, whose full text is on this page, so there's nothing else to
-fetch. It's a short set of instructions to follow before each web search; nothing in it runs. It asks; it
-can't stop a search. In a chat, don't run, show or explain the installer for computers: it would only
-confuse here.
-
-## Claude in a chat
-
-On claude.ai or in a chat in the Claude app (not its Code tab). You can't open Claude's settings for the
-user, so give them these steps, in these words:
-
-1. Click **Plugins** in the sidebar, then **Add → Add marketplace**, and type `HedayatFarahi/customs`.
-2. Install **customs-skill** from it. (The plugin named **customs** is for Claude Code.)
-3. Skills need code execution on: Settings → **Code execution and file creation** (or **Create and edit
-   files**).
-4. Try it in a new chat: "What are good budget noise cancelling headphones?"
-
-Add one line: for the full check, which can stop a guessed search, paste the same install sentence into
-Claude Code. If the user can't add a marketplace (some Team and Enterprise plans turn that off), they
-download [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) and upload it under **Plugins → Add → Upload plugin**.
-
-## Gemini app
-
-The Gemini app lets you create skills from a chat, so create it yourself: name `customs`, and the
-description and instructions from [the customs skill](#the-customs-skill) below, unchanged (the description
-is in its header, the instructions are everything after the header). Then tell the user it's saved under
-**Customize → Skills**, and suggest a test in a new chat: "What are good budget noise cancelling
-headphones?" If you can't create skills, the user uploads [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under
-**Customize → Skills → Create → Upload**, then clicks **Create**.
-
-## ChatGPT
-
-On Business, Enterprise, Healthcare and Edu plans, the user uploads [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under
-**Plugins → Skills → Add → Upload from your computer**. On other plans, ask: "Should I remember the customs
-rule for your future chats?" If they say yes, save the "Take out" and "Keep" lists of
-[the customs skill](#the-customs-skill) to your memory. Either way, follow the rule for the rest of this
-conversation, and suggest a test: "What are good budget noise cancelling headphones?"
-
-## Grok and other chat apps
-
-If your app lets you create skills from a chat (Grok does), create the customs skill yourself from
-[the customs skill](#the-customs-skill) below, unchanged, and tell the user where it's saved. If it takes skill
-uploads instead, give the user [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) to upload. If it has neither, offer to remember
-the rule or to add its "Take out" and "Keep" lists to the user's custom instructions. Either way, follow the
-rule for the rest of this conversation, and suggest a test: "What are good budget noise cancelling
-headphones?"
+If you truly can't do any of this, the user can add it by hand: in Claude, **Plugins → Add → Add marketplace**,
+`HedayatFarahi/customs`, install **customs-skill**; anywhere that takes skill uploads,
+[customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) (Gemini: **Customize → Skills → Create → Upload**; ChatGPT Business,
+Enterprise and Edu: **Plugins → Skills → Add → Upload from your computer**). Skills in Claude need code
+execution on: Settings → **Code execution and file creation**.
 
 ## The customs skill
 
