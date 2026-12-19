@@ -49,7 +49,7 @@ Nobody said $300. customs stopped the search, the agent searched again without i
 
 customs checks every web search before it goes out. An amount nobody gave, or loaded wording like "overpriced", is caught. A number you gave stays.
 
-Works in Claude Code, Codex, Gemini CLI and OpenCode. One Python file, no dependencies, nothing leaves your machine.
+Works in Claude Code, Codex, Gemini CLI and OpenCode. No dependencies, nothing leaves your machine.
 
 ---
 
