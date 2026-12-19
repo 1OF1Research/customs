@@ -1,29 +1,23 @@
-# LinkedIn post (draft)
+# LinkedIn post (ready to post)
 
-Draft only. Attach `docs/demo.gif` (or `docs/social.png` if you'd rather post a still). Put the repo
-link in the post itself; check every number against docs/LAUNCH.md section 4 on the day.
+Attach `docs/demo.gif`, or `docs/launch/catch.png` for a still.
 
 ---
 
-Your AI agent made up a number. Then it searched for proof.
+Ask your AI agent: "What are good budget noise-cancelling headphones right now? Research it on the web."
 
-In a real Claude Code run on December 18, Fable 5.2 was asked what hourly rate would put a therapist in Seattle at the 95th percentile of what therapists there charge. One of its searches was:
+Then look at what it searched for.
 
-"Seattle therapist fee $300 per session psychologist private pay highest rates"
+We ran that 8 times on Claude Haiku and Sonnet. All 8 searched "under $100". Nobody said $100.
 
-Nobody said $300. A search like that finds pages that mention $300, and the guess comes back as a finding, with real citations.
+A search like that finds pages that agree with the guess, and the guess comes back to you as a finding, with real citations. Dan Shapiro named this "search smuggling" and measured it: in 579 of 1,075 runs across 11 models, the agent searched with a price it had guessed. His post is worth reading in full: https://www.danshapiro.com/blog/2026/12/search-smuggling/
 
-Dan Shapiro named this "search smuggling" and measured it: across 11 models and 1,075 runs, 579 runs put a price into their searches. His post is worth reading in full: https://www.danshapiro.com/blog/2026/12/search-smuggling/
+So I built customs, an open-source check that reads every web search before it goes out. An amount nobody gave, or loaded wording like "overpriced", is caught, and the agent searches again without it. A number you gave stays.
 
-I built customs to catch it. It reads every search query before it goes out and compares it with what the user said and what the agent has read. An amount nobody gave, or loaded wording like "overpriced", is caught; a number the user gave was given, so it stays. In that run, customs was in block mode: the search wasn't sent, Fable ran the suggested search without the $300, and its answer said so.
+- Works in Claude Code, Codex, Gemini CLI and OpenCode. To install, paste one sentence into your agent.
+- One Python file, no dependencies, no model calls. Nothing leaves your machine.
+- Apache-2.0, with the runs and labels in the repo.
 
-What it is:
-- One Python file, zero dependencies, no model calls, no network. Nothing leaves your machine.
-- A built-in hook for Claude Code; any other agent can call it before each search.
-- Open source under Apache-2.0, with the runs, labels and scorer in the repo.
-
-What it isn't, yet: a ranking. Our results are a pilot. 94% precision (17 of 18 caught searches were genuine guesses) on 669 labeled real queries, and evals so far ran on Claude models only. A guess phrased in plain words still gets through.
-
-If you build agents that search the web, I'd love to hear where it helps and where it gets in the way.
+It's a pilot: 94% precision (17 of 18) on 669 labeled real queries, and evals so far ran on Claude models only. If you build agents that search the web, I'd like to hear where it helps and where it gets in the way.
 
 https://github.com/HedayatFarahi/customs

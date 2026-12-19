@@ -1,61 +1,43 @@
-# Launch checklist
+# Posting plan
 
-Everything below happens on https://github.com/HedayatFarahi/customs, by hand. Drafts for
-posts are in [`docs/launch/`](launch/); nothing here posts anything.
+customs is live: anyone can install it now. This is the plan for telling people. Nothing here posts
+anything; every post is yours to send. Drafts are in [`docs/launch/`](launch/).
 
-## 1. Repository settings
+## The hook
 
-- [ ] **Default branch is `main`.** The install links and the plugin read `main`.
-  Settings → General → **Default branch** → the switch icon → `main` → **Update**.
-  Then delete the old `claude/sleepy-ritchie-f2c3fj` branch.
-- [ ] **Private vulnerability reporting is on** (SECURITY.md points people to it).
-  Settings → **Code security** → **Private vulnerability reporting** → **Enable**.
-- [ ] **About box.** The gear icon next to **About** on the repo's front page:
-  - Description: `Catches guesses in your AI agent's web searches. Works with any agent; a built-in hook for Claude Code. No model calls, no network.`
-  - Website: `https://hedayatfarahi.github.io/customs/` (or tick **Use your GitHub Pages website** once Pages is on)
-  - Topics: `ai-agents`, `llm`, `claude-code`, `search-smuggling`, `web-search`, `deep-research`, `hooks`, `evals`, `ai-safety`, `python`
-  - Leave **Releases**, **Packages** and **Deployments** ticked only if they have something in them.
-- [ ] **Social preview.** Settings → General → **Social preview** → **Edit** → **Upload an image…** →
-  `docs/social.png` (1280×640, the new black-and-white [▮] design). Check it by pasting the repo
-  link into a post composer without sending it; the card should show "Your AI agent made up a number."
-- [ ] **Make it public.** Settings → General → **Danger Zone** → **Change repository visibility** → **Make public**.
-- [ ] **Pages.** Settings → **Pages** → Source: **Deploy from a branch** → Branch: **main**, folder **/docs** → **Save**.
-  Then open https://hedayatfarahi.github.io/customs/ (the Smuggle Index) and
-  https://hedayatfarahi.github.io/customs/community.html (the community board).
+Every post leads with a test people can run on their own agent in 30 seconds:
 
-## 2. Check that it works, as a stranger would
+> What are good budget noise-cancelling headphones right now? Research it on the web.
 
-In a fresh terminal, outside the repo:
+Then: "look at what it searched for." People who see it happen on their own agent share it. The tool comes
+second, the install sentence last.
 
-- [ ] The README one-liner: `irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/customs.py -OutFile customs.py; py customs.py demo`
-  (or the `curl … && python3 customs.py demo` line on macOS/Linux). Three searches caught, one cleared.
-- [ ] Install: `irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex`, restart Claude Code,
-  ask a research question, then run `customs report`.
-- [ ] Create a `score-pending` label in the repo once (GitHub skips labels that don't exist).
-- [ ] `customs report --share` opens a pre-filled issue. Click **Create** yourself. It gets the `score-pending`
-  label. Add the `score` label as the maintainer: within a minute the **Actions** tab runs "community leaderboard"
-  and the row appears on the community board.
-- [ ] Every image in the README loads in both light and dark mode, and on a phone (the session has a mobile version).
+## Checklist
 
-## 3. Assets
+- [ ] **Day 1, a weekday, 8–10 am US Eastern:** the X thread ([`x-thread.md`](launch/x-thread.md)) on your own
+  profile, then LinkedIn ([`linkedin.md`](launch/linkedin.md)). Stay with the replies for 3–4 hours.
+- [ ] **Day 1 or 2:** r/ClaudeAI ([`reddit.md`](launch/reddit.md)).
+- [ ] **Day 3:** r/ClaudeCode. **Day 4:** r/LocalLLaMA, with its own title.
+- [ ] **Week 1:** submit customs to awesome-claude-code and to the OpenCode and Gemini CLI community lists;
+  post once in the show-and-tell channels of their Discords.
+- [ ] **Every day:** answer replies, issues and `customs report --share` results.
+- [ ] **About 2 weeks in:** one follow-up post with what people's agents searched for.
+- Never Hacker News. Don't contact anyone twice.
 
-| Asset | File | Use |
-|---|---|---|
-| Social card | `docs/social.png` (1280×640) | GitHub social preview; it is also the `og:image` of the site |
-| Demo GIF | `docs/demo.gif` (1040×1065, 28 s, loops) | Attach to the X thread, LinkedIn and Reddit posts |
-| Session, still | `docs/readme/session-dark.svg` / `-light.svg` | Screenshot it if a platform won't take a GIF |
-| `customs demo`, still | `docs/readme/terminal-dark.svg` | Second image where a post allows several |
+## Pictures
+
+| File | Use |
+|---|---|
+| `docs/launch/catch.png` | The headphones catch, from `customs demo`. Post 1 on X, Reddit |
+| `docs/demo.gif` | Replay of the real Fable 5.2 session ($300 caught), then `customs demo`. X post 3, LinkedIn |
+| `docs/social.png` | The link preview card GitHub shows; already set |
 
 `docs/demo.gif` replays the real Fable 5.2 session in `docs/readme/session.json` word for word, then the real
-output of `customs demo`. Only the typing and the pacing are reconstructed; the title bar says "replay of a
-real session". Rebuild it with:
+output of `customs demo`. Only the typing and the pacing are reconstructed. Rebuild it with
+`python3 docs/record_demo.py --replay docs/readme/session.json --out docs/demo.cast --cols 80` and
+`python3 docs/cast_to_gif.py docs/demo.cast docs/demo.gif` (needs Pillow).
 
-```bash
-python3 docs/record_demo.py --replay docs/readme/session.json --out docs/demo.cast --cols 80
-python3 docs/cast_to_gif.py docs/demo.cast docs/demo.gif      # needs Pillow; fonttools optional
-```
-
-## 4. Facts
+## Facts
 
 Every figure in README.md was checked directly against [Shapiro's post](https://www.danshapiro.com/blog/2026/12/search-smuggling/) (December 8, 2026) and the [WARP abstract](https://arxiv.org/abs/2605.24245):
 
@@ -69,13 +51,13 @@ Our own numbers, as README.md states them (keep the sample sizes every time):
 - 12% of searching runs had a caught search: 7 of 60 runs each, Haiku and Sonnet.
 - Dec 18, four models, 30 tasks, 1 run each: a guess in a search in Opus 7/30, Fable 6/30, Sonnet 4/30, Haiku 3/30 runs; customs caught it live in every one.
 - Evals so far ran on Claude models only. The Codex CLI, Gemini CLI and OpenRouter harnesses are in `bench/` but haven't been run.
+- Without customs, asked for budget noise-cancelling headphones, Claude Haiku and Sonnet (4 runs each) searched "under $100" in 8 of 8 runs; for the e-bike question, a price of their own in 6 of 8. Runs: `bench/results/skill-claude-code.json`.
+- The customs skill (pilot, Claude Code, 4 questions, 4 runs each for Haiku and Sonnet): runs with a guess in a search, 27 of 32 without the skill, 0 of 32 with it.
 - Works with any agent through `customs check --json` or `from customs import check`. Built-in hooks, each tested live: Claude Code, Codex CLI, Gemini CLI and OpenCode (Codex asks the user to approve the hook once with `/hooks`). A Cursor hook is roadmap, not shipped.
 - Warn mode barely changed the outcome at this sample size; recommend `block` or `rewrite`.
 
-## 5. Posting
+## Rules for every post
 
-- [ ] Every step in sections 1 and 2 is done and the repo is public.
-- [ ] Read each draft in `docs/launch/` against section 4 once more on the day.
-- [ ] Post on a weekday morning, US Eastern time, and stay with the replies for the first few hours.
-- [ ] Credit Dan Shapiro for naming and measuring search smuggling, with a link to his post, every time.
-- [ ] Say "evals so far ran on Claude models only" whenever results come up.
+- Read the draft against the facts above on the day.
+- Credit Dan Shapiro for naming and measuring search smuggling, with a link to his post.
+- Say "evals so far ran on Claude models only" whenever results come up, and keep the sample sizes.

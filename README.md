@@ -138,7 +138,7 @@ To confirm it works, run `customs doctor`.
 
 > Which e-bike should I buy for a 10 km city commute? Research it on the web.
 
-<sub>Without customs, Claude models searched with a price of their own in 7 of 8 runs for the first and 6 of 8 for the second.</sub>
+<sub>Without customs, Claude models (Haiku and Sonnet, 4 runs each) searched with a price of their own in 8 of 8 runs for the first and 6 of 8 for the second. Runs: <a href="bench/results/skill-claude-code.json"><code>bench/results/skill-claude-code.json</code></a>.</sub>
 
 If it searches with a price of its own, customs catches it, and the answer tells you. Agents don't guess on every run; to see a catch right away, run `customs demo`.
 
