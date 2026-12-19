@@ -58,6 +58,12 @@ Set up the customs skill instead. It holds the same rule as instructions:
   you can make files, fetch
   [SKILL.md](https://raw.githubusercontent.com/HedayatFarahi/customs/main/skills/customs/SKILL.md) and give
   them `customs.zip` holding it unchanged as `customs/SKILL.md` (the `customs` folder at the zip's root).
+- **In the Gemini app** (web or Mac): the user uploads the same
+  [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip)
+  under **Customize → Skills → Create → Upload**, then clicks **Create**. Gemini uses it on its own when a
+  question needs a search.
+- **In ChatGPT** (Business, Enterprise, Healthcare and Edu plans): the user uploads the same zip under
+  **Plugins → Skills → Add → Upload from your computer**.
 - **Elsewhere:** tell the user customs needs an agent on their computer, and offer to follow the rule in
   [SKILL.md](https://raw.githubusercontent.com/HedayatFarahi/customs/main/skills/customs/SKILL.md) for the
   rest of this conversation, or to add its rule (the "Take out" and "Keep" lists) to their custom

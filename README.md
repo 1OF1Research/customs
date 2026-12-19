@@ -99,6 +99,8 @@ Install customs by following https://github.com/HedayatFarahi/customs/blob/main/
 
 <a name="claude-chat"></a>**Using a regular Claude chat** (claude.ai, or a chat in the Claude app)? A chat can't run customs' check, but it can use the customs skill: the same rule, as instructions Claude follows. Download [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) and upload it in Claude under **Plugins → Add → Upload plugin** (in an older sidebar: **Customize → Skills**), with code execution turned on in Settings (**Code execution and file creation**, or **Create and edit files**).
 
+<sub>The same zip works in the Gemini app: **Customize → Skills → Create → Upload**. ChatGPT takes skill uploads too, on Business, Enterprise and Edu plans: **Plugins → Skills → Add → Upload from your computer**.</sub>
+
 <sub>Unlike the hook, the skill can't stop a guessed search. In a pilot in Claude Code (4 questions, 4 runs each for Haiku and Sonnet), Claude searched with an amount nobody gave in 27 of 32 runs without the skill, and 0 of 32 with it. When the user gave a budget, it kept it in 8 of 8 runs.</sub>
 
 <details>
