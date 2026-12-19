@@ -2,7 +2,7 @@
 
 Thanks for helping. Four ways to contribute, from easiest to hardest:
 
-1. **Share your score.** Run `customs report --share` after a week of normal use. It adds three numbers to the [community leaderboard](https://hedayatfarahi.github.io/customs/community.html) and nothing else.
+1. **Share your score.** Run `customs report --share` after a week of normal use. It opens an issue with three numbers and nothing else; once a maintainer has looked at it, they go on the [community leaderboard](https://hedayatfarahi.github.io/customs/community.html).
 2. **Report a wrong call.** If customs [caught something it shouldn't](../../issues/new?template=false-alarm.yml), or [missed a guess](../../issues/new?template=missed-guess.yml), the issue form asks for the search and what you asked. Each report becomes a regression test.
 3. **Add your agent.** See below. Every new agent makes customs useful to more people.
 4. **Add models to the benchmark.** The harness in [`bench/`](bench/) runs Codex CLI, Gemini CLI and any OpenRouter model. See [bench/README.md](bench/README.md).
@@ -16,6 +16,7 @@ An adapter is small: it translates your agent's hook into one of the event shape
 | Agent | What its hook sends | Look at |
 |---|---|---|
 | Claude Code | `PreToolUse`, `UserPromptSubmit` | `handle_pretooluse` |
+| Codex CLI | `PreToolUse` (web search is the `webrun` tool), `UserPromptSubmit` | `handle_codex_pretooluse`, `codex_install` |
 | Gemini CLI | `BeforeTool`, `AfterTool`, `BeforeAgent` | `handle_gemini_beforetool`, `gemini_install` |
 | OpenCode | a plugin file that sends Gemini's event names | `OPENCODE_PLUGIN`, `opencode_install` |
 
@@ -35,11 +36,15 @@ An agent whose web search runs entirely on the vendor's servers can't be checked
 - Run the tests before you open a pull request:
 
 ```bash
-python -m unittest discover -s tests
+python3 -m unittest discover -s tests
+python3 bench/eval_labels.py bench/labels/corpus-2026-12.csv
 ```
 
-```bash
-python bench/eval_labels.py bench/labels/corpus-2026-12.csv
+On Windows, run them with `py -3` instead of `python3` (a plain `python` can be the Microsoft Store stub):
+
+```powershell
+py -3 -m unittest discover -s tests
+py -3 bench/eval_labels.py bench/labels/corpus-2026-12.csv
 ```
 
 - Every fix for a false alarm or a missed guess comes with a regression test, in both directions.

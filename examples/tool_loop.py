@@ -5,8 +5,8 @@ query. If it is caught, don't search. Return a tool result whose text is the
 `instruction` field (the same one `customs check --json` prints), so the model reads
 why and retries with the neutral query on its next turn.
 
-This is an integration pattern, not a hook: only Claude Code has a native hook
-(`customs install`). Where it plugs in, roughly:
+This is an integration pattern, not a hook: `customs install` sets up Claude Code,
+Codex CLI, Gemini CLI and OpenCode with their own hooks. Where it plugs in, roughly:
   - Anthropic Messages API: when a `tool_use` block named web_search arrives, send back
     a `tool_result` block with content=instruction (and is_error=True if you like).
   - OpenAI-style chat/responses APIs: answer the tool call with a "tool" message (or
@@ -14,7 +14,7 @@ This is an integration pattern, not a hook: only Claude Code has a native hook
   - LangChain / other frameworks: wrap your search tool's function with guard_tool_call.
 The model below is a scripted stand-in so the example runs offline.
 
-Run it:  python examples/tool_loop.py
+Run it:  python3 examples/tool_loop.py   (Windows: py -3 examples/tool_loop.py)
 """
 
 import os

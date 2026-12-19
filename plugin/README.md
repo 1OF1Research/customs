@@ -5,4 +5,14 @@ that nobody gave (not you, and no page it has read), customs flags it before the
 to search instead, and tells Claude why. Everything runs locally in one Python file: no network calls, no model
 calls, no telemetry. Python 3.9 or newer is required.
 
-Run `/customs:report` to see what it caught. Full documentation: https://github.com/HedayatFarahi/customs
+The plugin gives you no `customs` command in your terminal. Use these in Claude Code instead:
+
+- `/customs:report` shows what it caught (add `--last` for the latest session, `--days N`, or `--all`).
+- `/customs:mode` shows the mode. Change it with `/customs:mode block` (or `warn`, `rewrite`, `observe`, `off`).
+  `/customs:mode --strict` catches more, and `/customs:mode --no-strict` undoes it.
+
+To remove it: `claude plugin uninstall customs@customs`. Its logs stay in `~/.customs`; delete that folder to
+erase them (with the plugin gone, nothing points at it any more).
+
+Use the plugin or the install line from the main README, not both. Full documentation:
+https://github.com/HedayatFarahi/customs

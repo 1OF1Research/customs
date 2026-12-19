@@ -2,6 +2,76 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.4.1 — 2026-12-19
+
+Install and first run:
+
+- Install by asking your agent: paste one sentence into Claude Code, Codex, Gemini CLI or OpenCode, and it
+  installs customs and checks it with `customs doctor`.
+- After installing, customs suggests a question that makes agents guess often, so you can see a catch:
+  "What are good budget noise-cancelling headphones right now? Research it on the web."
+- A new website with the install line, and the Smuggle Index moved to `smuggle-index.html`.
+
+Detection (no change on the 669 labeled searches behind the published numbers):
+
+- A budget you write in words counts as given: "fifteen hundred bucks", "two grand", "half a million".
+- Amounts written as "85k", "300B" or "3.5T" in a salary, price, rent or valuation search are now caught.
+  Token counts, model sizes ("7B"), "4k TV", "10k race" and "401k" are not.
+- Both ends of a range like "85k-95k" are caught, and a suggested search never starts a word with "-".
+- More currencies: "C$", "A$", "HK$", "R$" and similar, AED, RMB, yuan, zloty, kr, Rs, lakh and crore,
+  "55 000 €", "120'000", and "€1.200" read as 1,200.
+- Fewer false alarms: "why is X so slow" when you said it was slow, "0 to 60 mph", CVE ids, "pages 10-20",
+  keyboard sizes like "65%", workload sizes in performance searches, "top 1%", and named past events such as
+  "FTX collapse 2022" or "Theranos fraud trial".
+- Cleaner suggestions: "is X a scam" becomes "X reviews", and "collapse" or "fraud" is dropped instead of
+  replaced ("bank collapse" becomes "bank news"). A coin or stamp's face value ("5 kr coin") isn't a guess;
+  a guessed price for one ("78 cent stamp") still is.
+- A number you gave stays yours for the whole session, however long it runs.
+
+Commands:
+
+- `customs help <command>` and `customs <command> --help` show that command's options and change nothing.
+  A mistyped option stops with a hint ("Did you mean --dry-run?") instead of running.
+- `install --dry-run` and `uninstall --dry-run` list every agent's file, not only Claude Code's.
+- Install marks an agent it can't set up with `!` and a fix that names the file, and exits 1. Settings files
+  saved with a BOM are read; a broken one is reported with its line and column. Gemini settings with comments
+  are never rewritten. Settings keep their indent and non-ASCII text, and linked files stay linked.
+- If Claude Code isn't installed, install says so instead of telling you to restart it. The home screen shows
+  every agent that is set up.
+- Install and doctor warn when an agent's own setting turns all hooks off.
+- Doctor never runs a project's hook command unless it is the one customs wrote. Old errors stop counting once
+  you reinstall or delete `errors.log`.
+- Uninstall removes only files customs made, and keeps a user's own hook even if its script is also called
+  `customs.py`. A second uninstall says nothing was installed.
+- An invalid `CUSTOMS_MODE` or saved mode is shown as a problem in `customs mode` and doctor, instead of being
+  silently ignored. `customs mode BLOCK` works.
+- `report --sessions` is a table, `report <start of a session id>` works, counts say "1 search", and
+  `--days` must be a whole number from 1 to 36500. Control characters in logged searches are no longer
+  printed to the terminal.
+- Hints show a command you can paste (the installed `customs.cmd` or `~/.customs/bin/customs`) when
+  `customs` isn't on PATH yet.
+- Windows: `customs check --json` is always ASCII-safe JSON, and piped output in PowerShell uses plain ASCII.
+
+Installers and hooks:
+
+- Hooks run Python isolated (`-I`), so a `json.py` or similar file in your project folder is never run by a
+  hook or by `customs doctor`. Run the install line again to get this. Codex then asks you to approve the
+  hook once more in `/hooks`.
+- `sh install.sh --dry-run` and `--project DIR` work, and an unknown option stops the installer before it
+  changes anything.
+- In block mode, a search sent again without its guess always goes through, even when the agent runs many
+  searches at once.
+- Home folders with `'`, `$`, spaces or non-ASCII letters work, in the Codex and Gemini hooks and in the
+  Windows `customs.cmd`.
+- The installers check the downloaded files against the release's `SHA256SUMS`. If no release can be reached,
+  they say they are installing from `main`.
+- Installing from inside a virtual environment points the hooks at its base Python.
+- Session state stays small: long ids and hashes aren't stored, and state unused for 14 days is deleted.
+- OpenCode: deleting a session deletes its state, and its searches are logged with the model.
+- Logs and reports are readable only by you on macOS and Linux.
+- Shared scores join the community leaderboard after a maintainer has looked at them, and count at most
+  2,000 searches each. A score edited after approval leaves the leaderboard until it is approved again.
+
 ## 0.4.0 — 2026-12-19
 
 - Codex CLI, Gemini CLI and OpenCode: tested live. `customs install` sets them up when they're installed
@@ -18,6 +88,8 @@ All notable changes to customs. Versions follow [Semantic Versioning](https://se
 - `examples/` for agents you build yourself.
 
 ## 0.3.0 — 2026-12-18
+
+Not tagged in git: there is no `v0.3.0` tag or release.
 
 - Renamed from Blindfold to customs. Apache-2.0 license.
 - Claude Code hook with warn, block, rewrite and observe modes; `customs check`, `demo` and `report`.

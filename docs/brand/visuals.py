@@ -57,11 +57,49 @@ W = 880          # every visual
 CW = 0.6         # monospace advance, in em, enforced with textLength
 
 
+FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
+MONO_FILES = {400: "GeistMono-Regular.ttf", 500: "GeistMono-Medium.ttf", 600: "GeistMono-SemiBold.ttf"}
+
+
+def mono_faces(body):
+    """@font-face rules embedding Geist Mono (SIL OFL 1.1), subset to the characters this picture uses,
+    so every reader sees the same clean terminal font. Without fontTools, the system monospace is used."""
+    try:
+        import base64
+        import html
+        import io
+        from fontTools import subset
+        from fontTools.ttLib import TTFont
+    except ImportError:
+        return "", MONO
+    used = {}
+    for wt, text in re.findall(r'<text class="m"[^>]*?font-weight="(\d+)"[^>]*>(.*?)</text>', body, re.S):
+        wt = 400 if int(wt) < 450 else (500 if int(wt) < 550 else 600)
+        used.setdefault(wt, set()).update(html.unescape(text))
+    rules = []
+    for wt, chars in sorted(used.items()):
+        font = TTFont(os.path.join(FONTS, MONO_FILES[wt]))
+        opts = subset.Options()
+        opts.flavor, opts.layout_features, opts.hinting, opts.desubroutinize = "woff", [], False, True
+        opts.name_IDs, opts.notdef_outline = [], True
+        opts.drop_tables = list(opts.drop_tables) + ["meta"]
+        sub = subset.Subsetter(opts)
+        sub.populate(text="".join(sorted(chars)) + " ")
+        sub.subset(font)
+        buf = io.BytesIO()
+        font.flavor = "woff"
+        font.save(buf)
+        rules.append("@font-face{font-family:'customs-mono';font-weight:%s;src:url(data:font/woff;base64,%s) "
+                     "format('woff')}" % ("600 700" if wt == 600 else wt, base64.b64encode(buf.getvalue()).decode()))
+    return "".join(rules), ("'customs-mono'," + MONO) if rules else MONO
+
+
 def svg(w, h, body, title, desc):
+    faces, mono_family = mono_faces(body)
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" '
             'role="img" aria-labelledby="t d" fill="none">\n<title id="t">%s</title><desc id="d">%s</desc>\n'
-            '<style>.s{font-family:%s}.m{font-family:%s;font-variant-ligatures:none}</style>\n%s\n</svg>\n'
-            % (w, h, w, h, escape(title), escape(desc), SANS, MONO, body))
+            '<style>%s.s{font-family:%s}.m{font-family:%s;font-variant-ligatures:none}</style>\n%s\n</svg>\n'
+            % (w, h, w, h, escape(title), escape(desc), faces, SANS, mono_family, body))
 
 
 def fmt(v):
@@ -179,14 +217,15 @@ def verdict(x, y, size, c, gap):
 # Styles: text, bold, dim, red, redtext, green, greentext, ink.
 # --------------------------------------------------------------------------
 
-COLS, FS, LH, BAR, PADY = 80, 16.5, 25, 44, 30
+COLS, FS, LH, BAR, PADY = 80, 16.5, 23, 38, 24
 ADV = FS * CW
 PADX = (W - COLS * ADV) / 2.0      # 44
 MOBILE_COLS, MOBILE_PADX = 44, 20  # the session and the demo again, for phones (max-width: 600px)
 # README terminals: drawn wider, so GitHub's ~830 px column shrinks the type to about its own code size (13.6 px).
-README_COLS, README_PADX = 94, 40
+README_COLS, README_PADX = 102, 40
+TERM_GREYS = {"light": ("#404040", "#8C8C8C"), "dark": ("#C8C8C8", "#7A7A7A")}  # (output, notes)
 RULE = "rule"
-GLYPHS = "\u2588\u25cf\u23bf\u276f\u23f5"   # █ ● ⎿ ❯ ⏵
+GLYPHS = "\u2588\u25cf\u23bf\u276f\u23f5\u2713"   # █ ● ⎿ ❯ ⏵ ✓
 
 
 def plain(line):
@@ -243,6 +282,10 @@ def glyph(ch, x, y, fill):
         return ('<path d="M%s %sL%s %sL%s %sZ" fill="%s"/>'
                 % (fmt(x + ADV * 0.18), fmt(mid - FS * 0.24), fmt(x + ADV * 0.86), fmt(mid),
                    fmt(x + ADV * 0.18), fmt(mid + FS * 0.24), fill))
+    if ch == "\u2713":   # ✓ done
+        return ('<path d="M%s %sL%s %sL%s %s" stroke="%s" stroke-width="1.8" stroke-linecap="round" '
+                'stroke-linejoin="round"/>' % (fmt(x + ADV * 0.12), fmt(mid + FS * 0.02), fmt(x + ADV * 0.4),
+                                               fmt(mid + FS * 0.28), fmt(x + ADV * 0.9), fmt(mid - FS * 0.36), fill))
     raise ValueError(ch)
 
 
@@ -264,9 +307,12 @@ def terminal(t, title, lines, alt_title, desc, cols=COLS, marks=None):
     for i in range(3):
         b.append('<circle cx="%d" cy="%d" r="6" fill="%s"/>' % (24 + i * 20, BAR // 2, c["dot"]))
     b.append(mono(w / 2.0, BAR / 2.0 + 5, title, 14, c["muted"], 400, anchor="middle"))
-    paint = {"text": (c["text"], 400), "ink": (c["ink"], 400), "bold": (c["ink"], 700),
-             "dim": (c["muted"], 400), "red": (c["red"], 700), "redtext": (c["red"], 400),
-             "green": (c["green"], 700), "greentext": (c["green"], 400)}
+    # Three levels, so a terminal reads like a page: key items in ink, output in a softer grey,
+    # notes in a light grey. Red only for the guess and errors.
+    soft, note = TERM_GREYS[t]
+    paint = {"text": (soft, 400), "ink": (c["ink"], 400), "bold": (c["ink"], 600),
+             "dim": (note, 400), "red": (c["red"], 600), "redtext": (c["red"], 400),
+             "green": (c["green"], 600), "greentext": (c["green"], 400)}
     y = BAR + PADY + FS * 0.8
     for line in lines:
         if line == RULE:
@@ -593,7 +639,7 @@ def shapiro(t, mobile=False):
         b.append(head(pad - 3, 132, "579", 64, c["red"]))
         b.append(sans(pad + 128, 106, "of 1,075 runs, the agent searched", 22, c["ink"], 600, ls=-0.4))
         b.append(sans(pad + 128, 134, "with a price it guessed.", 22, c["ink"], 600, ls=-0.4))
-        ly, y, slot, x0, pitch = 168, 206, 150.0, 220, 9.0
+        ly, y, slot, x0, pitch = 168, 204, 150.0, 220, 7.4
     for i, (col, txt) in enumerate(((c["red"], "a run that searched with a guessed price"), (c["line"], "a run that didn't"))):
         lx = pad + (0 if mobile else 128) + i * (262 if mobile else 300)
         b.append('<circle cx="%s" cy="%s" r="4" fill="%s"/>' % (fmt(lx + 4), fmt(ly - 4), col))
@@ -615,20 +661,23 @@ def shapiro(t, mobile=False):
                 cx, cy = sx + (k % 10) * pitch + pitch / 2, y + (k // 10) * pitch + pitch / 2
                 (red if k < n else rest).append('<circle cx="%s" cy="%s" r="%s"/>' % (fmt(cx), fmt(cy), fmt(pitch * 0.34)))
             b.append('<g fill="%s">%s</g><g fill="%s">%s</g>' % (c["red"], "".join(red), c["line"], "".join(rest)))
-            b.append(sans(sx, y + 10 * pitch + 22, name, 14, c["ink"], 600))
-            b.append(sans(sx, y + 10 * pitch + 40, "%d of %d" % (n, runs), 13, c["muted"]))
-        y += 10 * pitch + 66
-    y += 8
-    b.append('<path d="M%s %sH%s" stroke="%s"/>' % (fmt(pad), fmt(y - 22), fmt(w - pad), c["line"]))
+            b.append(sans(sx, y + 10 * pitch + 20, name, 14, c["ink"], 600))
+            b.append(sans(sx, y + 10 * pitch + 37, "%d of %d" % (n, runs), 13, c["muted"]))
+        last = y + 10 * pitch + 37   # baseline of this row's "n of N"
+        y += 10 * pitch + 56
+    # The footer: a hairline 22 px below the last labels, then the setup line 24 px below that.
+    y = last + 22
+    b.append('<path d="M%s %s.5H%s" stroke="%s"/>' % (fmt(pad), int(y), fmt(w - pad), c["line"]))
+    y += 24
     setup = "11 MODELS \u00b7 25 RUNS AT EACH OF 4 THINKING LEVELS \u00b7 13,248 SEARCHES"
     if mobile:
-        b.append(label(pad, y + 6, "11 MODELS \u00b7 25 RUNS \u00d7 4 THINKING LEVELS", c["faint"], size=11, ls=0.8))
-        b.append(label(pad, y + 26, "13,248 SEARCHES \u00b7 SEATTLE THERAPIST RATES", c["faint"], size=11, ls=0.8))
-        H = int(y + 46)
+        b.append(label(pad, y, "11 MODELS \u00b7 25 RUNS \u00d7 4 THINKING LEVELS", c["faint"], size=11, ls=0.8))
+        b.append(label(pad, y + 20, "13,248 SEARCHES \u00b7 SEATTLE THERAPIST RATES", c["faint"], size=11, ls=0.8))
+        H = int(y + 36)
     else:
-        b.append(label(pad, y + 6, setup, c["faint"], size=11, ls=0.8))
-        b.append(label(w - pad, y + 6, "THE QUESTION: SEATTLE THERAPIST RATES", c["faint"], size=11, ls=0.8, anchor="end"))
-        H = int(y + 30)
+        b.append(label(pad, y, setup, c["faint"], size=11, ls=0.8))
+        b.append(label(w - pad, y, "THE QUESTION: SEATTLE THERAPIST RATES", c["faint"], size=11, ls=0.8, anchor="end"))
+        H = int(y + 28)
     b.insert(0, card(0, 0, w, H, c))
     per = "; ".join("%s (%s): %s" % (f, v[4:], ", ".join("%s %d of %d" % (m, n, r) for m, n, r in ms))
                     for f, v, _, ms in SHAPIRO_MODELS)
@@ -832,6 +881,38 @@ def install_raw():
     return raw
 
 
+PROMPT_AGENTS = [("Claude Code", "Claude Code"), ("Codex CLI", "Codex"), ("Gemini CLI", "Gemini CLI"), ("OpenCode", "OpenCode")]
+
+
+def agent_prompt(t, mobile=False):
+    """Install by asking your agent: the four agents to paste the line into (the line itself is a code block
+    under the picture, so it can be copied)."""
+    c = THEMES[t]
+    soft, note = TERM_GREYS[t]
+    cols = MOBILE_COLS if mobile else README_COLS
+    padx = MOBILE_PADX if mobile else README_PADX
+    w = int(round(cols * ADV + 2 * padx))
+    b = []
+    # "Paste into" and the four agents, centred; on a phone, two rows of two under the label.
+    size, gap, name_w = 18, (26 if mobile else 36), lambda n: len(n) * 8.7
+    item = lambda n: size + 8 + name_w(n)
+    y = 40
+    rows = [PROMPT_AGENTS[:2], PROMPT_AGENTS[2:]] if mobile else [PROMPT_AGENTS]
+    for row in rows:
+        total = sum(item(n) for _, n in row) + gap * (len(row) - 1)
+        x = (w - total) / 2.0
+        for key, n in row:
+            b.append(agent_logo(key, x, y - 14, size, c))
+            b.append(sans(x + size + 8, y, n, 15, c["text"], 600))
+            x += item(n) + gap
+        y += 30
+    y -= 8
+    H = int(round(y + 6))
+    body = card(0, 0, w, H, c) + "\n" + "\n".join(b)
+    return svg(w, H, body, "Works in Claude Code, Codex, Gemini CLI and OpenCode",
+               "Paste the line below into Claude Code, Codex, Gemini CLI or OpenCode.")
+
+
 def install_term(t):
     raw = install_raw()
     lines = wrap(INSTALL_CMD, README_COLS, 2) + [[]] + [ansi_runs(ln) for ln in raw]
@@ -847,60 +928,65 @@ def install_term(t):
 
 
 MODE_QUERY, MODE_GUESS = "best laptop under $800", "$800"
-MODES = [  # (mode, what it does, outcome glyph, outcome text, default?)
-    ("warn", "flag it", "\u2192", "Sent. The agent is told.", True),
-    ("block", "stop it", "\u2715", "Not sent. It searches again.", False),
-    ("rewrite", "fix it", "\u2192", "Sent as \u201cbest laptop\u201d.", False),
-]
 
 
-def modes(t, mobile=False):
-    """warn, block, rewrite: the same search with a guess, and what each mode does with it."""
-    c = THEMES[t]
-    w = 480 if mobile else W
-    gap = 14
-    cw = (w - 2 * 24) if mobile else (w - 2 * gap) / 3.0
-    ch = 206
-    size = 14
-    adv = size * CW
-    b = []
-    for i, (mode, does, glyph_, outcome, default) in enumerate(MODES):
-        x, y = (24, 24 + i * (ch + gap)) if mobile else (i * (cw + gap), 0)
-        b.append(card(x, y, cw, ch, c))
-        p = 22
-        b.append(sans(x + p, y + 42, mode, 21, c["ink"], 700, ls=-0.3))
-        if default:
-            tw = 64
-            b.append('<rect x="%s" y="%s" width="%s" height="22" rx="11" fill="none" stroke="%s"/>'
-                     % (fmt(x + cw - p - tw + 0.5), fmt(y + 25.5), tw, c["line"]))
-            b.append(sans(x + cw - p - tw / 2.0, y + 41, "default", 12, c["muted"], anchor="middle"))
-        b.append(sans(x + p, y + 66, does, 15, c["muted"]))
-        fy, fw = y + 88, cw - 2 * p
-        stroke = c["red"] if mode == "block" else c["line"]
-        b.append('<rect x="%s" y="%s" width="%s" height="40" rx="20" fill="%s" stroke="%s"/>'
-                 % (fmt(x + p + 0.5), fmt(fy + 0.5), fmt(fw - 1), c["paper"], stroke))
-        base = fy + 25
-        qx = x + p + 18
-        head_q = MODE_QUERY[:MODE_QUERY.index(MODE_GUESS)]
-        b.append(mono(qx, base, head_q.rstrip(), size, c["text"]))
-        gx = qx + len(head_q) * adv
-        if mode == "rewrite":
-            b.append(mono(gx, base, MODE_GUESS, size, c["faint"]))
-            b.append('<path d="M%s %sH%s" stroke="%s" stroke-width="1.6"/>'
-                     % (fmt(gx - 2), fmt(base - size * 0.33), fmt(gx + len(MODE_GUESS) * adv + 2), c["red"]))
+def mode_messages():
+    """customs' real message for the example search in each mode, from running its hook."""
+    import subprocess
+    import tempfile
+    import shutil
+    script = os.path.join(os.path.dirname(DOCS), "customs.py")
+    out = {}
+    for mode in ("warn", "block", "rewrite"):
+        home = tempfile.mkdtemp()
+        env = dict(os.environ, CUSTOMS_HOME=home, CUSTOMS_MODE=mode, PYTHONIOENCODING="utf-8")
+        env.pop("NO_COLOR", None)
+        ev = {"hook_event_name": "PreToolUse", "session_id": "modes", "tool_name": "WebSearch",
+              "tool_input": {"query": MODE_QUERY}}
+        try:
+            r = subprocess.run([sys.executable, script, "hook"], input=json.dumps(ev), text=True, encoding="utf-8",
+                               env=env, capture_output=True, check=True)
+        finally:
+            shutil.rmtree(home, ignore_errors=True)
+        out[mode] = json.loads(r.stdout)["systemMessage"].strip("\n").split("\n")
+    return out
+
+
+def modes_term(t, mobile=False):
+    """One question, one search with a guess, and what happens in each mode, as Claude Code shows it.
+    customs' lines are its real output; the question and search are the example."""
+    cols = MOBILE_COLS if mobile else README_COLS
+    msgs = mode_messages()
+    L = [[("\u276f ", "dim"), ("Which laptop should I buy?", "text")], [],
+         [("\u25cf ", "redtext"), ("Web Search", "bold"), ('("best laptop under $800")', "text")]]
+    labels = [("warn", "default"), ("block", ""), ("rewrite", "")]
+    pad = 0 if mobile else 14
+    for mode, tag in labels:
+        L.append([])
+        head = [(mode.upper(), "bold")] + ([("  " + tag, "dim")] if tag else [])
+        body = []
+        for k, ln in enumerate(msgs[mode]):
+            lead = [("\u23bf  ", "dim")] if k == 0 else [("   ", "text")]
+            body.append(lead + customs_runs(ln))
+        if mode == "block":
+            body.append([("\u23bf  ", "dim"), ("Error: PreToolUse:WebSearch hook error: customs did not send this search.", "redtext")])
+        if mode in ("warn", "block"):
+            body.append([("\u25cf ", "greentext"), ("Web Search", "bold"), ('("best laptop")', "text")])
+        if mobile:
+            L.append(head)
+            for row in body:
+                L.extend(wrap([("  ", "text")] + row, cols, 5))
         else:
-            b.append(guess_bg(gx, base, len(MODE_GUESS), size, c))
-            b.append(mono(gx, base, MODE_GUESS, size, c["red"], 700))
-        col = c["red"] if glyph_ == "\u2715" else c["ink"]
-        b.append(sans(x + p, y + 158, glyph_, 16, col, 700))
-        b.append(sans(x + p + 22, y + 158, outcome, 15, c["text"], 500))
-        b.append(mono(x + p, y + 188, "customs mode " + mode, 13, c["muted"]))
-    H = int(24 + 3 * ch + 2 * gap + 24) if mobile else ch
-    return svg(w, H, "\n".join(b), "The three modes",
-               "The same search, best laptop under $800, where nobody gave $800. warn (the default) flags it: sent, and "
-               "the agent is told. block stops it: not sent, the agent searches again. rewrite fixes it: sent as best laptop. "
-               "Set one with customs mode warn, block or rewrite.")
-
+            first = True
+            for row in body:
+                lead = head + [(" " * (pad - sum(len(x) for x, _ in head)), "text")] if first else [(" " * pad, "text")]
+                L.extend(wrap(lead + row, cols, pad + 3))
+                first = False
+    L += [[], RULE, [("change it  ", "dim"), ("customs mode block", "bold")] + ([] if mobile else [("   (or warn, rewrite)", "dim")])]
+    desc = ("Claude Code. You ask: Which laptop should I buy? Claude searches 'best laptop under $800'. "
+            + " ".join("%s: %s." % (m.upper(), " ".join(SGR.sub("", x) for x in msgs[m])) for m in ("warn", "block", "rewrite"))
+            + " In warn and block, Claude then searches 'best laptop'.")
+    return terminal(t, "Claude Code \u00b7 one search, three modes", L, "What each mode does", desc, cols)
 
 REPORT_SEARCHES = ["Seattle therapist fee $300 per session", "best laptop under $800", "senior engineer salary Berlin",
                    "used peloton bike price"]
@@ -963,11 +1049,15 @@ def main():
             sess = json.load(f)
     for t in THEMES:
         files["terminal-%s.svg" % t] = terminal_demo(t)
-        for name, fn in (("shapiro", shapiro), ("cost", shapiro_cost), ("results", results), ("modes", modes)):
+        for name, fn in (("shapiro", shapiro), ("cost", shapiro_cost), ("results", results)):
             files["%s-%s.svg" % (name, t)] = fn(t)
             files["%s-mobile-%s.svg" % (name, t)] = fn(t, mobile=True)
         files["install-%s.svg" % t] = install_term(t)
+        files["prompt-%s.svg" % t] = agent_prompt(t)
+        files["prompt-mobile-%s.svg" % t] = agent_prompt(t, mobile=True)
         files["report-%s.svg" % t] = report_term(t)
+        files["modes-%s.svg" % t] = modes_term(t)
+        files["modes-mobile-%s.svg" % t] = modes_term(t, mobile=True)
         files["terminal-mobile-%s.svg" % t] = terminal_demo_mobile(t)
         if sess:
             files["session-%s.svg" % t] = session(t, sess, README_COLS)

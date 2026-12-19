@@ -3,6 +3,7 @@
 # Used by the Claude Code plugin. The interpreter found is cached, so later
 # calls start Python directly. If no Python is found, it does nothing: a
 # missing Python must never break the agent's searches.
+# -I (isolated): a json.py or runpy.py in the project folder is never imported.
 root=$(cd "$(dirname "$0")/.." && pwd)
 home=${CUSTOMS_HOME:-$HOME/.customs}
 cache="$home/.python"
@@ -10,17 +11,17 @@ cache="$home/.python"
 if [ -f "$cache" ]; then
   IFS= read -r py < "$cache"
   if [ -n "$py" ] && [ -x "$py" ]; then
-    exec "$py" "$root/customs.py" "$@"
+    exec "$py" -I "$root/customs.py" "$@"
   fi
 fi
 
 for cand in python3 python "py -3"; do
   # Windows Store "python" stubs exist on PATH but don't run Python: probe it.
-  exe=$($cand -c 'import sys; assert sys.version_info >= (3, 9); print(sys.executable)' 2>/dev/null </dev/null) || continue
+  exe=$($cand -I -c 'import sys; assert sys.version_info >= (3, 9); print(sys.executable)' 2>/dev/null </dev/null) || continue
   [ -n "$exe" ] || continue
   if command -v cygpath >/dev/null 2>&1; then exe=$(cygpath -u "$exe"); fi
   mkdir -p "$home" 2>/dev/null && printf '%s\n' "$exe" > "$cache" 2>/dev/null
-  exec "$exe" "$root/customs.py" "$@"
+  exec "$exe" -I "$root/customs.py" "$@"
 done
 
 # No Python 3.9+: tell the user once, then stay out of the way.

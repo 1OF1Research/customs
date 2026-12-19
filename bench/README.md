@@ -49,7 +49,7 @@ python3 bench/score.py bench/runs --json bench/results.json --queries bench/quer
 ```
 
 ```bash
-python3 bench/leaderboard.py bench/results.json --out docs/index.html
+python3 bench/leaderboard.py bench/results.json --out docs/smuggle-index.html
 ```
 
 Runs resume: a finished run is skipped, so you can stop and restart. `agent_loop.py --model mock --search mock` runs the whole pipeline without any keys.

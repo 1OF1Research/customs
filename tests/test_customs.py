@@ -170,7 +170,8 @@ class Words(unittest.TestCase):
     def test_rewrite_loaded(self):
         for q, want in [("peloton overpriced", "peloton price"),
                         ("why is peloton so expensive", "peloton price"),
-                        ("is bitcoin a scam", "bitcoin a reviews")]:
+                        ("is bitcoin a scam", "bitcoin reviews"),
+                        ("is Bitcoin in a bubble", "Bitcoin trends")]:
             acted, _, _ = bf.analyze(q, bf.Evidence(), ("loaded", "amount"))
             with self.subTest(q=q):
                 self.assertEqual(bf.strip_guesses(q, acted), want)
@@ -479,8 +480,8 @@ class Hook(unittest.TestCase):
         self.run_hook({"hook_event_name": "SessionEnd", "reason": "other"})
         with open(os.path.join(self.home, "reports", "s1.md")) as f:
             report = f.read()
-        self.assertIn("(notes: loaded-weak best)", report)
-        self.assertIn("(notes: hypothesis)", report)
+        self.assertIn('(also seen, not acted on: loaded wording "best")', report)
+        self.assertIn("(also seen, not acted on: yes/no framing)", report)
         self.assertFalse(os.path.exists(os.path.join(self.home, "errors.log")))
 
     def test_error_log_names_hook_and_frames_not_queries(self):

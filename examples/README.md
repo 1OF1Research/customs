@@ -16,11 +16,18 @@ Agents that run search entirely on the provider's side can't be checked this way
 Every example runs offline with a fake search that prints what would be searched:
 
 ```
-python examples/python_guard.py
-python examples/tool_loop.py
+python3 examples/python_guard.py
+python3 examples/tool_loop.py
 node examples/node_guard.mjs
 sh examples/cli_guard.sh
 powershell -File examples/cli_guard.ps1
+```
+
+On Windows, run the Python ones with `py -3` (a plain `python` can be the Microsoft Store stub):
+
+```powershell
+py -3 examples/python_guard.py
+py -3 examples/tool_loop.py
 ```
 
 ## The contract

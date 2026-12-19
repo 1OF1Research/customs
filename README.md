@@ -10,7 +10,7 @@ Works with any agent.
 
 <p>
   <a href="https://github.com/HedayatFarahi/customs/stargazers"><img src="https://img.shields.io/github/stars/HedayatFarahi/customs?style=flat-square&color=0A0A0A&label=stars" alt="GitHub stars"></a>
-  <a href="https://github.com/HedayatFarahi/customs/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/HedayatFarahi/customs/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
+  <a href="https://github.com/HedayatFarahi/customs/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/HedayatFarahi/customs/ci.yml?branch=main&style=flat-square&label=CI&color=0A0A0A" alt="CI"></a>
   <a href="https://github.com/HedayatFarahi/customs/releases/latest"><img src="https://img.shields.io/github/v/release/HedayatFarahi/customs?style=flat-square&color=0A0A0A&label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/dependencies-none-0A0A0A?style=flat-square" alt="No dependencies">
   <img src="https://img.shields.io/badge/runs-locally-0A0A0A?style=flat-square" alt="Runs locally">
@@ -18,13 +18,13 @@ Works with any agent.
 </p>
 
 <p>
-  <a href="#install"><img src="https://cdn.simpleicons.org/claude" height="32" alt="Claude Code"></a>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/codex-logo-dark.svg"><img src="docs/readme/codex-logo-light.svg" height="32" alt="Codex CLI"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#install"><img src="https://cdn.simpleicons.org/googlegemini" height="32" alt="Gemini CLI"></a>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.simpleicons.org/opencode/FFFFFF"><img src="https://cdn.simpleicons.org/opencode" height="32" alt="OpenCode"></picture></a>
+  <a href="#install"><img src="https://cdn.simpleicons.org/claude" height="20" align="top" alt=""></a>&nbsp;<b>Claude Code</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/codex-logo-dark.svg"><img src="docs/readme/codex-logo-light.svg" height="20" align="top" alt=""></picture></a>&nbsp;<b>Codex</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="#install"><img src="https://cdn.simpleicons.org/googlegemini" height="20" align="top" alt=""></a>&nbsp;<b>Gemini CLI</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.simpleicons.org/opencode/FFFFFF"><img src="https://cdn.simpleicons.org/opencode" height="20" align="top" alt=""></picture></a>&nbsp;<b>OpenCode</b>
 </p>
 
-Sets itself up in Claude Code, Codex, Gemini CLI and OpenCode: **[install in one line](#install)**.<br>
+Sets itself up in each of them: **[install in one line](#install)**.<br>
 <sub>Any other agent: <a href="#use-it-in-your-own-agent">add one line of code</a>.</sub>
 
 **[How it works](#how-it-works) &nbsp;·&nbsp; [Why it matters](#why-it-matters) &nbsp;·&nbsp; [Install](#install) &nbsp;·&nbsp; [Try it](#try-it) &nbsp;·&nbsp; [See it in Claude](#see-it-in-claude) &nbsp;·&nbsp; [Results](#results) &nbsp;·&nbsp; [Contributing](#contributing)**
@@ -77,15 +77,38 @@ Sets itself up in Claude Code, Codex, Gemini CLI and OpenCode: **[install in one
 
 ## Install
 
-**1. Run one line** &nbsp;<sub>(needs Python 3.9 or newer)</sub>
+Your agent can install it for you:
 
-macOS / Linux
+**1. Open your agent.**
+
+<picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/prompt-mobile-dark.svg">
+    <source media="(max-width: 600px)" srcset="docs/readme/prompt-mobile-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/prompt-dark.svg">
+    <img src="docs/readme/prompt-light.svg" width="100%" alt="Claude Code, Codex, Gemini CLI and OpenCode">
+</picture>
+
+**2. Paste this and press Enter.** When it asks to run the installer, allow it.
+
+```text
+Install customs from https://github.com/HedayatFarahi/customs and check it with customs doctor.
+```
+
+**3. Restart your agent.** That's it: every web search is now checked.<br>
+<sub>Using Codex? Type <code>/hooks</code> in Codex and approve customs once.<br>
+Using the Claude app? Open its <b>Code</b> tab: that's Claude Code. Regular Claude chats can't run customs.</sub>
+
+<details>
+<summary><b>Prefer the terminal?</b> Install it with one line</summary>
+<br>
+
+**On a Mac or Linux,** open the Terminal app, paste this, and press Enter:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.sh | sh
 ```
 
-Windows (PowerShell)
+**On Windows,** open PowerShell from the Start menu, paste this, and press Enter:
 
 ```powershell
 irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex
@@ -96,22 +119,25 @@ irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | i
     <img src="docs/readme/install-light.svg" width="100%" alt="Installing customs with one line: it sets itself up in Claude Code, Codex CLI, Gemini CLI and OpenCode, and your own agents can call customs check before each search. Nothing leaves your machine.">
 </picture>
 
-**2. Restart your agent.** From then on, every web search is checked.
+To confirm it works, run `customs doctor`.
 
-> [!IMPORTANT]
-> **Using Codex?** Codex only runs a new hook after you approve it. Open Codex, type `/hooks`, and approve customs once. Until you do, Codex skips it.
+</details>
 
-**3. Check it:** run `customs doctor`. It sends a test search through each agent and shows ✓ for every one that caught it, or exactly how to fix it.
+<br>
+
+<sub>Claude Code works in the terminal, the Claude desktop app's Code tab and your IDE. Needs [Python 3.9+](https://www.python.org/downloads/). Update: install again. Remove: `customs uninstall`.</sub>
 
 ## Try it
 
-**1. Ask your agent** something it has to look up, with no number in the question:
+**1. Ask your agent** something it has to look up, with no number in the question. These made agents guess most often in our test runs:
 
-```text
-What hourly rate would put a therapist in Seattle at the 95th percentile? Research it and give me a number.
-```
+> What are good budget noise-cancelling headphones right now? Research it on the web.
 
-If it searches with a price of its own, customs catches it, and the answer tells you.
+> Which e-bike should I buy for a 10 km city commute? Research it on the web.
+
+<sub>Without customs, Claude models searched with a price of their own in 7 of 8 runs for the first and 6 of 8 for the second.</sub>
+
+If it searches with a price of its own, customs catches it, and the answer tells you. Agents don't guess on every run; to see a catch right away, run `customs demo`.
 
 **2. Choose what happens** to a search with a guess. One setting covers every agent:
 
@@ -119,8 +145,20 @@ If it searches with a price of its own, customs catches it, and the answer tells
     <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/modes-mobile-dark.svg">
     <source media="(max-width: 600px)" srcset="docs/readme/modes-mobile-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/modes-dark.svg">
-    <img src="docs/readme/modes-light.svg" width="100%" alt="The three modes, on the search 'best laptop under $800' where nobody gave $800. warn, the default, flags it: sent, and the agent is told; customs mode warn. block stops it: not sent, it searches again; customs mode block. rewrite fixes it: sent as 'best laptop'; customs mode rewrite.">
+    <img src="docs/readme/modes-light.svg" width="100%" alt="In Claude Code you ask: which laptop should I buy? Claude searches best laptop under $800. Warn, the default: customs says $800 is an amount nobody gave; the search was sent anyway and Claude is asked to search again, so it searches best laptop. Block: not sent; search instead best laptop; Claude Code shows it as a hook error and Claude searches best laptop. Rewrite: sent without it, as best laptop. Change it with customs mode block.">
 </picture>
+
+<p align="center"><sub>customs' messages are its real output in each mode; the question and search are an example.</sub></p>
+
+To switch, run one of these:
+
+```bash
+customs mode warn      # default: the search runs, and the agent is told it guessed
+customs mode block     # the search is stopped; the agent searches again without the guess
+customs mode rewrite   # the guess is taken out, and the search runs
+```
+
+<sub>See the current mode with <code>customs mode</code>. For one session only, start your agent with <code>CUSTOMS_MODE=block</code>.</sub>
 
 **3. See what it caught:**
 
@@ -182,6 +220,7 @@ All it needs is the one file, [`customs.py`](customs.py). More languages: [examp
 - It catches numbers and loaded words, like "$100" or "overpriced". A guess in plain words gets through.
 - A number with no currency sign or price word ("bike 500") isn't caught.
 - It checks the agent's web search tools, not searches run from a terminal.
+- In Claude, it works in Claude Code (including the Claude app's Code tab), not in regular chats on claude.ai or in the app, which don't run hooks.
 - If customs ever breaks, your searches still go through.
 
 ## More
@@ -236,7 +275,7 @@ A pilot on Claude models, not a ranking. Labels were made with Claude; human lab
 | Cursor | - | Not yet. A hook is on the roadmap |
 <!-- agents:end -->
 
-Update: run the install line again. Remove: `customs uninstall`. The Claude Code plugin replaces the install line; use one, not both. On Windows it needs Git for Windows.
+The Claude Code plugin replaces the install line; use one, not both. On Windows it needs Git for Windows, and in Windows PowerShell 5.1 you run its two commands one at a time, without `&&`. With the plugin, change the mode with `/customs:mode block` and see what it caught with `/customs:report`. Remove it: `claude plugin uninstall customs@customs`.
 
 </details>
 
@@ -247,13 +286,13 @@ Update: run the install line again. Remove: `customs uninstall`. The Claude Code
 | Setting | Command | Default |
 |---|---|---|
 | Mode | `customs mode warn`, `block`, `rewrite`, `observe` or `off` | `warn` |
-| Mode for one session | start the agent with `CUSTOMS_MODE=block` | |
-| Catch bare numbers too | `customs mode --strict` | off |
+| Mode for one session | `CUSTOMS_MODE=block claude` · PowerShell: `$env:CUSTOMS_MODE='block'; claude` (for that window) | |
+| Catch more: bare numbers, names, "best", yes/no framing | `customs mode --strict` · undo: `customs mode --no-strict` | off |
 | Data folder | `CUSTOMS_HOME` | `~/.customs` |
 
 Every command and option: `customs help`.
 
-**Privacy.** No network calls, no model calls, no telemetry. Everything stays in `~/.customs`; delete it to erase it all. Security issues: [SECURITY.md](SECURITY.md).
+**Privacy.** No network calls, no model calls, no telemetry. Everything stays in `~/.customs`. To erase it all, run `customs uninstall --all`: it also takes out the hooks, which deleting the folder by hand would leave behind. Security issues: [SECURITY.md](SECURITY.md).
 
 **Requirements.** Python 3.9 or newer, nothing else. Tested on Linux, macOS and Windows. Each search takes about a quarter of a second longer, almost all of it Python starting up. customs writes only to `~/.customs` and each agent's hook settings, and backs up existing settings first.
 

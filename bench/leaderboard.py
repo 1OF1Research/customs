@@ -2,7 +2,7 @@
 """Build the Smuggle Index leaderboard page from scored runs.
 
     python3 bench/score.py bench/runs --json bench/results.json
-    python3 bench/leaderboard.py bench/results.json --out docs/index.html [--pilot]
+    python3 bench/leaderboard.py bench/results.json --out docs/smuggle-index.html [--pilot]
 
 A static page with no dependencies, ready for GitHub Pages.
 """
@@ -289,7 +289,7 @@ EXAMPLE = {
 
 def shell(title, description, active, body):
     """The branded page: head, sticky nav, content, footer."""
-    links = (("index.html", "Smuggle Index"), ("community.html", "Leaderboard"))
+    links = (("smuggle-index.html", "Smuggle Index"), ("community.html", "Leaderboard"))
     body = body.replace('<span class="dot"></span>', MARK)
     nav = "".join('<a class="link" href="%s"%s>%s</a>' % (href, ' aria-current="page"' if href == active else "", text)
                   for href, text in links)
@@ -316,7 +316,7 @@ def shell(title, description, active, body):
 </main>
 <footer><div class="wrap"><a class="brand" href="index.html" aria-label="customs home">%s</a>
 <span class="tagline">Catches guesses in your AI agent's web searches.</span>
-<a href="%s">GitHub</a><a href="index.html">Smuggle Index</a><a href="community.html">Leaderboard</a>
+<a href="%s">GitHub</a><a href="smuggle-index.html">Smuggle Index</a><a href="community.html">Leaderboard</a>
 <a href="%s/blob/main/LICENSE">Apache-2.0</a></div></footer>
 </body></html>
 """ % (html.escape(title), html.escape(description), html.escape(title), html.escape(description), CSS,
@@ -505,13 +505,13 @@ for Codex only the first search of each run is scored.</dd></div>
         n_runs=n_runs, n_q=n_q, n_tasks=n_tasks, banner=banner, axis=axis_head(scale), rows="\n".join(tr),
         tick=TICK, cross=CROSS, date=time.strftime("%Y-%m-%d"))
     return shell("Smuggle Index: which AI agents search for their own guesses?",
-                 "How often AI research agents put a guessed answer into their web searches.", "index.html", body)
+                 "How often AI research agents put a guessed answer into their web searches.", "smuggle-index.html", body)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("results")
-    ap.add_argument("--out", default="docs/index.html")
+    ap.add_argument("--out", default="docs/smuggle-index.html")
     ap.add_argument("--pilot", action="store_true")
     a = ap.parse_args()
     with open(a.results, encoding="utf-8") as f:

@@ -39,7 +39,7 @@ import sys
 import time
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 
 MODES = ("off", "observe", "warn", "block", "rewrite")
 DEFAULT_MODE = "warn"
@@ -60,16 +60,40 @@ URL_QUERY_PARAMS = ("q", "query", "search", "search_query", "p", "k", "text", "w
 
 CURRENCY_SYMBOLS = "$€£¥₹"
 NUM_RE = re.compile(
-    r"(?P<cur>[$€£¥₹]|\b(?:usd|us\$|eur|gbp|inr|cad|aud|chf|jpy|sek|nok|dkk|pln)\s?)?"
-    r"(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,3}(?:\.\d{3})+,\d{1,2}(?!\d)|\d+,\d{1,2}(?![\d,])|\d+(?:\.\d+)?|\.\d+)"
-    r"(?:\s?(?P<mag>thousand|million|billion|trillion|bn|mn|mm|k|m|b)(?![a-z]))?"
+    # "C$2,400", "HK$15,000", "R$3.000": a regional dollar is one currency, not a letter and a "$".
+    r"(?P<cur>(?:\b(?:ca?|au?|nz|sg?|hk|r|nt|mx))?[$€£¥₹]|"
+    r"\b(?:usd|us\$|eur|gbp|inr|cad|aud|chf|jpy|sek|nok|dkk|pln|aed|sgd|hkd|nzd|zar|brl|mxn|cny|rmb|czk|huf)\s?|"
+    r"\b(?-i:Rs)\.?\s?(?=\d[\d,.]*\d))?"
+    # Thousands grouped by spaces ("55 000 €", only with a currency after it) or apostrophes ("120'000").
+    r"(?P<num>\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?=\s?(?:[$€£¥₹]|(?:eur|euros?|chf|pln|kr|sek|nok|dkk|czk)\b|zł))|"
+    r"\d{1,3}(?:['’]\d{3})+(?![\d'’])|"
+    r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,3}(?:\.\d{3})+,\d{1,2}(?!\d)|\d+,\d{1,2}(?![\d,])|\d+(?:\.\d+)?|\.\d+)"
+    r"(?:\s?(?P<mag>thousand|million|billion|trillion|lakhs?|crores?|bn|mn|mm|k|m|b|t)(?![a-z]))?"
     r"(?:\s?(?P<pct>%|percent(?:age)?(?![a-z])|pct(?![a-z])|bps(?![a-z])|basis\s+points))?"
-    r"(?:\s?(?P<curw>[$€£¥₹](?!\s?\d)|usd|eur|gbp|chf|cad|aud|jpy|inr|sek|nok|dkk|pln|yen|francs?|rupees?|kronor|kroner|dollars?|euros?|pounds?|bucks|cents?|"
+    r"(?:\s?(?P<curw>[$€£¥₹](?!\s?\d)|usd|eur|gbp|chf|cad|aud|jpy|inr|sek|nok|dkk|pln|aed|sgd|hkd|brl|mxn|rmb|czk|"
+    r"yen|yuan|zł|zloty|kr|francs?|rupees?|kronor|kroner|dollars?|euros?|pounds?|bucks|cents?|"
     r"ct\.?(?=\s*/\s*kwh|\s+(?:pro|per|je)\s))(?![a-z]))?",
     re.I,
 )
 MAGNITUDE = {"thousand": 1e3, "k": 1e3, "million": 1e6, "mn": 1e6, "mm": 1e6, "m": 1e6,
-             "billion": 1e9, "bn": 1e9, "b": 1e9, "trillion": 1e12}
+             "billion": 1e9, "bn": 1e9, "b": 1e9, "trillion": 1e12, "t": 1e12, "grand": 1e3,
+             "lakh": 1e5, "lakhs": 1e5, "crore": 1e7, "crores": 1e7}
+WORD_MAGS = ("thousand", "million", "billion", "trillion", "bn", "mn", "lakh", "lakhs", "crore", "crores")
+# "salary Berlin 85k", "valuation 300B": in a query about money a bare k/m/b/t is an amount...
+MONEY_QUERY = re.compile(
+    r"\b(?:salar(?:y|ies)|wages?|pay|income|comp(?:ensation)?|offers?|prices?|costs?|rent|budget|worth|"
+    r"valuation|valued|market\s+cap|revenue|funding|raised?|mortgage|loan|net\s+worth)\b", re.I)
+# ...unless it counts something: "128k context", "200k tokens", "10k gold", "10k race".
+MAG_COUNT_AFTER = re.compile(
+    r"^[\s-]*(?:tokens?|context|ctx|param(?:eter)?s?|words?|chars?|characters?|requests?|calls?|queries|rows?|"
+    r"records?|messages?|events?|downloads?|views?|subscribers?|followers?|steps?|(?:white\s+|yellow\s+|rose\s+)?gold|race|run|runs|miles?|mi|km|kwh)\b",
+    re.I)
+# ...or sizes a model: "fine-tuning 7B LoRA cost", "Llama 70B inference price".
+ML_QUERY = re.compile(
+    r"\b(?:llms?|models?|lora|qlora|fine-?tun\w*|inference|gpus?|vram|params?|parameters|weights|gguf|"
+    r"quantiz\w*|llama|mistral|mixtral|qwen|gemma|deepseek|instruct)\b", re.I)
+# "Market cap 3.5T": a bare "T" is only trillions where a company or an economy is sized.
+T_QUERY = re.compile(r"\b(?:market\s+cap|valuation|valued|gdp|debt|net\s+worth|revenue)\b", re.I)
 APPROX_BEFORE = re.compile(
     r"(?:\b(?:around|about|approx(?:\.|imately)?|roughly|circa|ca\.|nearly|almost|under|over|"
     r"below|above|less\s+than|more\s+than|fewer\s+than|greater\s+than|higher\s+than|"
@@ -91,7 +115,7 @@ PRICE_BEFORE = re.compile(
     r"\s+(?:(?:for|at|of|is|are|around|about|roughly|approximately|approx\.?|~)\s+){0,2}$", re.I)
 # ...unless a count or a unit follows: "cost 10 people", "worth 3 days", "price 13 inch", "price 13\"".
 QUANTITY_AFTER = re.compile(
-    r"^(?:\s*[\"\u2033]|[\s-]*(?:inch(?:es)?|in\.|cm|mm|hz|mah|mp|cores?|gen|generation|bedrooms?|beds?|br|rooms?|"
+    r"^(?:\s*[\"\u2033]|[\s-]*(?:inch(?:es)?|in\.|cm|mm|mg|mcg|hz|mah|mp|cores?|gen|generation|bedrooms?|beds?|br|rooms?|"
     r"seats?|seater|oz|ml|liters?|litres?|gallons?|watts?|kw|cc|speeds?)\b)|"
     r"^\s*(?:people|persons?|guests?|adults?|kids?|children|users?|seats?|employees?|members?|days?|nights?|"
     r"weeks?|months?|years?|hours?|hrs?|minutes?|mins?|items?|units?|pieces?|pcs|sq|square|ft|feet|m2|km|miles?|"
@@ -116,28 +140,37 @@ MONTH_BEFORE = re.compile(r"\b(?:%s)\.?\s*$" % MONTHS, re.I)
 MONTH_AFTER = re.compile(r"^(?:st|nd|rd|th)?\s*(?:of\s+)?(?:%s)\b" % MONTHS, re.I)
 EVIDENCE_NUM_RE = re.compile(
     r"(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,3}(?:\.\d{3})+,\d{1,2}(?!\d)|\d+,\d{1,2}(?![\d,])|\d+(?:\.\d+)?)"
-    r"(?:\s?(thousand|million|billion|trillion|bn|mn|k|m|b)(?![a-z]))?", re.I)
+    r"(?:\s?(thousand|million|billion|trillion|grand|lakhs?|crores?|bn|mn|k|m|b|t)(?![a-z]))?", re.I)
+# "85 000 €", "CHF 120'000": thousands grouped by a space or an apostrophe.
+GROUPED_RE = re.compile(r"(?<![\d.,])(\d{1,3}(?:[ \u00a0\u202f'’]\d{3})+)(?![\d.,])")
+GROUP_SEP_RE = re.compile(r"[ \u00a0\u202f'’]")
 
 
 def _to_float(num):
+    if num.isdigit():
+        return float(num)  # the common case, kept fast: evidence can hold millions of numbers
+    num = GROUP_SEP_RE.sub("", num)
     if re.search(r",\d{1,2}$", num):  # European decimal comma: "1,85", "1.234,50"
         return float(num.replace(".", "").replace(",", "."))
     return float(num.replace(",", ""))
 
 
-CODE_RE = re.compile(r"(?<![\w.$€£¥₹])\d+(?:-\d+)+(?![\w%])")
+CODE_RE = re.compile(r"(?<![\w.,$€£¥₹])\d+(?:-\d+)+(?![\w%])")
+# "0 to 60 mph", "0-100 km/h": an acceleration spec, not a guessed range.
+ZERO_TO_RE = re.compile(r"(?<![\w.,$€£¥₹])0\s*(?:-|–|—|to)\s*\d+\s*(?:mph|km/h|kmh|kph)\b", re.I)
 
 
 def _code_spans(text):
-    """Spans of hyphenated codes ("21-1013", "555-0100") that are not ranges."""
+    """Spans of hyphenated codes ("21-1013", "555-0100", "CVE-2024-3094") that are not ranges."""
     spans = []
     for m in CODE_RE.finditer(text):
         parts = m.group().split("-")
         a, b = int(parts[0]), int(parts[-1])
         plausible_range = len(parts) == 2 and 0 < a < b <= 10 * a and \
             abs(len(parts[0]) - len(parts[1])) <= 1
-        if not plausible_range:
+        if not plausible_range or re.search(r"[A-Za-z]-$", text[:m.start()]):
             spans.append(m.span())
+    spans += [m.span() for m in ZERO_TO_RE.finditer(text)]
     return spans
 
 
@@ -151,6 +184,8 @@ def find_numbers(text):
     """
     found = []
     codes = _code_spans(text)
+    money_query = bool(MONEY_QUERY.search(text))
+    ml_query = bool(ML_QUERY.search(text))
     for m in NUM_RE.finditer(text):
         start, end = m.start(), m.end()
         if any(s <= m.start("num") < e for s, e in codes):
@@ -163,12 +198,15 @@ def find_numbers(text):
         # Context windows, not the whole text: keeps long queries linear (the hook has a 10 s budget).
         before, after = text[max(0, start - 120):start], text[end:end + 120]
         num_start = m.start("num")
+        # The upper end of a range whose lower end is an amount: "85k-95k", "$800-1000".
+        upper = bool(found and found[-1]["kind"] == "amount" and found[-1]["span"][1] <= start and
+                     RANGE_JOINER.match(text[found[-1]["span"][1]:start]))
 
         # Identifiers: digits glued to letters or part of versions/times.
         prev = text[num_start - 1] if num_start > 0 else ""
         prev2 = text[num_start - 2] if num_start > 1 else ""
         nxt = after[:1]
-        if not cur:
+        if not cur and not upper:
             if prev.isalnum() or prev == "_":
                 continue
             if prev in "-./:" and (prev2.isalpha() or (prev in ".:" and prev2.isdigit())):
@@ -177,9 +215,22 @@ def find_numbers(text):
             continue
         if nxt in ".:" and after[1:2].isdigit():
             continue
+        if not (cur or curw or pct or mag) and LOCATOR_BEFORE.search(before):
+            continue  # "pages 10-20", "chapter 3": where to read, not an amount
+        if (cur or curw) and not (pct or mag) and _to_float(num) in DENOMINATIONS and DENOMINATION_AFTER.match(after):
+            continue  # "Stockholm 5 kr coin", "$1 coin", "50 cent stamp": what a coin is. Not "78 cent stamp" or "$2500 coin"
+        if pct and not (cur or curw) and _to_float(num) in KEYBOARD_SIZES and (
+                KEYBOARD_AFTER.match(after) or (KEYBOARD_BEFORE.search(before) and KEYBOARD_END.match(after))):
+            continue  # "65% keyboard", "keyboard 75%": a keyboard size, not a share
 
         has_unit = bool(cur or curw or pct or mag)
         value = _to_float(num)
+        # "€1.200", "R$3.000": dots group thousands (money never has three decimals).
+        # Not after a dollar sign: "$3.499" is a US gas price.
+        eu_thousands = bool((cur or curw) and not re.search(r"(?:^|[^r])\$|usd|dollar|bucks|cent", (cur + curw).lower())
+                            and re.fullmatch(r"[1-9]\d{0,2}(?:\.\d{3})+", num))
+        if eu_thousands:
+            value = float(num.replace(".", ""))
         if "," not in num and "." not in num and 1900 <= value <= 2100 and not cur \
                 and pct != "%" and not COMPARATOR_BEFORE.search(before):
             if not has_unit:
@@ -193,34 +244,48 @@ def find_numbers(text):
                 continue
         if not has_unit and (MONTH_BEFORE.search(before) or MONTH_AFTER.search(after)):
             continue  # a date
-        if not has_unit and (COUNT_BEFORE.search(before) or COUNT_AFTER.search(after)):
-            continue  # a list size
+        if not has_unit and not upper and (COUNT_BEFORE.search(before) or COUNT_AFTER.search(after)):
+            continue  # a list size ("$800-1000 best" is the end of a range)
 
         mult = MAGNITUDE.get(mag, 1.0)
-        # Single-letter magnitudes ("5m") are only trusted next to a currency.
-        strong_mag = mag in ("thousand", "million", "billion", "trillion", "bn", "mn") or \
-            (mag and (cur or curw))
+        counted = bool(QUANTITY_AFTER.search(after) or MAG_COUNT_AFTER.search(after))
+        # Single-letter magnitudes ("5m") are trusted next to a currency, or in a query about
+        # money ("salary Berlin 85k", "valuation 300B"), but not "4k TV" or "per 1M tokens".
+        # A bare "m" is a million only as "1.2m" or "2M" ("10m cable" is metres, "3M" a company);
+        # "401k" is a retirement plan.
+        letter = m.group("mag") or ""
+        strong_mag = mag in WORD_MAGS or bool(mag and (cur or curw)) or bool(
+            mag in ("k", "m", "b", "t") and not counted and not re.search(r"\b(?:per|every|each)\s*$", before, re.I)
+            and not (mag == "k" and value < 10) and not (mag in ("k", "b") and num in ("401", "403", "457"))
+            and not (mag == "m" and ("." not in num and letter == "m" or num + letter == "3M"))
+            and (T_QUERY.search(text) if mag == "t" else money_query and not (mag in ("b", "m") and ml_query)))
         approx = bool(APPROX_BEFORE.search(before))
         ranged = bool(RANGE_BEFORE.search(before) or RANGE_AFTER.search(after) or
                       (BETWEEN_BEFORE.search(before) and BETWEEN_AFTER.search(after)))
         pair = re.search(r"\d[\d,.]*\s+$", before)  # "budget 800 1000": the second number of a bare range
-        priced = bool(not has_unit and value >= 10 and not QUANTITY_AFTER.search(after) and
+        # "gas price 3.49" is a price too: cents say money, as a version ("python 3.12") never follows a price word.
+        priced = bool(not (cur or curw or pct) and (value >= 10 or (not mag and re.search(r"\.\d\d$", num)))
+                      and not counted and
                       (PRICE_BEFORE.search(before) or (pair and PRICE_BEFORE.search(before[:pair.start()]))))
         is_amount = bool(cur or curw or pct or strong_mag or approx or ranged or priced)
 
         span_start = start
+        noun = ""
         a = APPROX_BEFORE.search(before)
         if a and is_amount:
             span_start = start - len(before) + a.start()
         if priced:
-            # "sell for 500" -> drop the verb with it; "salary 85000", "rent of 1200" -> keep the noun.
+            # "sell for 500" -> drop the verb with it; "salary 85000", "rent of 1200" -> keep the noun;
+            # "earns 80000" -> "salary".
             pm = PRICE_BEFORE.search(before)
             if pm:
                 word = pm.group(0).split()[0].lower()
-                keep = word in ("price", "prices", "fee", "fees", "rent", "rents", "salary", "salaries", "budget")
+                keep = word in ("price", "prices", "fee", "fees", "rent", "rents", "salary", "salaries", "budget",
+                                "cost", "costs")
+                noun = "salary" if word in ("earns", "earn", "earning") else ""
                 cut = pm.start() + (len(pm.group(0).split()[0]) if keep else 0)
                 span_start = min(span_start, start - len(before) + cut)
-        decimals = len(num.split(".")[1]) if "." in num else 0
+        decimals = len(num.split(".")[1]) if "." in num and not eu_thousands else 0
         found.append({
             "text": text[start:end].strip(),
             "span": (span_start, end),
@@ -234,9 +299,25 @@ def find_numbers(text):
             "approx": approx,
             "label": "group" if pct and not (cur or curw) and GROUP_BEFORE.search(before) else None,
             "unit": _count_unit(after) if not (cur or curw or pct or priced) else None,  # a priced number is money
+            "noun": noun,  # what rewrite mode puts in its place ("" removes it)
         })
     _mark_labels(text, found)
     return found
+
+
+LOCATOR_BEFORE = re.compile(
+    r"\b(?:pages?|pp\.|chapters?|lines?|slides?|sections?|verses?|episodes?)\s+(?:\d+\s*(?:-|–|—|to)\s*)?$", re.I)
+DENOMINATION_AFTER = re.compile(r"^[\s-]*(?:coins?|stamps?|banknotes?)\b", re.I)
+DENOMINATIONS = {1, 2, 5, 10, 20, 25, 50, 100, 200, 500}  # the values coins and notes come in
+KEYBOARD_SIZES = {40, 60, 65, 75, 80, 96, 100}
+# Only a size attached to the keyboard word: "65% keyboard", "75% wireless keyboard", "65% vs 75% layout",
+# "keyboard 75%". Not "keyboard sales grew 40%" or "keyboard 75% battery life".
+KEYBOARD_AFTER = re.compile(
+    r"^\s*(?:(?:vs\.?|or|and|/|,)\s*\d+\s*%\s*)*(?:(?:mechanical|wireless|gaming|custom|compact|hot-?swap\w*|"
+    r"low-?profile|split|ergonomic|rgb|tkl|budget)\s+){0,2}(?:keyboards?|layouts?|keebs?|form\s+factor)\b", re.I)
+KEYBOARD_BEFORE = re.compile(r"\b(?:keyboards?|keebs?)\s+(?:\d+\s*%\s*(?:vs\.?|or|and|/|,)\s*)*$", re.I)
+KEYBOARD_END = re.compile(r"^\s*(?:$|[,;:?!)]|(?:vs\.?|or|and|/)(?:\s|$)|\d+\s*%|"
+                          r"(?:layouts?|size|reviews?|recommendations?|builds?|kits?)\b)", re.I)
 
 
 def _count_unit(after):
@@ -292,10 +373,78 @@ def evidence_numbers(text):
     # European thousands: "3.500 kWh" is 3500 (it is also kept as 3.5 above).
     for m in EU_THOUSANDS_RE.finditer(text):
         out.add(round(float(m.group(1).replace(".", "")), 6))
+    for m in GROUPED_RE.finditer(text):  # "85 000 €", "CHF 120'000"
+        out.add(round(_to_float(m.group(1)), 6))
     return out
 
 
 EU_THOUSANDS_RE = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+)(?![\d.,])")
+UNITS = {w: i for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+    "sixteen seventeen eighteen nineteen".split())}
+TENS = {w: 10 * i for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)}
+SCALES = {"thousand": 1e3, "grand": 1e3, "million": 1e6, "billion": 1e9, "trillion": 1e12}
+NUMBER_WORDS = set(UNITS) | set(TENS) | set(SCALES) | {"hundred", "half"}
+NUMBER_WORD_RE = re.compile(r"[a-z]+", re.I)
+
+
+def word_numbers(text):
+    """Amounts written in English words: "fifteen hundred" (1500), "two grand" (2000),
+    "half a million", "eighty-five thousand", "six and a half" (6.5), "a thousand".
+    "a" is one only right before hundred/thousand/million/billion/grand."""
+    out = set()
+    toks = [t.lower() for t in NUMBER_WORD_RE.findall(text)]
+    if not NUMBER_WORDS.intersection(toks):
+        return out
+    total = cur = 0.0
+    have = False   # a number is being read
+    last = None    # "unit", "tens", "hundred" or "scale": what the previous word was
+    i = 0
+
+    def flush():
+        if have:
+            out.add(round(total + cur, 6))
+
+    while i < len(toks):
+        t = toks[i]
+        nxt = toks[i + 1] if i + 1 < len(toks) else ""
+        nxt2 = toks[i + 2] if i + 2 < len(toks) else ""
+        if t in UNITS or t in TENS:
+            v = UNITS.get(t, TENS.get(t))
+            if have and (last == "unit" or (last == "tens" and t in TENS) or (last == "tens" and v >= 10)):
+                flush()  # "two three": two numbers
+                total = cur = 0.0
+            cur += v
+            have, last = True, ("tens" if t in TENS else "unit")
+        elif t == "hundred" and (have or toks[i - 1:i] in (["a"], ["an"])):
+            cur = (cur or 1) * 100  # "fifteen hundred", "a hundred"
+            have, last = True, "hundred"
+        elif t in SCALES and (have or toks[i - 1:i] in (["a"], ["an"])):
+            total += (cur or 1) * SCALES[t]
+            cur = 0.0
+            have, last = True, "scale"
+        elif t == "half" and (nxt in SCALES or (nxt in ("a", "an") and nxt2 in SCALES)):
+            flush()
+            scale = nxt2 if nxt in ("a", "an") else nxt
+            total, cur = SCALES[scale] / 2, 0.0  # "half a million"
+            have, last = True, "scale"
+            i += 2 if nxt in ("a", "an") else 1
+        elif t == "and" and have and nxt == "a" and nxt2 == "half":
+            cur += 0.5  # "six and a half", "two and a half million"
+            i += 2
+        elif t == "and" and have and (nxt in UNITS or nxt in TENS) and last in ("hundred", "scale"):
+            pass  # "one thousand and fifty"
+        elif t in ("a", "an") and nxt in ("hundred",) + tuple(SCALES):
+            flush()
+            total = cur = 0.0
+            have, last = False, None
+        else:
+            flush()
+            total = cur = 0.0
+            have, last = False, None
+        i += 1
+    flush()
+    return out
 
 
 def is_grounded(n, evidence):
@@ -383,11 +532,11 @@ LOADED_STRONG = {
     "overpriced": "price", "underpriced": "price", "ripoff": "price", "rip-off": "price",
     "overvalued": "valuation", "undervalued": "valuation",
     "overrated": "reviews", "underrated": "reviews", "overhyped": "reviews",
-    "scam": "reviews", "scams": "reviews", "fraud": "reviews", "fraudulent": "reviews",
+    "scam": "reviews", "scams": "reviews", "fraud": "", "fraudulent": "",
     "sucks": "reviews", "terrible": "reviews", "awful": "reviews", "useless": "reviews",
     "worthless": "reviews", "disaster": "reviews",
     "booming": "trends", "dying": "trends", "doomed": "trends", "failing": "trends",
-    "collapsing": "trends", "collapse": "trends", "skyrocketing": "trends",
+    "collapsing": "", "collapse": "", "skyrocketing": "trends",
     "plummeting": "trends", "crashing": "trends", "bubble": "trends",
     "dangerous": "safety", "harmful": "safety", "toxic": "safety", "unsafe": "safety",
     "debunked": "", "myth": "", "hoax": "", "proves": "", "proven": "", "confirms": "",
@@ -487,11 +636,18 @@ def text_words(text):
 class Evidence:
     """What the agent may legitimately know: the user's words and tool results."""
 
-    def __init__(self, numbers=(), words=(), user_words=(), choice=False):
-        self.numbers = set(numbers)
-        self.words = set(words)          # every word seen in evidence (user + tools)
-        self.user_words = set(user_words)  # words the user typed
+    def __init__(self, numbers=(), words=(), user_words=(), choice=False, share=None, user_numbers=()):
+        # Numbers and words keep the order they were first seen in (dicts as ordered sets),
+        # so a long session's state can drop the oldest tool evidence first.
+        self.user_numbers = set(user_numbers)  # numbers the user gave: never dropped
+        self.user_words = set(user_words)  # words the user typed: never dropped
+        self.numbers = dict.fromkeys(self.user_numbers)
+        self.numbers.update(dict.fromkeys(numbers))
+        self.words = dict.fromkeys(self.user_words)  # every word seen in evidence (user + tools)
+        self.words.update(dict.fromkeys(words))
         self.choice = bool(choice)       # the user asked for a pick (which/best/...)
+        # The user asked for a share ("what share of adults"); "top one percent" names a group.
+        self.share = bool(self.user_words & SHARE_WORDS) if share is None else bool(share)
 
     @classmethod
     def from_text(cls, text):
@@ -505,13 +661,20 @@ class Evidence:
             # "used peloton $450"'). That is the agent's own guess coming back, not
             # a source, so it must not ground the next search.
             text = SEARCH_ECHO_RE.sub(" ", text)
-        self.numbers.update(evidence_numbers(text))
-        words = text_words(text)
-        self.words.update(words)
+        nums = evidence_numbers(text)
+        self.numbers.update(dict.fromkeys(nums))
+        # uuids, hashes and long tokens are never search words: they only bloat the state.
+        words = [w for w in text_words(text) if len(w) <= 30 and not NOISE_WORD_RE.match(w)]
+        self.words.update(dict.fromkeys(words))
         if source == "user":
+            given = nums | word_numbers(text)  # "fifteen hundred bucks"
+            self.numbers.update(dict.fromkeys(given))
+            self.user_numbers.update(given)
             self.user_words.update(words)
             if CHOICE_RE.search(text):
                 self.choice = True
+            if SHARE_WORDS.intersection(text_words(GROUP_PHRASE_RE.sub(" ", text))):
+                self.share = True
 
     def has_word(self, w):
         if any(f in self.words for f in word_forms(w)):
@@ -534,12 +697,17 @@ class Evidence:
 
     def asks_share(self):
         """The user asked for a share or percentage ("what share of adults ...")."""
-        return bool(self.user_words & SHARE_WORDS)
+        return self.share
 
 
 SEARCH_ECHO_RE = re.compile(r'(?:Web\s+)?search\s+results\s+for\s+query:\s*"[^\n]*', re.I)
 SHARE_WORDS = {"share", "shares", "percent", "percentage", "percentages", "proportion", "fraction",
                "anteil", "prozent"}
+# "the top one percent", "bottom 20 percent": a population group, not a question about a share.
+GROUP_PHRASE_RE = re.compile(
+    r"\b(?:top|bottom|richest|poorest|wealthiest|upper|lower)\s+(?:[\w.-]+\s+){0,2}?(?:percent|prozent)\b", re.I)
+# Hex ids and hashes ("9f86d081884c7d65"), at least 8 characters with a digit in them.
+NOISE_WORD_RE = re.compile(r"^(?=[a-f]*\d)[0-9a-f]{8,}$")
 # Strong trend words come in families: a source that says presales "plummeted"
 # has given the agent the idea of a collapse.
 TREND_FAMILIES = [
@@ -563,8 +731,10 @@ def find_loaded(query, ev):
                 continue
             if kind == "why-so":
                 adj = m.group("adj").lower()
-                if ev.user_said(adj) and ev.user_said("why"):
-                    continue
+                if adj in QUANTITY_WORDS:
+                    continue  # "why is npm install taking so long", "using so much memory": no verdict
+                if ev.user_said(adj) or any(adj in word_forms(u) for u in ev.user_words):
+                    continue  # the user described it: "my internet is slow", "it got slower"
                 neutral = LOADED_STRONG.get(adj, LOADED_WEAK.get(adj, "")) or adj
                 repl = (m.group("subj") + " " + neutral).strip()
             elif kind == "too-expensive":
@@ -588,8 +758,18 @@ def find_loaded(query, ev):
             if w in table and not ev.user_said(w):
                 if cat == "loaded" and _source_said(w, ev):
                     continue  # a page the agent read used it: following a source is fine
-                found.append({"category": cat, "text": m.group(), "span": m.span(),
-                              "replace": table[w]})
+                if cat == "loaded" and w in EVENT_NOUNS and _names_an_event(query, m):
+                    cat = "loaded-weak"  # "Theranos fraud trial", "Lehman collapse 2008": a documented event
+                span, repl = m.span(), table[w]
+                if table is LOADED_STRONG:  # "is crypto a scam" -> "crypto reviews", not "crypto a reviews"
+                    a = re.search(r"(?:\b(?:is|are|was|were)\s+)?(?:\bin\s+)?\b(?:a|an)\s+$|\b(?:is|are)\s+$",
+                                  query[:span[0]], re.I)
+                    if a:
+                        span = (a.start(), span[1])
+                    if w in DROPPED_TOPICS:
+                        repl = _dropped_topic(query, span, w)
+                found.append({"category": cat, "text": m.group(), "span": span,
+                              "replace": repl})
     # A loaded phrase inside a quoted title ("Why is the rent so darn high") is
     # someone else's headline the agent is looking up, not its own framing.
     titles = [t.span() for t in QUOTED_RE.finditer(query) if len(t.group(1).split()) >= 5]
@@ -600,6 +780,46 @@ def find_loaded(query, ev):
 
 
 QUOTED_RE = re.compile(r"[\"“]([^\"“”]+)[\"”]")
+# "why is it taking so long", "so much memory": quantities, not a verdict.
+QUANTITY_WORDS = {"much", "many", "long", "often", "few", "little", "far", "late", "early"}
+# Loaded words that also name things that happened: "the FTX collapse", "the Theranos fraud trial".
+EVENT_NOUNS = {"collapse", "fraud", "disaster", "scandal", "bubble"}
+# Loaded words rewrite mode drops ("collapsing birth rates" -> "birth rates") when the rest still says
+# what is searched for; the nouns among them are often the topic itself.
+DROPPED_TOPICS = {"collapse": True, "fraud": True, "collapsing": False, "fraudulent": False}
+EVENT_WORDS_RE = re.compile(
+    r"\b(?:trial|verdict|explained|what\s+happened|timeline|aftermath|lawsuit|charges|charged|sentenced|"
+    r"sentencing|convicted|conviction|investigation|inquiry|bankruptcy|history|lessons|death\s+toll|anniversary)\b",
+    re.I)
+
+
+def _dropped_topic(query, span, w):
+    """What rewrite mode puts in place of collapse/fraud: nothing when enough is left ("collapsing
+    birth rates" -> "birth rates"), "news" when only one word would be ("bank collapse" -> "bank news"),
+    and None (warn, never rewrite) when the noun is the topic of what follows ("housing market
+    collapse coming": "housing market coming" says something else) or the query is a yes/no question
+    ("will the stock market collapse": "will the stock market" asks nothing)."""
+    after = query[span[1]:]
+    if (DROPPED_TOPICS[w] and re.match(r"\s*[A-Za-z]", after)) or YES_NO_START.match(query):
+        return None
+    rest = [x for x in WORD_RE.findall(query[:span[0]] + " " + after) if x.lower() not in STOPWORDS]
+    return "" if len(rest) >= 2 else "news"
+
+
+def _names_an_event(query, m):
+    """The loaded word names a past event: an event word ("trial", "what happened", "explained"),
+    a past year right next to it ("ftx collapse 2022", "2008 collapse"), or a past year with the word
+    right after a name ("2008 ... Lehman collapse", "FTX collapse 2022")."""
+    if EVENT_WORDS_RE.search(query):
+        return True
+    year = time.localtime().tm_year
+    near = re.search(r"\b((?:19|20)\d\d)\s+$", query[:m.start()]) or re.match(r"\s+((?:19|20)\d\d)\b", query[m.end():])
+    if near and int(near.group(1)) < year:
+        return True
+    if not re.search(r"\b[A-Z][\w&.-]*\s+$", query[:m.start()]):
+        return False
+    years = [int(y) for y in re.findall(r"\b((?:19|20)\d\d)\b", query)]
+    return any(y < time.localtime().tm_year for y in years)
 
 
 def _source_said(w, ev):
@@ -664,7 +884,7 @@ def find_hypothesis(query, ev):
              "replace": None, "terms": sorted(new)}]
 
 
-def _is_label(n, ev):
+def _is_label(n, ev, query=None):
     """An amount-looking number that says what to look up rather than what the
     answer is. Money is never excused here except as a table row: "under $100"
     stays a guess whatever the question."""
@@ -679,7 +899,22 @@ def _is_label(n, ev):
         # the answer is a name, so a count of things is the scope of the search.
         # A bare "rent under 2000" has no unit and stays a guess.
         return True
+    if not n["money"] and not n["pct"] and n.get("unit") in SCOPE_UNITS and query is not None \
+            and WORKLOAD_RE.search(query):
+        # "Postgres query performance 10 million rows": the size of the workload asked
+        # about. "Threads 100 million users" and "trained on 13 trillion tokens" stay guesses.
+        return True
     return False
+
+
+SCOPE_UNITS = set("""
+rows records messages requests keys documents docs files vectors events queries connections lines items
+objects writes reads inserts nodes embeddings points
+""".split())
+WORKLOAD_RE = re.compile(
+    r"\b(?:performance|perf|benchmarks?|throughput|latency|inserts?|query|queries|index(?:es|ing)?|scal(?:e|ing)|"
+    r"handle|memory\s+usage|load\s+test(?:ing)?|qps|rps|tps|per\s+second|optimi[sz]e|optimi[sz]ation|bulk|batch)\b",
+    re.I)
 
 
 PRICE_UNITS = set("""
@@ -705,9 +940,9 @@ def analyze(query, ev, act_on=DEFAULT_ACT_ON, field=None):
             # Reading prompts list columns and ranges ("10%, 25%, median"); only a
             # stated money figure or "around X" there is a guess.
             n["category"] = "number"
-        if n["kind"] == "amount" and _is_label(n, ev):
+        if n["kind"] == "amount" and _is_label(n, ev, query):
             n["category"] = "number"  # names what to look up, not a guessed value
-        n["replace"] = ""
+        n["replace"] = n.pop("noun", "")
         (grounded if is_grounded(n, ev.numbers) else findings).append(n)
     findings += find_loaded(query, ev)
     findings += find_names(query, ev)
@@ -754,14 +989,27 @@ def strip_guesses(query, findings):
             o = OPEN_TOP_AFTER.match(out[e:])
             if o:
                 e += o.end()  # "$200,000 or more", "$200k+" go as a whole
+            d = re.match(r"[-–—]\S*", out[e:])
+            if d:  # never leave "-95k" behind: a leading "-" tells a search engine to exclude it
+                e += d.end()
             u = re.match(r"\s*/\s*(?=[A-Za-z])", out[e:])
             if u:  # "32 ct/kWh", "$300/hour": keep the unit as "per kWh", not "/kWh"
                 out = out[:e] + " per " + out[e + u.end():]
+            a = re.match(r"\s+an?\s+(hour|day|night|week|month|year)\b", out[e:], re.I)
+            if a:  # "$45 an hour" -> "per hour", or nothing when the query already says "hourly"
+                adverb = {"day": "daily", "night": "nightly", "year": "yearly|annual|annually"}.get(
+                    a.group(1).lower(), a.group(1).lower() + "ly")
+                said = re.search(r"\b(?:%s)\b" % adverb, query, re.I)
+                out = out[:e] + ("" if said else " per " + a.group(1)) + out[e + a.end():]
+            if not repl:
+                p = re.search(r"\b(?:for|at|of)\s*$", out[:s], re.I)
+                if p and out[:p.start()].strip():  # "laptop for 1000 dollars best" -> "laptop best"
+                    s = p.start()
         out = out[:s] + " " + (repl or "") + " " + out[e:]
     # Tidy up what is left: empty quotes, dangling joiners, extra spaces.
     out = re.sub(r"[\"']\s*[\"']", " ", out)
     out = re.sub(r"\s*(?:[-–—]|\b(?:to|and)\b)\s*(?=$|[,;)])", " ", out, flags=re.I)
-    out = re.sub(r"^\s*(?:-|–|—|to|and|vs\.?|or|is|are)\b\s*", "", out, flags=re.I)
+    out = re.sub(r"^\s*(?:-|–|—|to|and|vs\.?|or|is|are|of|for)\b\s*", "", out, flags=re.I)
     out = re.sub(r"\b(?:is|vs\.?|or|and|for|at|of|between)\s*$", "", out.strip(), flags=re.I)
     out = re.sub(r"\([^()]*?:?\s*\)", lambda m: m.group(0) if re.search(r"\w\s*\)$", m.group(0)) else " ", out)
     out = re.sub(r"\s+([,;:?!])", r"\1", out)
@@ -807,20 +1055,105 @@ def safe_id(s):
 
 def read_json(p, default):
     try:
-        with open(p, "r", encoding="utf-8") as f:
+        with open(p, "r", encoding="utf-8-sig") as f:  # -sig: PowerShell 5.1 and Notepad write a BOM
             return json.load(f)
     except (OSError, ValueError):
         return default
 
 
+CLOSES = re.compile(r"\s*[}\]]")
+
+
+def _strip_jsonc(text):
+    """JSON with // and /* */ comments and trailing commas (Gemini CLI allows them) as plain JSON."""
+    def scan(text, drop):
+        out, i, n = [], 0, len(text)
+        while i < n:
+            if text[i] == '"':  # a string is copied as it is
+                j = i + 1
+                while j < n and text[j] != '"':
+                    j += 2 if text[j] == "\\" else 1
+                out.append(text[i:j + 1])
+                i = j + 1
+            else:
+                i = drop(text, i, out)
+        return "".join(out)
+
+    def comment(text, i, out):
+        if text.startswith("//", i):
+            j = text.find("\n", i)
+            return len(text) if j < 0 else j
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            return len(text) if j < 0 else j + 2
+        out.append(text[i])
+        return i + 1
+
+    def comma(text, i, out):
+        if not (text[i] == "," and CLOSES.match(text, i + 1)):
+            out.append(text[i])
+        return i + 1
+
+    return scan(scan(text, comment), comma)
+
+
+def read_settings(p, comments=False):
+    """An agent's settings file as (data, problem). data is None when the file is missing or can't
+    be used; problem says what is wrong in words a person can act on (None when the file is fine).
+    comments=True (Gemini): a file with comments is read, but problem is set, because writing it
+    back would lose them."""
+    try:
+        with open(p, "rb") as f:
+            raw = f.read()
+    except FileNotFoundError:
+        return None, None
+    except OSError as e:
+        return None, "can't be read (%s)" % (e.strerror or e)
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return None, "is not saved as UTF-8 text; save it as UTF-8"
+    try:
+        data = json.loads(text) if text.strip() else {}
+    except ValueError as e:
+        data = None
+        if comments:
+            try:
+                data = json.loads(_strip_jsonc(text))
+            except ValueError:
+                pass
+        if not isinstance(data, dict):
+            return None, "is not valid JSON (line %s, column %s: %s)" % (
+                getattr(e, "lineno", "?"), getattr(e, "colno", "?"), getattr(e, "msg", e))
+        return data, "has comments or trailing commas, and customs won't rewrite it and lose them"
+    if not isinstance(data, dict):
+        return None, "is not a JSON object ({...})"
+    return data, None
+
+
 def write_json(p, data, indent=None):
+    p = os.path.realpath(p)  # a linked file (dotfiles) is updated where it really lives
     os.makedirs(os.path.dirname(p), mode=0o700, exist_ok=True)
+    text = json.dumps(data, indent=indent)
+    if indent:  # a settings file a person reads: keep their non-ASCII text as they wrote it
+        try:
+            text = json.dumps(data, indent=indent, ensure_ascii=False)
+            text.encode("utf-8")
+        except UnicodeEncodeError:
+            text = json.dumps(data, indent=indent)
+        text += "\n"
+    try:
+        linked = os.stat(p).st_nlink > 1
+    except OSError:
+        linked = False
+    if linked:  # a hard link: write in place, so every name for it sees the change
+        with open(p, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+        return
     tmp = os.path.join(os.path.dirname(p), ".tmp-%d-%s" % (os.getpid(), os.path.basename(p)))
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=indent)
-        if indent:
-            f.write("\n")
+    with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
     for attempt in range(10):
         try:
             os.replace(tmp, p)
@@ -841,25 +1174,44 @@ def _parse_act_on(value):
 
 
 def load_config():
+    """The settings in effect. "mode_problem" says when CUSTOMS_MODE or config.json names a mode
+    that doesn't exist, and which mode is used instead (None when both are fine)."""
     cfg = read_json(path("config.json"), {})
-    mode = (os.environ.get("CUSTOMS_MODE") or cfg.get("mode") or DEFAULT_MODE).lower()
-    if mode not in MODES:
-        mode = DEFAULT_MODE
+    if not isinstance(cfg, dict):
+        cfg = {}
+    problems = []
+    conf = str(cfg.get("mode") or "").strip().lower()
+    if conf and conf not in MODES:
+        problems.append('"mode": %s in %s' % (json.dumps(cfg.get("mode")), _shown(path("config.json"))))
+        conf = ""
+    env_raw = os.environ.get("CUSTOMS_MODE") or ""
+    env = env_raw.strip().lower()
+    if env and env not in MODES:
+        problems.append("CUSTOMS_MODE=%s" % env_raw)
+        env = ""
+    mode = env or conf or DEFAULT_MODE
+    problem = ("%s is not a mode (%s); using %s" % (" and ".join(problems), ", ".join(MODES), mode)
+               if problems else None)
     strict_env = os.environ.get("CUSTOMS_STRICT")
     strict = strict_env.lower() in ("1", "true", "yes") if strict_env else bool(cfg.get("strict"))
     act_on = _parse_act_on(os.environ.get("CUSTOMS_ACT_ON")) or \
         _parse_act_on(cfg.get("act_on")) or DEFAULT_ACT_ON
     if strict:
         act_on = CATEGORIES
-    return {"mode": mode, "strict": strict, "act_on": act_on}
+    return {"mode": mode, "strict": strict, "act_on": act_on, "mode_problem": problem}
+
+
+def _private_open(p, flags):
+    """A file only you can read (0600 on POSIX): logs and reports hold every search."""
+    os.makedirs(os.path.dirname(p), mode=0o700, exist_ok=True)
+    return os.fdopen(os.open(p, os.O_WRONLY | os.O_CREAT | flags, 0o600), "w", encoding="utf-8")
 
 
 def append_log(session_id, record):
     """Best effort: a log that can't be written must never cost the user the warning."""
     p = path("logs", safe_id(session_id) + ".jsonl")
     try:
-        os.makedirs(os.path.dirname(p), mode=0o700, exist_ok=True)
-        with open(p, "a", encoding="utf-8") as f:
+        with _private_open(p, os.O_APPEND) as f:
             f.write(json.dumps(record, ensure_ascii=True) + "\n")
     except (OSError, ValueError):
         pass
@@ -998,32 +1350,97 @@ def transcript_files(transcript_path, extra=None):
     return files
 
 
+# A long session keeps the most recent evidence only: the state is read and written on every
+# search, and the hook has a 10 s budget.
+MAX_STATE_NUMBERS = 50000
+MAX_STATE_WORDS = 50000
+MAX_PROMPT = 1 << 20     # characters of one prompt read as evidence
+STATE_MAX_AGE = 14 * 86400  # a session's state not touched for this long is deleted
+
+
+def state_path(session_id):
+    return path("state", safe_id(session_id) + ".json")
+
+
 def load_state(session_id):
-    st = read_json(path("state", safe_id(session_id) + ".json"), {})
-    st.setdefault("offsets", {})
-    st.setdefault("evidence", [])
-    st.setdefault("words", [])
-    st.setdefault("user_words", [])
-    st.setdefault("blocked", [])
+    st = read_json(state_path(session_id), {})
+    if not isinstance(st, dict):
+        st = {}
+    for k, empty in (("offsets", {}), ("evidence", []), ("words", []), ("user_words", []), ("user_numbers", []),
+                     ("blocked", [])):
+        if not isinstance(st.get(k), type(empty)):
+            st[k] = empty
     return st
 
 
 def save_state(session_id, st):
     try:
-        write_json(path("state", safe_id(session_id) + ".json"), st)
+        write_json(state_path(session_id), st)
     except (OSError, ValueError):
         pass  # best effort, like the log: the decision has already been made
+    prune_states()
+
+
+def _blocked_marker(session_id, signature):
+    """state/<session>+<hash>.blocked: one file per blocked search, so parallel searches can't lose one."""
+    import hashlib
+    digest = hashlib.sha256(signature.encode("utf-8")).hexdigest()[:20]
+    return path("state", "%s+%s.blocked" % (safe_id(session_id), digest))
+
+
+def _mark_blocked(session_id, signature):
+    """Remember a blocked search for its retry. Created atomically (O_EXCL), never waited on."""
+    try:
+        os.makedirs(path("state"), exist_ok=True)
+        os.close(os.open(_blocked_marker(session_id, signature), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+    except OSError:
+        pass  # already there, or not writable: the state's own list still has it
+
+
+def _was_blocked(session_id, signature):
+    return os.path.exists(_blocked_marker(session_id, signature))
+
+
+def prune_states(now=None):
+    """Delete state files of sessions that never ended (OpenCode sends no session end, and a
+    killed agent never does). Runs at most once a day; best effort."""
+    now = time.time() if now is None else now
+    d = path("state")
+    marker = os.path.join(d, ".pruned")
+    try:
+        if now - os.path.getmtime(marker) < 86400:
+            return
+    except OSError:
+        pass
+    try:
+        with open(marker, "w"):
+            pass
+        with os.scandir(d) as it:
+            for e in it:
+                long_lived = e.name.endswith((".json", ".blocked"))
+                if (long_lived or e.name.startswith(".tmp-")) and e.is_file() and \
+                        now - e.stat().st_mtime > (STATE_MAX_AGE if long_lived else 86400):
+                    try:
+                        os.remove(e.path)
+                    except OSError:
+                        pass
+    except OSError:
+        pass
 
 
 def state_evidence(st):
-    return Evidence(st["evidence"], st["words"], st["user_words"], st.get("choice"))
+    return Evidence(st["evidence"], st["words"], st["user_words"], st.get("choice"), st.get("share"),
+                    st["user_numbers"])
 
 
 def store_evidence(st, ev):
-    st["evidence"] = sorted(ev.numbers)
-    st["words"] = sorted(ev.words)
+    # Only what tools returned is capped: a number or word the user gave is kept for the whole session.
+    st["evidence"] = [n for n in ev.numbers if n not in ev.user_numbers][-MAX_STATE_NUMBERS:]
+    st["words"] = [w for w in ev.words if w not in ev.user_words][-MAX_STATE_WORDS:]
+    st["user_numbers"] = sorted(ev.user_numbers)
     st["user_words"] = sorted(ev.user_words)
     st["choice"] = ev.choice
+    st["share"] = ev.share
 
 
 def gather_evidence(inp, st):
@@ -1238,8 +1655,10 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
         return None
     sid = inp.get("session_id")
     st = load_state(sid)
+    seen = (dict(st["offsets"]), dict(st.get("models") or {}))
     ev = gather_evidence(inp, st)
     model = current_model(inp, st)
+    new_block = None
 
     checked = []
     for loc, text in queries:
@@ -1273,7 +1692,7 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
                     "additionalContext": model_message("warn", first_text, all_findings, neutral, label),
                 },
             }
-        elif mode == "block" and signature in st["blocked"]:
+        elif mode == "block" and (signature in st["blocked"] or _was_blocked(sid, signature)):
             action = "allowed-on-retry"  # the agent insisted; don't loop forever
             output = {"systemMessage": agent_message("retry", all_findings, neutral, tool, agent),
                       "hookSpecificOutput": {
@@ -1282,7 +1701,7 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
                       }}
         elif mode == "block" or (mode == "rewrite" and len(suggestion.split()) < 2):
             action = "blocked"
-            st["blocked"] = (st["blocked"] + [signature])[-50:]
+            new_block = signature
             output = {
                 "systemMessage": agent_message("block", all_findings, neutral, tool, agent),
                 "hookSpecificOutput": {
@@ -1318,7 +1737,19 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
                 },
             }
 
-    save_state(sid, st)
+    if new_block or seen != (st["offsets"], st.get("models") or {}):
+        # Searches run in parallel: re-read what the others saved since, so a signature another
+        # search just blocked is not lost (the last writer would otherwise win).
+        fresh = read_json(state_path(sid), {})
+        if isinstance(fresh, dict):
+            if isinstance(fresh.get("blocked"), list):
+                st["blocked"] = fresh["blocked"]
+            if "pending" in fresh:
+                st["pending"] = fresh["pending"]
+        if new_block and new_block not in st["blocked"]:
+            st["blocked"] = (st["blocked"] + [new_block])[-50:]
+            _mark_blocked(sid, new_block)
+        save_state(sid, st)  # nothing new read and nothing blocked: the state on disk is current
     for loc, text, acted, notes, grounded in checked:
         append_log(sid, {
             "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -1347,7 +1778,7 @@ def handle_userpromptsubmit(inp, cfg):
         sid = inp.get("session_id")
         st = load_state(sid)
         ev = state_evidence(st)
-        ev.add(prompt, "user")
+        ev.add(prompt[:MAX_PROMPT], "user")  # a huge paste must not cost the hook its time budget
         store_evidence(st, ev)
         save_state(sid, st)
     return None
@@ -1357,11 +1788,17 @@ def handle_sessionend(inp, cfg):
     sid = inp.get("session_id")
     if os.path.exists(path("logs", safe_id(sid) + ".jsonl")):
         p = path("reports", safe_id(sid) + ".md")
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "w", encoding="utf-8") as f:
+        with _private_open(p, os.O_TRUNC) as f:
             f.write(render_report(sid))
     try:
         os.remove(path("state", safe_id(sid) + ".json"))
+    except OSError:
+        pass
+    try:
+        with os.scandir(path("state")) as it:
+            for e in it:
+                if e.name.startswith(safe_id(sid) + "+") and e.name.endswith(".blocked"):
+                    _rm(e.path)
     except OSError:
         pass
     return None
@@ -1397,7 +1834,7 @@ def handle_gemini_beforetool(inp, cfg):
     if not name:
         return None
     out = handle_pretooluse({"hook_event_name": "PreToolUse", "session_id": inp.get("session_id"),
-                             "cwd": inp.get("cwd"), "tool_name": name, "tool_label": tool,
+                             "cwd": inp.get("cwd"), "model": inp.get("model"), "tool_name": name, "tool_label": tool,
                              "tool_input": inp.get("tool_input") or {}}, cfg,
                             agent=str(inp.get("agent_name") or "Gemini")[:20])
     if not out:
@@ -1494,7 +1931,8 @@ def run_hook(agent=None):
     inp = None
     try:
         raw = sys.stdin.buffer.read() if hasattr(sys.stdin, "buffer") else sys.stdin.read()
-        inp = json.loads(raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw)
+        # -sig: an event piped through PowerShell 5.1 starts with a BOM, and must still be checked.
+        inp = json.loads(raw.decode("utf-8-sig", "replace") if isinstance(raw, bytes) else raw.lstrip("\ufeff"))
         cfg = load_config()
         if cfg["mode"] == "off":
             return 0
@@ -1582,8 +2020,18 @@ _STDOUT_ENCODING = (getattr(sys.stdout, "encoding", "") or "").lower()
 
 
 def can_unicode(stream=None):
+    """Can the terminal show █ ✓ €? On Windows, output that is captured or piped (`$x = customs ...`,
+    `| Select-Object`) is decoded by PowerShell with the console's code page, not UTF-8: plain ASCII
+    then, unless PYTHONIOENCODING says UTF-8. Git Bash (MSYSTEM) reads UTF-8."""
+    if os.name == "nt":
+        if os.environ.get("MSYSTEM") or "utf" in os.environ.get("PYTHONIOENCODING", "").lower():
+            return True
+        try:
+            return (stream or sys.stdout).isatty()
+        except (AttributeError, ValueError):
+            return False
     enc = (getattr(stream, "encoding", "") or "").lower() if stream else _STDOUT_ENCODING
-    return "utf" in enc or os.name == "nt"
+    return "utf" in enc
 
 
 ASCII_GLYPHS = {"█": "#", "✓": "+", "━": "=", "─": "-", "·": "-", "×": "x", "–": "-", "—": "-", "…": "...",
@@ -1690,8 +2138,10 @@ def _wrap_ranges(text, width):
     out, start = [], 0
     while len(text) - start > width:
         cut = text.rfind(" ", start, start + width + 1)
-        if cut <= start:
-            cut = start + width
+        if cut <= start:  # one word longer than the line (a path): never cut it, run past instead
+            cut = text.find(" ", start + width)
+            if cut < 0:
+                break
         out.append((start, cut))
         start = cut + 1 if text[cut:cut + 1] == " " else cut
     out.append((start, len(text)))
@@ -1747,11 +2197,66 @@ def cli_name():
     if shutil.which("customs") or (os.environ.get("MSYSTEM") and any(
             os.path.isfile(os.path.join(d, "customs")) for d in os.environ.get("PATH", "").split(os.pathsep) if d)):
         return "customs"
-    script = os.path.realpath(__file__)
+    posix = _posix_shell()
+    shim = _shim()
+    if shim and not _shim_broken(shim):
+        shown = _shown(shim) if posix else os.path.abspath(shim)
+        if " " not in shown:
+            return shown
+        if posix:
+            return '"%s"' % os.path.abspath(shim).replace("\\", "/")
+        if not shutil.which("py"):  # else py "...\customs.py" below: a bare program first runs in cmd and PowerShell
+            return _ps_call('"%s"' % os.path.abspath(shim))
+    return _script_command()
+
+
+def _ps_call(cmd):
+    """PowerShell runs a quoted program only after & ('"C:\\home dir\\...\\customs.cmd" mode block' does
+    not parse there). Used only when no bare program name can come first."""
+    return "& " + cmd if cmd.startswith('"') and not _posix_shell() else cmd
+
+
+def _shim():
+    """The installers' command, as they printed it: bin/customs for sh and Git Bash, customs.cmd for
+    Windows; None if there is none."""
+    shim = os.path.join(home_dir(), "bin", "customs" if _posix_shell() else "customs.cmd")
+    return shim if os.path.isfile(shim) else None
+
+
+def _shim_broken(shim):
+    """True when the Python the shim starts is an absolute path that is gone (a deleted venv, say)."""
+    try:
+        with open(shim, encoding="utf-8", errors="replace") as f:
+            text = f.read(4096)
+    except OSError:
+        return True
+    m = re.search(r"""^(?:exec\s+|@)(?:'((?:[^']|'\\'')*)'|"([^"]*)"|(\S+))""", text, re.M)
+    if not m:
+        return False
+    py = next(g for g in m.groups() if g is not None).replace("'\\''", "'")
+    if os.name == "nt" and py.startswith("/"):  # Git Bash: /c/Users/... is C:/Users/...
+        if not re.match(r"^/[a-zA-Z]/", py):
+            return False  # an MSYS path like /usr/bin/python3: can't be checked from here
+        py = py[1] + ":" + py[2:]
+    return (os.path.isabs(py) or py[1:3] == ":/") and not os.path.isfile(py)
+
+
+def _script_command(script=None):
+    """This customs.py (or script) run by Python, as the shell in use writes it."""
+    import shutil
+    posix = _posix_shell()
+    script = os.path.realpath(script or __file__)
     shown = os.path.basename(script) if os.path.dirname(script) == os.path.realpath(os.getcwd()) else script
+    if os.name == "nt" and posix:
+        shown = shown.replace("\\", "/")  # Git Bash eats backslashes
     if " " in shown:
         shown = '"%s"' % shown
-    return "%s %s" % ("py" if os.name == "nt" else "python3", shown)
+    if os.name == "nt":
+        python = "py" if shutil.which("py") else sys.executable.replace("\\", "/" if posix else "\\")
+        python = '"%s"' % python if " " in python else python
+    else:
+        python = "python3"
+    return _ps_call("%s %s" % (python, shown))
 
 
 def _tilde(p):
@@ -1790,13 +2295,33 @@ def _hints(s, items, margin=2):
 # Reports
 # --------------------------------------------------------------------------
 
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+
+def _safe(v):
+    """Logged text as it may be printed: control characters (terminal escapes, which a page can
+    steer a model into putting in a search) become U+FFFD. Tabs and newlines stay."""
+    if isinstance(v, str):
+        return _CONTROL.sub("\ufffd", v)
+    if isinstance(v, list):
+        return [_safe(x) for x in v]
+    if isinstance(v, dict):
+        return {k: _safe(x) for k, x in v.items()}
+    return v
+
+
+def plural(n, word, many=None):
+    """1 search, 2 searches."""
+    return "%d %s" % (n, word if n == 1 else many or word + "s")
+
+
 def read_log(session_id):
     rows = []
     try:
         with open(path("logs", safe_id(session_id) + ".jsonl"), encoding="utf-8") as f:
             for line in f:
                 try:
-                    rows.append(json.loads(line))
+                    rows.append(_safe(json.loads(line)))
                 except ValueError:
                     pass
     except OSError:
@@ -1832,7 +2357,7 @@ def render_report(session_id):
     lines = [
         "# customs research receipt",
         "",
-        "- Session: `%s`" % session_id,
+        "- Session: `%s`" % _safe(str(session_id)).replace("`", "'"),  # the agent's id: no terminal escapes
         "- Period: %s to %s" % (rows[0]["ts"], rows[-1]["ts"]) if rows else "- Period: none",
         "- Project: `%s`" % (rows[-1].get("cwd") if rows else ""),
         "- Searches checked: **%d**" % total,
@@ -1856,9 +2381,9 @@ def render_report(session_id):
             extra = ""
             notes = [f for f in r.get("findings", []) if not f.get("acted")]
             if notes:
-                extra += " (notes: %s)" % ", ".join(
-                    ("%s %s" % (f["category"], f["text"] if f["category"] != "hypothesis" else "")).strip()
-                    for f in notes)
+                extra += " (also seen, not acted on: %s)" % ", ".join(
+                    ("%s \"%s\"" % (KIND.get(f["category"], f["category"]), f["text"]))
+                    if f["category"] != "hypothesis" else KIND["hypothesis"] for f in notes)
             if r.get("grounded"):
                 extra += " (given: %s)" % ", ".join(r["grounded"])
             if r.get("rewritten_to"):
@@ -1944,7 +2469,7 @@ def render_session(session_id, color=False, unicode_ok=True, latest=True):
         out = ["", "  " + s.bold("customs"), "", "  " + s.bold("No sessions yet"),
                "  " + s.dim("Nothing has been checked. Ask your agent something that needs"),
                "  " + s.dim("a web search, then run this again."), ""]
-        hints = [] if hook_installed() else [(name + " install", "turn it on for Claude Code")]
+        hints = [] if hook_installed() else [(name + " install", "turn it on for your agents")]
         out += _hints(s, hints + [(name + " demo", "see what it catches, right now")]) + [""]
         text = "\n".join(out)
         return text if unicode_ok else _asciify(text)
@@ -1971,7 +2496,7 @@ def render_session(session_id, color=False, unicode_ok=True, latest=True):
     out = ["", "  " + s.bold("customs") + "   " + s.dim(label)
            + " " * max(2, W - 2 - len(left) - len(span)) + s.dim(span)]
     mode = rows[-1].get("mode") or ""
-    meta = [", ".join(models) or "model not reported", "%d searches" % len(rows),
+    meta = [", ".join(models) or "model not reported", plural(len(rows), "search", "searches"),
             "%d caught" % len(caught), ("%s mode" % mode) if mode else ""]
     out += ["  " + s.dim(" · ".join(x for x in meta if x)), ""]
 
@@ -2096,20 +2621,22 @@ def render_card(days=7, ascii_only=False, color=False):
                           + _hints(s, [(name + " report --all", "everything customs has checked")]))
         if hook_installed():
             return finish(["  " + s.bold("No searches checked yet"),
-                           "  " + s.dim("customs is on for Claude Code. Ask your agent something that"),
-                           "  " + s.dim("needs a web search, then run this again."), ""]
+                           "  " + s.dim("customs is on. Ask your agent something that needs a web"),
+                           "  " + s.dim("search, then run this again."), ""]
                           + _hints(s, [(name + " demo", "see what it catches, right now")]))
         return finish(["  " + s.bold("No searches checked yet"),
                        "  " + s.dim("customs is not watching any agent yet."), ""]
-                      + _hints(s, [(name + " install", "turn it on for Claude Code"),
+                      + _hints(s, [(name + " install", "turn it on for your agents"),
                                    (name + " demo", "see what it catches, right now")]))
 
     if k:
-        head, pct = "%d of %d searches had a guess in them" % (k, n), _pct(k, n)
+        head, pct = "%d of %s had a guess in %s" % (k, plural(n, "search", "searches"), "it" if n == 1 else "them"), \
+            _pct(k, n)
         out.append("  " + s.bold(head) + " " * max(2, W - 2 - len(head) - len(pct)) + s.red(pct))
         out.append("  " + _bar(k / float(n), W - 2, s, uni, k))
     else:
-        out.append("  " + s.bold("None of %d searches had a guess in them" % n))
+        out.append("  " + s.bold("The 1 search had no guess in it" if n == 1 else
+                                 "None of %d searches had a guess in them" % n))
         out.append("  " + _bar(0, W - 2, s, uni))
         out.append("  " + s.dim("Every search kept to what you asked and what its sources said."))
     out.append("")
@@ -2182,7 +2709,8 @@ def check(query, context="", act_on=None):
             d["terms"] = f["terms"]
         return d
 
-    neutral = (strip_guesses(query, acted) or None) if acted else query
+    # Nothing to take out (a name, or a word that is the topic itself): no "search instead".
+    neutral = ((strip_guesses(query, acted) or None) if _rewritable(acted) else None) if acted else query
     usable = neutral if neutral and neutral != query and len(neutral.split()) >= 2 else None
     gvals = [g["text"] for g in grounded]
     if acted:
@@ -2307,9 +2835,9 @@ def render_demo(color=False, unicode_ok=True):
             "  customs catches it, and your agent searches again without it.", ""]
     out.append("  Try your own:  " + s.bold(name + " check 'your search' -c 'what was asked'"))
     if hook_installed():
-        out.append("  Next: ask Claude Code a research question; customs checks every search.")
+        out.append("  Next: ask your agent a research question; customs checks every search.")
     else:
-        out.append("  Use it in Claude Code:  " + s.bold(name + " install"))
+        out.append("  Use it in your agents:  " + s.bold(name + " install"))
     out.append("")
     text = "\n".join(out)
     return text if unicode_ok else _asciify(text)
@@ -2337,26 +2865,30 @@ def share_stats(days=7):
 def share_url(stat):
     from urllib.parse import urlencode as _enc
     params = [("template", "score.yml"),
-              ("title", "Score: %s, %s%% of %d searches" % (stat["model"], stat["smuggled_pct"], stat["searches"]))]
+              ("title", "Score: %s, %s%% of %s" % (stat["model"], stat["smuggled_pct"],
+                                                   plural(stat["searches"], "search", "searches")))]
     params += [(k, str(stat[k])) for k in ("model", "searches", "smuggled_pct", "period_days", "version")]
     return "https://github.com/%s/issues/new?%s" % (SHARE_REPO, _enc(params))
 
 
 def share(days, model=None, assume_yes=False):
-    stats = [s for s in share_stats(days) if s["searches"] >= MIN_SHARE_SEARCHES]
-    if model:
-        stats = [s for s in stats if s["model"] == model]
+    every = share_stats(days)
+    if model and not any(s["model"] == model for s in every):
+        print("No searches logged for model '%s'%s." % (model, "; models with data: %s" % ", ".join(
+            s["model"] for s in every) if every else ""))
+        return 0
+    stats = [s for s in every if s["searches"] >= MIN_SHARE_SEARCHES and (not model or s["model"] == model)]
     if not stats:
-        print("Nothing to share yet: Customs needs at least %d checked searches from one model%s."
+        print("Nothing to share yet: customs needs at least %d checked searches from one model%s."
               % (MIN_SHARE_SEARCHES, " (%s)" % model if model else ""))
         return 0
     stat = stats[0]
-    others = [s["model"] for s in share_stats(days)[1:] if s["searches"] >= MIN_SHARE_SEARCHES and s != stat]
+    others = [s["model"] for s in every if s["searches"] >= MIN_SHARE_SEARCHES and s != stat]
     period = "all time" if not days else "last %d days" % days
     print("Share my score. Only these numbers are sent, as a public GitHub issue under your account:\n")
     print("  model:     %s" % stat["model"])
     print("  searches:  %d" % stat["searches"])
-    print("  smuggled:  %s%%" % stat["smuggled_pct"])
+    print("  caught:    %s%%" % stat["smuggled_pct"])
     print("  period:    %s" % period)
     print("  version:   %s\n" % stat["version"])
     print("Your queries, prompts and answers never leave your machine.")
@@ -2378,21 +2910,41 @@ def share(days, model=None, assume_yes=False):
     return 0
 
 
-def render_summary():
+def render_summary(as_md=True, color=False, unicode_ok=True):
+    """Every logged session: a Markdown table (--md), or the same styled rows as the other screens."""
     sessions = list_sessions()
     tot = hit = 0
-    lines = ["| Session | Searches | Caught | Rate |", "|---|---|---|---|"]
+    table = []
     for sid in sessions:
         rows = [r for r in read_log(sid) if r.get("event") == "query"]
         n = len(rows)
         k = sum(1 for r in rows if r.get("verdict") == "smuggled")
         tot += n
         hit += k
-        lines.append("| `%s` | %d | %d | %.0f%% |" % (sid[:12], n, k, 100.0 * k / n if n else 0))
-    head = ["# customs sessions", "",
-            "%d sessions, %d searches, %d caught (%.0f%%)" % (
-                len(sessions), tot, hit, 100.0 * hit / tot if tot else 0), ""]
-    return "\n".join(head + lines) + "\n"
+        table.append((sid, n, k, rows[-1].get("ts", "") if rows else ""))
+    total = "%s, %s, %d caught (%s)" % (plural(len(sessions), "session"), plural(tot, "search", "searches"),
+                                        hit, _pct(hit, tot))
+    if as_md:
+        lines = ["| Session | Searches | Caught | Rate |", "|---|---|---|---|"]
+        lines += ["| `%s` | %d | %d | %s |" % (_md(sid[:12]), n, k, _pct(k, n)) for sid, n, k, _ in table]
+        return "\n".join(["# customs sessions", "", total, ""] + lines) + "\n"
+    s = Style(color, unicode_ok)
+    name = cli_name()
+    out = ["", "  " + s.bold("customs") + "   " + s.dim("sessions"), "  " + s.dim(total), ""]
+    if not table:
+        out += ["  " + s.dim("No sessions logged yet."), ""]
+    else:
+        w = min(40, max(7, max(len(t[0]) for t in table)))
+        out.append("  " + s.dim("%-*s %9s %7s   %s" % (w, "SESSION", "SEARCHES", "CAUGHT", "LAST")))
+        for sid, n, k, ts in table[::-1]:  # newest first
+            caught = "%7d" % k
+            out.append("  %-*s %9d %s   %s" % (w, _clip(sid, w, "…" if unicode_ok else "..."), n,
+                                              s.red(caught) if k else caught, s.dim(when(ts))))
+        out += [""] + _hints(s, [(name + " report <session>", "every search in one session"),
+                                 (name + " report --sessions --md", "this list as Markdown")])
+    out.append("")
+    text = "\n".join(out)
+    return text if unicode_ok else _asciify(text)
 
 
 # --------------------------------------------------------------------------
@@ -2416,7 +2968,7 @@ def hook_config(handler):
 def exec_handler(python=None, script=None, agent=None):
     """Exec form: run Python directly, no shell. Works in Git Bash, PowerShell
     and sh alike, and does not depend on "python3" vs "python" vs "py"."""
-    python = python or sys.executable
+    python = python or _python()
     script = script or os.path.realpath(__file__)
     if os.name == "nt":
         python, script = python.replace("\\", "/"), script.replace("\\", "/")
@@ -2424,23 +2976,69 @@ def exec_handler(python=None, script=None, agent=None):
     # with exit 1 (Claude Code shows a notice and goes on) instead of Python's
     # "can't open file" exit 2, which Claude Code treats as "block this": every
     # search and every prompt would be refused.
+    # -I (isolated): the agent runs hooks in the project folder, and plain "python -c" would import
+    # a json.py or runpy.py found there. -I also ignores PYTHON* variables; CUSTOMS_* still reach it.
     argv = ["customs.py", "hook"] + ([agent] if agent else [])
     boot = "import runpy,sys; sys.argv=[%s]; runpy.run_path(%r, run_name='__main__')" % (",".join(map(repr, argv)), script)
-    return {"command": python, "args": ["-c", boot]}
+    return {"command": python, "args": ["-I", "-c", boot]}
+
+
+BOOT_SIGNATURE = re.compile(r"sys\.argv=\['(?:customs|blindfold)\.py','hook'")
+
+
+def _python():
+    """The Python hooks run. From inside a virtual environment, the Python it was made from:
+    hooks must keep working after the venv is deleted."""
+    if sys.prefix != getattr(sys, "base_prefix", sys.prefix):
+        base = getattr(sys, "_base_executable", None)
+        if base and os.path.isfile(base):
+            return base
+    return sys.executable
+
+
+def _shell_quote(s):
+    """One argument for the shell Gemini CLI and Codex run a hook line in: PowerShell on Windows
+    ('...' with ' doubled: nothing in it is expanded), sh elsewhere."""
+    if os.name == "nt":
+        return "'%s'" % s.replace("'", "''")
+    import shlex
+    return shlex.quote(s)
+
+
+def shell_hook_line(script=None, agent=None):
+    """The hook as one shell line. The script path is passed as an argument, never pasted into the
+    Python code, so a home folder like O'Brien or one with $ in it works and runs nothing.
+    The code is in double quotes and has no $, ` or \\ in it, so no shell changes it."""
+    h = exec_handler(script=script, agent=agent)
+    path_ = script or os.path.realpath(__file__)
+    if os.name == "nt":
+        path_ = path_.replace("\\", "/")
+    argv = ["customs.py", "hook"] + ([agent] if agent else [])
+    code = ("import runpy,sys; p=sys.argv[1]; sys.argv=[%s]; runpy.run_path(p, run_name='__main__')"
+            % ",".join(map(repr, argv)))
+    line = '%s -I -c "%s" %s' % (_shell_quote(h["command"]), code, _shell_quote(path_))
+    return "& " + line if os.name == "nt" else line  # PowerShell runs a quoted program with &
 
 
 def _is_ours(group):
-    """A hook group that runs this script (or its earlier name, blindfold.py).
+    """A hook group customs wrote: its runpy boot line, or (older installs, and the earlier name
+    blindfold.py) customs.py followed by the word hook.
 
-    Matched on the script's file name, not on the word "customs" anywhere:
-    install and uninstall remove what this matches, and another tool's hook
-    must never be removed by accident."""
-    for h in group.get("hooks", []):
-        parts = [str(h.get("command", ""))] + [str(a) for a in h.get("args", [])]
-        for part in parts:
-            for token in re.split(r"[\s\"']+", part):
-                if re.split(r"[\\/]", token)[-1] in ("customs.py", "blindfold.py"):
-                    return True
+    Install and uninstall remove what this matches, so another tool's hook, even one whose
+    script is also called customs.py, must never match."""
+    hooks = group.get("hooks", [])
+    for h in hooks if isinstance(hooks, list) else ():
+        if not isinstance(h, dict):
+            continue
+        args = h.get("args", [])
+        parts = [str(h.get("command", ""))] + [str(a) for a in (args if isinstance(args, list) else [])]
+        text = " ".join(parts)
+        if "runpy.run_path(" in text and BOOT_SIGNATURE.search(text):
+            return True
+        tokens = [t for part in parts for t in re.split(r"[\s\"']+", part) if t]
+        for t, after in zip(tokens, tokens[1:]):
+            if re.split(r"[\\/]", t)[-1] in ("customs.py", "blindfold.py") and after == "hook":
+                return True
     return False
 
 
@@ -2504,11 +3102,56 @@ def agent_found(agent):
         try:
             if kind == "command" and shutil.which(what):
                 return True
-            if kind == "dir" and os.path.isdir(os.path.expanduser(what)):
+            if kind == "dir" and os.path.isdir(os.path.expanduser(what)) and \
+                    not _only_customs_made(os.path.expanduser(what)):
                 return True
         except OSError:
             pass
     return False
+
+
+def _only_customs_made(folder):
+    """A folder holding nothing but a settings.json with customs' hooks (and its backup): customs
+    made it ahead of the agent (install sets up Claude Code before it is installed), so the folder
+    says nothing about whether the agent is there."""
+    try:
+        names = set(os.listdir(folder)) - {"settings.json.customs-backup"}
+    except OSError:
+        return False
+    if names != {"settings.json"}:
+        return False
+    data = read_json(os.path.join(folder, "settings.json"), None)
+    if not isinstance(data, dict) or set(data) - {"hooks"} or not isinstance(data.get("hooks"), dict):
+        return False
+    return all(isinstance(groups, list) and all(isinstance(g, dict) and _is_ours(g) for g in groups)
+               for groups in data["hooks"].values())
+
+
+def hooks_off(agent_id, project=None):
+    """Why the agent never runs customs' hook although it is in its settings (hooks turned off
+    there), as (reason, fix), or None."""
+    if agent_id == "claude-code":
+        files = [settings_path(None), settings_path(project or os.getcwd())]
+        files.append(os.path.join(os.path.dirname(files[1]), "settings.local.json"))
+        for sp in dict.fromkeys(files):
+            data = read_json(sp, None)
+            if isinstance(data, dict) and data.get("disableAllHooks") is True:
+                return ('"disableAllHooks": true in %s turns every hook off' % _shown(sp),
+                        'remove "disableAllHooks" from %s' % _shown(sp))
+    elif agent_id == "gemini":
+        sp = gemini_settings_path()
+        data, _ = read_settings(sp, comments=True)
+        cfg = data.get("hooksConfig") if isinstance(data, dict) else None
+        if isinstance(cfg, dict):
+            if cfg.get("enabled") is False:
+                return ('"hooksConfig": {"enabled": false} in %s turns hooks off' % _shown(sp),
+                        'set "enabled" to true in "hooksConfig" in %s' % _shown(sp))
+            off = cfg.get("disabled")
+            names = [n for n in (off if isinstance(off, list) else []) if str(n).startswith("customs")]
+            if names:
+                return ('"hooksConfig.disabled" in %s turns off %s' % (_shown(sp), ", ".join(map(str, names))),
+                        'take them out of "hooksConfig.disabled" in %s' % _shown(sp))
+    return None
 
 
 def agents_table_md():
@@ -2522,30 +3165,39 @@ def render_agents(color=False, unicode_ok=True):
     """`customs agents`: every agent customs knows, and which of them are on this machine."""
     s = Style(color, unicode_ok)
     word = {"hook": "every search checked by a hook", "plugin": "the same hook, as a plugin",
-            "library": "checked wherever your code calls customs"}
+            "library": "checked where your code calls it"}
+    w = max(len(a["name"]) for a in AGENTS)
     out = [""]
     for a in AGENTS:
-        here = s.bold("found") if agent_found(a) else s.dim("     ")
-        out.append("  %-50s %s  %s" % (a["name"], here if a["detect"] else "     ",
-                                       word.get(a["status"]) or s.dim(a["found"])))
+        here = s.bold("found") if a["detect"] and agent_found(a) else "     "
+        what = word.get(a["status"]) or a["found"]
+        if 2 + w + 8 + len(what) <= 80:
+            out.append("  %s %s  %s" % (a["name"].ljust(w), here, what if a["status"] in word else s.dim(what)))
+        else:  # too wide for 80 columns: the description goes on its own line
+            out += [("  %s %s" % (a["name"].ljust(w), here)).rstrip(), "      " + s.dim(what)]
     out.append("")
     text = "\n".join(out)
     return text if unicode_ok else _asciify(text)
 
 
-def _agent_lines(s, cmd, claude_line, gemini_line=None, opencode_line=None, codex_line=None):
-    """One line per agent: ✓ wired up; · found, but customs can't check it (and why)."""
-    rows = [(s.bold("✓"), "Claude Code", claude_line)]
-    if codex_line:
-        rows.append((s.bold("✓"), "Codex CLI", codex_line))
-    if gemini_line:
-        rows.append((s.bold("✓"), "Gemini CLI", gemini_line))
-    if opencode_line:
-        rows.append((s.bold("✓"), "OpenCode", opencode_line))
-    rows += [(s.dim("·"), a["name"], s.dim(a["found"])) for a in AGENTS
-             if a["status"] in ("server-side", "roadmap") and agent_found(a)]
-    rows.append((s.bold("✓"), "your own agents", "%s check before each search" % cmd))
-    return ["  %s %-16s %s" % r for r in rows]
+def _agent_lines(s, cmd, rows):
+    """One line per agent: ✓ set up; ! not set up, with the fix; · found, but customs can't check
+    it (and why). rows: (mark, name, text, fix or None). Long text wraps at 80 columns."""
+    marks = {"ok": s.bold("✓"), "warn": s.bold("!"), "off": s.dim("·")}
+    rows = list(rows) + [("off", a["name"], s.dim(a["found"]), None) for a in AGENTS
+                         if a["status"] in ("server-side", "roadmap") and agent_found(a)]
+    rows.append(("ok", "your own agents", "%s check before each search" % cmd, None))
+    out, pad = [], " " * 21
+    for mark, name, text, fix in rows:
+        plain = re.sub(r"\033\[[0-9;]*m", "", text)
+        if len(plain) <= 59 or plain != text:
+            out.append("  %s %-16s %s" % (marks[mark], name, text))
+        else:
+            for i, (a, b) in enumerate(_wrap_ranges(plain, 59)):
+                out.append(("  %s %-16s " % (marks[mark], name) if i == 0 else pad) + plain[a:b])
+        if fix:
+            out.append(pad + s.dim("fix: ") + s.bold(fix))
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -2562,10 +3214,7 @@ GEMINI_MATCHER = "google_web_search|web_fetch|mcp_.*([Ss]earch|[Ff]etch).*"
 def gemini_hooks(script=None):
     """Gemini runs a hook as a shell line: PowerShell on Windows, sh elsewhere. Started through
     runpy, so a moved customs.py fails with exit 1 (a warning in Gemini), never exit 2 (a block)."""
-    h = exec_handler(script=script)
-    line = '"%s" -c "%s"' % (h["command"], h["args"][1].replace('"', "'"))
-    if os.name == "nt":
-        line = "& " + line  # PowerShell needs the call operator before a quoted program path
+    line = shell_hook_line(script)
     one = lambda name, ms: [{"type": "command", "name": name, "command": line, "timeout": ms}]  # noqa: E731
     return {
         "BeforeTool": [{"matcher": GEMINI_MATCHER, "hooks": one("customs", 10000)}],
@@ -2589,10 +3238,7 @@ CODEX_MATCHER = HOOK_MATCHER.replace("^(WebSearch|", "^(webrun|web_search|WebSea
 
 def codex_hooks(script=None):
     """Codex runs a hook as a shell line (PowerShell on Windows), like Gemini; timeouts are in seconds."""
-    h = exec_handler(script=script, agent="codex")
-    line = '"%s" -c "%s"' % (h["command"], h["args"][1].replace('"', "'"))
-    if os.name == "nt":
-        line = "& " + line
+    line = shell_hook_line(script, agent="codex")
     one = lambda t: [{"type": "command", "command": line, "timeout": t}]  # noqa: E731
     return {
         "PreToolUse": [{"matcher": CODEX_MATCHER, "hooks": one(10)}],
@@ -2607,22 +3253,52 @@ def codex_install(uninstall=False, dry_run=False, script=None):
                                uninstall, dry_run)
 
 
+LEFT_ALONE = "; left it alone"  # every result that means "this agent is not set up" ends with it
+
+
+def _failed(result):
+    return bool(result) and result.endswith(LEFT_ALONE)
+
+
+def _json_key(d):
+    """d as text to compare, an empty "hooks" counting as none."""
+    if isinstance(d, dict) and d.get("hooks") == {}:
+        d = {k: v for k, v in d.items() if k != "hooks"}
+    return json.dumps(d, sort_keys=True)
+
+
+def _same_json(a, b):
+    return _json_key(a) == _json_key(b)
+
+
+def _backup_matches(backup, settings):
+    """Is the copy saved before customs the same as what uninstall leaves? Then it can go."""
+    data, problem = read_settings(backup)
+    return problem is None and data is not None and _same_json(data, settings)
+
+
 def _json_hooks_install(agent_id, sp, make_hooks, uninstall=False, dry_run=False):
-    """Merge customs' hooks into an agent's JSON file under "hooks", leaving every other hook alone."""
+    """Merge customs' hooks into an agent's JSON file under "hooks", leaving every other hook alone.
+    Returns what happened (several lines for a dry run), or None when there is nothing to do."""
     agent = next(a for a in AGENTS if a["id"] == agent_id)
     if not uninstall and not agent_found(agent):
         return None
-    settings = read_json(sp, None)
-    if settings is None:
-        if os.path.exists(sp):
-            return "could not read %s as JSON; left it alone" % _shown(sp)
+    settings, problem = read_settings(sp, comments=agent_id == "gemini")
+    if problem and settings is None:
+        return "%s %s%s" % (_shown(sp), problem, LEFT_ALONE)
+    existed = settings is not None
+    if not existed:
         if uninstall:
             return None
         settings = {}
+    before = _json_key(settings)
     hooks = settings.setdefault("hooks", {})
     if not isinstance(hooks, dict):
-        return "\"hooks\" in %s is not an object; left it alone" % _shown(sp)
-    before = json.dumps(settings, sort_keys=True)
+        return "\"hooks\" in %s is not an object%s" % (_shown(sp), LEFT_ALONE)
+    added = {} if uninstall else make_hooks()
+    for event in added:
+        if event in hooks and not isinstance(hooks[event], list):
+            return "\"hooks.%s\" in %s is not a list%s" % (event, _shown(sp), LEFT_ALONE)
     had = False
     for event in list(hooks):
         if isinstance(hooks[event], list):
@@ -2631,28 +3307,56 @@ def _json_hooks_install(agent_id, sp, make_hooks, uninstall=False, dry_run=False
             hooks[event] = keep
             if not keep:
                 del hooks[event]
-    if not uninstall:
-        for event, groups in make_hooks().items():
-            hooks.setdefault(event, []).extend(groups)
+    for event, groups in added.items():
+        hooks.setdefault(event, []).extend(groups)
     if not hooks:
         settings.pop("hooks", None)
-    if json.dumps(settings, sort_keys=True) == before:
-        return None if uninstall and not had else ("hook on" if not uninstall else None)
-    if dry_run:
-        return "%s would be %s" % (_shown(sp), "updated" if os.path.exists(sp) else "created")
+    if _json_key(settings) == before:
+        return None if uninstall else "hook on"
+    if problem:  # Gemini settings with comments: readable, but a rewrite would drop them
+        return "%s %s%s" % (_shown(sp), problem, LEFT_ALONE)
     backup = sp + ".customs-backup"
-    if os.path.exists(sp) and not uninstall and not had and not os.path.exists(backup):
-        with open(sp, encoding="utf-8") as f, open(backup, "w", encoding="utf-8") as b:
-            b.write(f.read())
-    if uninstall and not settings:
-        _rm(sp)  # customs made this file and it is empty now: leave nothing behind
-        _rmdir(os.path.dirname(sp))
-    else:
-        write_json(sp, settings, indent=2)
+    make_backup = existed and not uninstall and not had and not os.path.exists(backup)
+    drop_file = uninstall and not settings and not os.path.exists(backup)
+    drop_backup = uninstall and os.path.exists(backup) and _backup_matches(backup, settings)
+    if dry_run:
+        lines = ["%s  would be %s" % (_shown(sp), "deleted (customs made it)" if drop_file else
+                                      "updated" if existed else "created")]
+        if make_backup:
+            lines.append("%s  would be saved first" % _shown(backup))
+        if drop_backup:
+            lines.append("%s  would be deleted" % _shown(backup))
+        return "\n".join(lines)
+    try:
+        if make_backup:
+            import shutil
+            shutil.copyfile(sp, backup)  # byte for byte: the file as you had it
+        if drop_file:
+            _rm(sp)  # customs made this file and it is empty now: leave nothing behind
+            _rmdir(os.path.dirname(sp))
+        else:
+            write_json(sp, settings, indent=_indent_of(sp))
+    except OSError as e:
+        if make_backup:
+            _rm(backup)
+        return "%s can't be written (%s)%s" % (_shown(sp), e.strerror or "is it read-only?", LEFT_ALONE)
     if uninstall:
-        _rm(backup)
+        if drop_backup:
+            _rm(backup)
         return "hooks removed from %s" % _shown(sp)
     return "hook added"
+
+
+def _indent_of(p, default=2):
+    """The indent a JSON file already uses, so rewriting it keeps its look."""
+    try:
+        with open(p, encoding="utf-8-sig", errors="replace") as f:
+            m = re.search(r"\{[ \t]*\r?\n([ \t]+)\S", f.read(4096))
+    except OSError:
+        m = None
+    if not m:
+        return default
+    return m.group(1) if "\t" in m.group(1) else len(m.group(1))
 
 
 # ---- OpenCode: a plugin file that sends OpenCode's events to the same checks (Gemini's event names).
@@ -2669,7 +3373,7 @@ const BOOT = "import runpy,sys; sys.argv=['customs.py','hook']; runpy.run_path("
 
 function customs(event) {
   try {
-    const r = spawnSync(PYTHON, ["-c", BOOT], { input: JSON.stringify({ ...event, agent_name: "OpenCode" }), encoding: "utf8", timeout: 10000 })
+    const r = spawnSync(PYTHON, ["-I", "-c", BOOT], { input: JSON.stringify({ ...event, agent_name: "OpenCode" }), encoding: "utf8", timeout: 10000 })
     return r.stdout && r.stdout.trim() ? JSON.parse(r.stdout) : null
   } catch {
     return null
@@ -2677,18 +3381,26 @@ function customs(event) {
 }
 
 const asked = new Map() // callID -> the arguments the search was sent with
+const models = new Map() // sessionID -> the model it runs, for the report
 
-export const Customs = async () => ({
+export const Customs = async ({ directory } = {}) => ({
   // What you typed: a number you gave yourself is never treated as a guess.
   "chat.message": async (input, output) => {
+    if (input?.model?.modelID) models.set(input.sessionID, input.model.modelID)
     const text = (output?.parts || []).filter((p) => p && p.type === "text").map((p) => p.text).join("\n")
     if (text) customs({ hook_event_name: "BeforeAgent", session_id: input?.sessionID, prompt: text })
+  },
+  // A deleted session's evidence is deleted with it (session.idle comes after every turn: not that).
+  event: async ({ event } = {}) => {
+    const id = event?.type === "session.deleted" && event.properties?.info?.id
+    if (id) { models.delete(id); customs({ hook_event_name: "SessionEnd", session_id: id }) }
   },
   "tool.execute.before": async (input, output) => {
     if (!TOOLS.has(input?.tool)) return
     const args = { ...(output?.args || {}) }
     asked.set(input.callID, args)
-    const out = customs({ hook_event_name: "BeforeTool", session_id: input.sessionID, tool_name: input.tool, tool_input: args })
+    const out = customs({ hook_event_name: "BeforeTool", session_id: input.sessionID, tool_name: input.tool, tool_input: args,
+                          model: models.get(input.sessionID), cwd: directory })
     if (!out) return
     if (out.decision === "deny") throw new Error(out.reason)
     const rewritten = out.hookSpecificOutput && out.hookSpecificOutput.tool_input
@@ -2713,36 +3425,49 @@ def opencode_plugin_path():
     return os.path.join(base, "opencode", "plugin", "customs.js")
 
 
+OPENCODE_HEADER = "// customs for OpenCode"
+
+
 def opencode_install(uninstall=False, dry_run=False, script=None):
-    """Write (or remove) the customs plugin for OpenCode. Returns what happened, or None."""
+    """Write (or remove) the customs plugin for OpenCode. Returns what happened, or None.
+    A customs.js customs didn't write (it doesn't start with OPENCODE_HEADER) is never touched."""
     sp = opencode_plugin_path()
-    if uninstall:
-        if not os.path.exists(sp):
+    old = None
+    try:
+        with open(sp, encoding="utf-8", errors="replace") as f:
+            old = f.read()
+    except OSError:
+        pass
+    if old is not None and not old.startswith(OPENCODE_HEADER):
+        if uninstall:
             return None
-        if not dry_run:
-            _rm(sp)
-            _rmdir(os.path.dirname(sp))                   # plugin/, only if empty
-            _rmdir(os.path.dirname(os.path.dirname(sp)))  # opencode/, only if empty
-            _rmdir(os.path.dirname(os.path.dirname(os.path.dirname(sp))))  # .config/, only if empty
+        return "%s is another plugin, not customs'%s" % (_shown(sp), LEFT_ALONE)
+    if uninstall:
+        if old is None:
+            return None
+        if dry_run:
+            return "%s  would be deleted" % _shown(sp)
+        _rm(sp)
+        _rmdir(os.path.dirname(sp))                   # plugin/, only if empty
+        _rmdir(os.path.dirname(os.path.dirname(sp)))  # opencode/, only if empty
+        _rmdir(os.path.dirname(os.path.dirname(os.path.dirname(sp))))  # .config/, only if empty
         return "plugin removed from %s" % _shown(sp)
     if not agent_found(next(a for a in AGENTS if a["id"] == "opencode")):
         return None
     h = exec_handler(script=script)
     target = (script or os.path.realpath(__file__)).replace(os.sep, "/")
-    text = OPENCODE_PLUGIN.replace("__CUSTOMS_PYTHON__", h["command"]).replace("__CUSTOMS_SCRIPT__", target)
-    old = None
-    try:
-        with open(sp, encoding="utf-8") as f:
-            old = f.read()
-    except OSError:
-        pass
+    text = OPENCODE_PLUGIN.replace('"__CUSTOMS_PYTHON__"', json.dumps(h["command"])) \
+        .replace('"__CUSTOMS_SCRIPT__"', json.dumps(target))  # JSON strings are JavaScript strings
     if old == text:
         return "hook on"
     if dry_run:
-        return "%s would be %s" % (_shown(sp), "updated" if old else "created")
-    os.makedirs(os.path.dirname(sp), exist_ok=True)
-    with open(sp, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
+        return "%s  would be %s" % (_shown(sp), "updated" if old else "created")
+    try:
+        os.makedirs(os.path.dirname(sp), exist_ok=True)
+        with open(sp, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+    except OSError as e:
+        return "%s can't be written (%s)%s" % (_shown(sp), e.strerror or e, LEFT_ALONE)
     return "hook added"
 
 
@@ -2845,11 +3570,32 @@ def _rm_after_exit(shim, *folders):
         _rm(shim)
 
 
-def _program_paths():
-    """Everything the installers put on disk, besides logs and config."""
+def _own_files(folder, test):
+    """The files in folder that customs made (test: their names), never anything else."""
+    try:
+        return [os.path.join(folder, n) for n in sorted(os.listdir(folder))
+                if test(n) and os.path.isfile(os.path.join(folder, n))]
+    except OSError:
+        return []
+
+
+def _program_paths(everything=False):
+    """Every file customs and its installers put on disk, and nothing else: CUSTOMS_HOME may be a
+    folder that holds other files too. Logs, reports and config only when everything is set."""
     home = home_dir()
     out = [os.path.join(home, n) for n in ("customs.py", "customs_words.txt", "version", ".python",
-                                           ".no-python-warned", "state", "bin", "__pycache__")]
+                                           ".no-python-warned")]
+    out += [os.path.join(home, "bin", n) for n in ("customs", "customs.cmd")]
+    out += _own_files(os.path.join(home, "state"), lambda n: n.endswith((".json", ".blocked")) or
+                      n.startswith(".tmp-") or n == ".pruned")
+    out += _own_files(os.path.join(home, "__pycache__"), lambda n: n.startswith("customs.") and n.endswith(".pyc"))
+    out += _own_files(home, lambda n: n.startswith(("customs.py.", "customs_words.txt.", "SHA256SUMS."))
+                      and n.endswith(".new"))  # a download cut off half way
+    if everything:
+        out += _own_files(os.path.join(home, "logs"), lambda n: n.endswith(".jsonl"))
+        out += _own_files(os.path.join(home, "reports"), lambda n: n.endswith(".md"))
+        out += _own_files(home, lambda n: n in ("config.json", "errors.log") or
+                          (n.startswith(".tmp-") and n.endswith("config.json")))
     for d in ("~/.local/bin", "~/bin"):
         link = os.path.join(os.path.expanduser(d), "customs")
         if os.path.lexists(link) and _ours_text(link):
@@ -2857,39 +3603,45 @@ def _program_paths():
     return [p for p in out if os.path.lexists(p)]
 
 
+def _has_logs():
+    return bool(_own_files(path("logs"), lambda n: n.endswith(".jsonl")))
+
+
 def _remove_program(everything):
-    """User-level uninstall: the command, its PATH entry and the installed files.
-    Logs and config stay unless everything is set (or there are no logs).
-    Returns True when logs were kept."""
-    import shutil
+    """User-level uninstall: the command, its PATH entry and the files customs made. Logs and
+    config stay unless everything is set (or there are no logs). Folders go only when empty.
+    Returns (what was removed: "command", "files" when only leftovers like state were there, or "";
+    logs kept)."""
     home = home_dir()
     bin_dir = os.path.join(home, "bin")
     shim = os.path.join(bin_dir, "customs.cmd")
-    _rm(os.path.join(bin_dir, "customs"))
-    _windows_user_path(bin_dir)
-    for p in _program_paths():
-        if p == bin_dir:
-            continue
-        if os.path.isdir(p) and not os.path.islink(p):
-            shutil.rmtree(p, ignore_errors=True)
-        else:
-            _rm(p)
-    logs = os.path.join(home, "logs")
-    try:
-        has_logs = any(n.endswith(".jsonl") for n in os.listdir(logs))
-    except OSError:
-        has_logs = False
-    if everything or not has_logs:
-        shutil.rmtree(logs, ignore_errors=True)
-        shutil.rmtree(os.path.join(home, "reports"), ignore_errors=True)
-        for name in ("config.json", "errors.log"):
-            _rm(os.path.join(home, name))
+    kept = _has_logs() and not everything
+    command = _windows_user_path(bin_dir)
+    files = False
+    for p in _program_paths(everything or not kept):
+        if p != shim and _rm(p):
+            if os.path.basename(p) in ("customs.py", "customs", "customs.cmd"):
+                command = True
+            else:
+                files = True
+    for d in ("state", "__pycache__", "logs", "reports"):
+        _rmdir(os.path.join(home, d))
     if os.name == "nt" and os.path.exists(shim):
         _rm_after_exit(shim, bin_dir, home)
+        command = True
     else:
         _rmdir(bin_dir)
         _rmdir(home)
-    return has_logs and not everything
+    return ("command" if command else "files" if files else ""), kept
+
+
+def _read_version():
+    """The version the last install wrote, or ""."""
+    try:
+        with open(path("version"), encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
 
 
 def _plugin_installed():
@@ -2901,21 +3653,58 @@ def _plugin_installed():
         return False
 
 
+def _agent_files():
+    """(agent id, name, its file, installer) for the agents set up beside Claude Code."""
+    return (("codex", "Codex CLI", os.path.join(codex_home(), "hooks.json"), codex_install),
+            ("gemini", "Gemini CLI", gemini_settings_path(), gemini_install),
+            ("opencode", "OpenCode", opencode_plugin_path(), opencode_install))
+
+
+def _failure_fix(result, cmd):
+    """The fix line for an agent customs could not set up."""
+    if "has comments" in result:
+        then = "take the comments out of that file"
+    elif "another plugin" in result:
+        then = "move that file out of the way"
+    elif "can't be written" in result or "can't be read" in result:
+        then = "make that file writable"
+    else:
+        then = "fix that file"
+    return "%s, then run: %s install" % (then, cmd)
+
+
 def install(project=None, uninstall=False, command=None, everything=False, dry_run=False, script=None):
     sp = settings_path(project)
     backup = sp + ".customs-backup"
-    settings = read_json(sp, None)
-    if settings is None:
-        if os.path.exists(sp):
-            print("customs: could not read %s as JSON. Fix it, then run this again." % sp, file=sys.stderr)
-            return 1
-        settings = {}
-    existed = os.path.exists(sp)
-    before_json = json.dumps(settings, sort_keys=True)
+    s = Style(use_color(), can_unicode())
+    here = project and os.path.abspath(project) == os.path.abspath(os.getcwd())
+    shown = os.path.join(".", ".claude", "settings.json") if here else _shown(sp)
+    brand = s.bold("[█] ") if s.color else ""
+    others = not project  # Codex, Gemini CLI and OpenCode are set up by the user-level install only
+
+    def emit(lines):
+        text = "\n".join(lines)
+        print(text if s.unicode_ok else _asciify(text))
+
+    def fail(what):
+        print("customs: %s. Fix it, then run this again; nothing was changed." % what, file=sys.stderr)
+        return 1
+
+    # Before anything is written: install creates ~/.claude, which would then count as Claude Code.
+    claude_found = bool(project) or agent_found(next(a for a in AGENTS if a["id"] == "claude-code"))
+    settings, problem = read_settings(sp)
+    if problem:
+        return fail("%s %s" % (shown, problem))
+    existed = settings is not None
+    settings = settings if existed else {}
+    before_json = _json_key(settings)
     hooks = settings.setdefault("hooks", {})
     if not isinstance(hooks, dict):
-        print("customs: \"hooks\" in %s is not an object. Fix it, then run this again." % sp, file=sys.stderr)
-        return 1
+        return fail("\"hooks\" in %s is not an object" % shown)
+    added = {} if uninstall else hook_config(exec_handler(script=script))
+    for event in added:
+        if event in hooks and not isinstance(hooks[event], list):
+            return fail("\"hooks.%s\" in %s is not a list" % (event, shown))
     had = any(_is_ours(g) for groups in hooks.values() if isinstance(groups, list)
               for g in groups if isinstance(g, dict))
     removed = {}
@@ -2925,25 +3714,17 @@ def install(project=None, uninstall=False, command=None, everything=False, dry_r
             hooks[event] = [g for g in hooks[event] if not (isinstance(g, dict) and _is_ours(g))]
             if not hooks[event]:
                 del hooks[event]
-    added = {} if uninstall else hook_config(exec_handler(script=script))
     for event, groups in added.items():
         hooks.setdefault(event, []).extend(groups)
     if not hooks:
         settings.pop("hooks", None)
-    changed = json.dumps(settings, sort_keys=True) != before_json
+    changed = _json_key(settings) != before_json
     # The backup is the settings from before customs: made once and never
     # overwritten by a later install, so it always holds what you had.
     make_backup = changed and existed and not uninstall and (not had or not os.path.exists(backup))
     drop_file = changed and uninstall and not settings and not os.path.exists(backup)
-
-    s = Style(use_color(), can_unicode())
-    here = project and os.path.abspath(project) == os.path.abspath(os.getcwd())
-    shown = os.path.join(".", ".claude", "settings.json") if here else _shown(sp)
-    brand = s.bold("[█] ") if s.color else ""
-
-    def emit(lines):
-        text = "\n".join(lines)
-        print(text if s.unicode_ok else _asciify(text))
+    # Uninstall deletes the backup only when it holds what is left anyway; otherwise it stays, and is named.
+    drop_backup = uninstall and os.path.exists(backup) and _backup_matches(backup, settings)
 
     if dry_run:
         out = ["", "  " + s.bold("customs %s --dry-run" % ("uninstall" if uninstall else "install")) +
@@ -2961,46 +3742,97 @@ def install(project=None, uninstall=False, command=None, everything=False, dry_r
             if added:
                 h = added["PreToolUse"][0]["hooks"][0]
                 out.append("    each runs:  %s %s" % (h["command"], " ".join(json.dumps(a) for a in h["args"])))
-        if uninstall and os.path.exists(backup):
+        if drop_backup:
             out.append("  %s  would be deleted" % _shown(backup))
-        if uninstall and not project:
-            for p in _program_paths():
+        elif uninstall and os.path.exists(backup):
+            out.append("  %s  stays: your settings from before customs" % _shown(backup))
+        agent_changes = False
+        for _, name, fp, fn in (_agent_files() if others else ()):
+            r = fn(uninstall=uninstall, dry_run=True, script=script)
+            agent_changes = agent_changes or bool(r and r != "hook on")
+            if r == "hook on":
+                out.append("  %s  no change" % _shown(fp))
+            elif _failed(r):
+                out.append("  ! %s: %s" % (name, r[:-len(LEFT_ALONE)]))
+            elif r:
+                out += ["  " + ln for ln in r.split("\n")]
+        doomed = []
+        if not uninstall:
+            if _read_version() != __version__:
+                out.append("  %s  would be written" % _shown(path("version")))
+            elif had and not changed and not agent_changes:  # what the real run says, word for word
+                out.append("  customs %s is already installed. Nothing would change." % __version__)
+        elif others:
+            keep_logs = _has_logs() and not everything
+            doomed = _program_paths(not keep_logs)
+            for p in doomed:
                 out.append("  %s  would be deleted" % _shown(p))
-            if everything and os.path.isdir(home_dir()):
-                out.append("  %s  would be deleted, logs and settings too" % _shown(home_dir()))
+            if keep_logs:
+                out.append("  %s  stay (--all deletes them too)" % _shown(path("logs")))
+        if uninstall and not had and not agent_changes and not doomed and not drop_backup:
+            out.append("  customs is not %s. Nothing would change." % ("set up in %s" % shown if project else
+                                                                       "installed here"))
         out.append("")
         emit(out)
         return 0
 
     if changed:
-        if make_backup:
-            with open(sp, encoding="utf-8") as f, open(backup, "w", encoding="utf-8") as b:
-                b.write(f.read())
-        if drop_file:
-            _rm(sp)  # customs made this file; leave nothing behind
-            _rmdir(os.path.dirname(sp))
-        else:
-            write_json(sp, settings, indent=2)
+        target = os.path.realpath(sp)
+        if existed and not os.access(target, os.W_OK):
+            return fail("%s is read-only" % shown)
+        try:
+            if make_backup:
+                import shutil
+                shutil.copyfile(sp, backup)  # byte for byte: the file as you had it
+            if drop_file:
+                _rm(sp)  # customs made this file; leave nothing behind
+                _rmdir(os.path.dirname(sp))
+            else:
+                write_json(sp, settings, indent=_indent_of(sp))
+        except OSError as e:
+            if make_backup:
+                _rm(backup)
+            return fail("%s can't be written (%s)" % (shown, e.strerror or e))
 
     if uninstall:
-        _rm(backup)
+        if drop_backup:
+            _rm(backup)
         if not had and project:
             emit(["", "  " + s.bold("customs was not set up in %s." % shown) + " " + s.dim("Nothing changed."), ""])
             return 0
-        gem_gone = None if project else gemini_install(uninstall=True)
-        oc_gone = None if project else opencode_install(uninstall=True)
-        cx_gone = None if project else codex_install(uninstall=True)
-        kept = False if project else _remove_program(everything)
-        gone = (["hooks from %s" % shown] if had else []) + ([gem_gone.replace("hooks removed from", "hooks from")] if gem_gone else []) + \
-            ([oc_gone.replace("plugin removed from", "plugin from")] if oc_gone else []) + \
-            ([cx_gone.replace("hooks removed from", "hooks from")] if cx_gone else []) + \
-            ([] if project else ["the customs command and its files" + (", logs and settings" if everything else "")])
-        out = ["", "  " + brand + s.bold("customs is uninstalled" + (" from this project" if project else "")), ""]
+        gone = ["hooks from %s" % shown] if had else []
+        problems, backups = [], [backup] if os.path.exists(backup) else []
+        kept = False
+        if others:
+            for _, name, fp, fn in _agent_files():
+                r = fn(uninstall=True)
+                if _failed(r):
+                    problems.append((name, r[:-len(LEFT_ALONE)]))
+                elif r:
+                    gone.append(r.replace(" removed from ", " from "))
+                if os.path.exists(fp + ".customs-backup"):
+                    backups.append(fp + ".customs-backup")
+            what, kept = _remove_program(everything)
+            if what == "command":
+                gone.append("the customs command and its files" + (", logs and settings" if everything else ""))
+            elif what:  # no command was there: only what an earlier install left behind
+                gone.append("customs' files in %s" % _shown(home_dir()))
+        if not gone and not problems:
+            out = ["", "  " + s.bold("customs was not installed here.") + " " + s.dim("Nothing changed.")]
+        else:
+            out = ["", "  " + brand + s.bold("customs is uninstalled" + (" from this project" if project else "")), ""]
         for i, r in enumerate(gone):
             out.append(("  " + s.dim("removed") + "    " if i == 0 else " " * 13) + r)
+        for name, r in problems:
+            out.append("  " + s.bold("!") + " %-9s %s" % (name, r))
+            out.append(" " * 13 + s.dim("fix: ") + "take customs' hooks out of that file by hand")
+        for b in backups:
+            out.append("  " + s.dim("kept") + "       %s " % _shown(b) + s.dim("(your settings from before customs)"))
         if kept:
-            erase = ("rm -rf %s" % _shown(home_dir())) if _posix_shell() else \
-                ('Remove-Item -Recurse -Force "%s"' % home_dir())
+            # Never a raw rm -rf of the folder: CUSTOMS_HOME may hold other files too. --all removes
+            # only what customs made; once this copy of customs is gone, the folders are named instead.
+            erase = ("%s uninstall --all" % _script_command()) if os.path.isfile(os.path.realpath(__file__)) \
+                else "delete logs, reports and config.json there"
             out += ["  " + s.dim("kept") + "       your logs and settings in %s" % _shown(home_dir()),
                     "  " + s.dim("erase all") + "  " + erase]
         elif project:
@@ -3009,13 +3841,9 @@ def install(project=None, uninstall=False, command=None, everything=False, dry_r
             out.append("  " + s.dim("plugin") + "     still installed:  claude plugin uninstall customs@customs")
         out.append("")
         emit(out)
-        return 0
+        return 1 if problems else 0
 
-    try:
-        with open(path("version"), encoding="utf-8") as f:
-            before = f.read().strip()
-    except OSError:
-        before = ""
+    before = _read_version()
     try:
         os.makedirs(home_dir(), exist_ok=True)
         with open(path("version"), "w", encoding="utf-8") as f:
@@ -3032,7 +3860,10 @@ def install(project=None, uninstall=False, command=None, everything=False, dry_r
             cmd = "customs"
         else:
             cmd = _shown(command)
-            if " " in cmd:
+            if " " in cmd and not _posix_shell():  # a bare program first: runs in cmd and PowerShell
+                import shutil
+                cmd = _script_command(script) if shutil.which("py") else _ps_call('"%s"' % cmd)
+            elif " " in cmd:
                 cmd = '"%s"' % cmd
             note = ["  " + s.dim("command") + "   " + cmd,
                     "            " + s.dim("to type just \"customs\", run this once:"),
@@ -3040,27 +3871,43 @@ def install(project=None, uninstall=False, command=None, everything=False, dry_r
     else:
         cmd = cli_name()
 
-    gem = None if project else gemini_install(script=script)
-    oc = None if project else opencode_install(script=script)
-    cx = None if project else codex_install(script=script)
+    results = {aid: fn(script=script) for aid, _, _, fn in (_agent_files() if others else ())}
+    failed = [aid for aid, r in results.items() if _failed(r)]
     mode = load_config()["mode"]
-    if had and before == __version__ and not changed and "hook added" not in (gem, oc, cx):
+    if had and before == __version__ and not changed and not failed and "hook added" not in results.values():
         out = ["", "  " + brand + s.bold("customs %s is already installed." % __version__) + " " + s.dim("Nothing changed."),
                "", "  See what it caught this week:  " + s.bold(cmd + " report"), ""]
     else:
-        restart = "restart Claude Code to load it"
         if had:
             title = "customs updated to %s" % __version__ + (" (was %s)" % before if before and before != __version__ else "")
         else:
             title = "customs %s installed" % __version__
-        claude = "hook on%s, %s mode " % (" here" if project else "", mode) + s.dim("· " + restart)
+        rows = []
+        off = hooks_off("claude-code", project)
+        if off:
+            rows.append(("warn", "Claude Code", "hook added, but " + off[0], off[1]))
+        elif claude_found:
+            rows.append(("ok", "Claude Code", "hook on%s, %s mode " % (" here" if project else "", mode) +
+                         s.dim("· restart Claude Code to load it"), None))
+        else:  # the hook is written anyway: the desktop app and IDEs may not put `claude` on PATH
+            rows.append(("off", "Claude Code", s.dim("not found; its hook is ready for when you install it"), None))
+        later = "hook on, %s mode " % mode + s.dim("· takes effect in new sessions")
+        ok_text = {"codex": "hook on, %s mode " % mode + s.dim("· approve it once in Codex: /hooks"),
+                   "gemini": later, "opencode": later}
+        for aid, name, _, _ in (_agent_files() if others else ()):
+            r = results.get(aid)
+            off = hooks_off(aid) if r and not _failed(r) else None
+            if not r:
+                continue
+            if _failed(r):
+                rows.append(("warn", name, r[:-len(LEFT_ALONE)], _failure_fix(r, cmd)))
+            elif off:
+                rows.append(("warn", name, "hook added, but " + off[0], off[1]))
+            else:
+                rows.append(("ok", name, ok_text[aid], None))
         saved = ", old copy saved next to it" if make_backup else ""
         out = ["", "  " + brand + s.bold(title), ""]
-        later = "hook on, %s mode " % mode + s.dim("· takes effect in new sessions")
-        codex = "hook on, %s mode " % mode + s.dim("· approve it once in Codex: /hooks")
-        out += _agent_lines(s, cmd, claude, later if gem in ("hook on", "hook added") else gem,
-                            later if oc in ("hook on", "hook added") else oc,
-                            codex if cx in ("hook on", "hook added") else cx)
+        out += _agent_lines(s, cmd, rows)
         out += ["", "  " + s.dim("hooks in %s%s" % (shown, saved))]
         target = os.path.realpath(script or __file__)
         if not command and not os.path.normcase(target).startswith(os.path.normcase(os.path.realpath(home_dir()))):
@@ -3069,14 +3916,20 @@ def install(project=None, uninstall=False, command=None, everything=False, dry_r
             out.append("  " + s.bold("note") + "  the customs plugin is installed too; use one:  "
                        "claude plugin uninstall customs@customs")
         out += note
+        if failed:
+            out += ["", "  " + s.bold("%s not set up." % plural(len(failed), "agent")) + " " +
+                    s.dim("Run the fix above, then install again.")]
         out += ["", "  " + s.bold("Next"),
                 "  " + s.dim("1") + "  Restart your agent.",
-                "  " + s.dim("2") + "  Ask it: " + s.bold("\u201cWhat do senior engineers make in Berlin?\u201d"),
+                "  " + s.dim("2") + "  Ask it something it has to look up. Agents guess most on questions like:",
+                "     " + s.bold("What are good budget noise-cancelling headphones right now?"),
+                "     " + s.bold("Research it on the web."),
+                "     " + s.dim("To see a catch right away: ") + s.bold(cmd + " demo"),
                 "  " + s.dim("3") + "  Check it any time: " + s.bold(cmd + " doctor"),
                 "", "  " + s.dim("Stop guessed searches instead of flagging them: ") + s.bold(cmd + " mode block"),
                 "  " + s.dim(PRIVACY_LINE), ""]
     emit(out)
-    return 0
+    return 1 if failed else 0
 
 
 # --------------------------------------------------------------------------
@@ -3093,10 +3946,21 @@ def render_home(color=False, unicode_ok=True):
     brand = s.bold("[█] ") if s.color else ""
     out = ["", "  " + brand + s.bold("customs %s" % __version__) + "  " +
            s.dim("catches guesses in your AI agent's web searches"), ""]
-    if hook_installed():
-        out.append("  " + s.dim("Claude Code") + "   on, %s mode" % cfg["mode"])
-    else:
-        out.append("  " + s.dim("Claude Code") + "   not set up " + s.dim("· turn it on:") + "  " + name + " install")
+    agents = []
+    for aid, setups, _ in _agent_checks():
+        agent = next(a for a in AGENTS if a["id"] == aid)
+        on = any(st["argv"] or st.get("ours") for st in setups) or (aid == "claude-code" and hook_installed())
+        if on:
+            agents.append(s.dim("%-13s" % agent["name"]) + " on, %s mode" % cfg["mode"])
+        elif any(st.get("err") for st in setups):  # install can't fix this one: say where to look
+            agents.append(s.dim("%-13s" % agent["name"]) + " not set up " + s.dim("· see why:") + "  " +
+                          name + " doctor")
+        elif agent_found(agent):
+            agents.append(s.dim("%-13s" % agent["name"]) + " not set up " + s.dim("· turn it on:") + "  " +
+                          name + " install")
+    if not agents:
+        agents.append(s.dim("%-13s" % "agents") + " not set up yet " + s.dim("· turn it on:") + "  " + name + " install")
+    out += ["  " + a for a in agents]
     if rows:
         week = "%d search%s checked" % (len(rows), "" if len(rows) == 1 else "es")
         week += " · " + (s.red("%d caught" % caught) if caught else "none caught")
@@ -3107,42 +3971,29 @@ def render_home(color=False, unicode_ok=True):
                       (name + " check \"<search>\"", "check one search"),
                       (name + " report", "what it caught this week"),
                       (name + " doctor", "check the setup")])
-    out += ["", "  " + s.dim("Every command:  %s --help" % name), ""]
+    out += ["", "  " + s.dim("Every command:  %s help" % name), ""]
     text = "\n".join(out)
     return text if unicode_ok else _asciify(text)
-
-
-def _hook_scripts():
-    """(settings file, python, script) for each customs hook command in Claude Code settings."""
-    found = []
-    for sp in dict.fromkeys((settings_path(None), settings_path(os.getcwd()))):
-        hooks = (read_json(sp, {}) or {}).get("hooks") or {}
-        for groups in hooks.values() if isinstance(hooks, dict) else ():
-            for g in groups if isinstance(groups, list) else ():
-                if not (isinstance(g, dict) and _is_ours(g)):
-                    continue
-                for h in g.get("hooks", []):
-                    parts = [str(h.get("command", ""))] + [str(a) for a in h.get("args", [])]
-                    script = None
-                    for part in parts:  # a bare path, run_path('...'), or a quoted path in a shell line
-                        if re.split(r"[\\/]", part)[-1] in ("customs.py", "blindfold.py"):
-                            script = part
-                            break
-                        m = re.search(r"""(["'])([^"']*[\\/](?:customs|blindfold)\.py)\1""", part) or \
-                            re.search(r"""()([^\s"']*[\\/](?:customs|blindfold)\.py)""", part)
-                        if m:
-                            script = m.group(2)
-                            break
-                    found.append((sp, str(h.get("command", "")), script))
-    return list(dict.fromkeys(found))
 
 
 DOCTOR_QUERY = "best laptop under $800"  # a guess nobody gave: every working hook catches it
 
 
-def _our_hooks(sp, event):
-    """customs' hook entries for one event in an agent's JSON settings file."""
-    hooks = (read_json(sp, {}) or {}).get("hooks") or {}
+def _shape_problem(data, sp, events):
+    """Why install can't add hooks to settings that parse but have the wrong shape (the words install
+    uses), or None: {"hooks": []}, {"hooks": {"PreToolUse": "x"}}."""
+    hooks = (data or {}).get("hooks", {}) if isinstance(data, dict) else {}
+    if not isinstance(hooks, dict):
+        return "\"hooks\" in %s is not an object" % _shown(sp)
+    for event in events:
+        if event in hooks and not isinstance(hooks[event], list):
+            return "\"hooks.%s\" in %s is not a list" % (event, _shown(sp))
+    return None
+
+
+def _our_hooks(data, event):
+    """customs' hook entries for one event in an agent's settings (already read)."""
+    hooks = (data or {}).get("hooks") or {}
     groups = hooks.get(event) if isinstance(hooks, dict) else None
     return [h for g in (groups if isinstance(groups, list) else []) if isinstance(g, dict) and _is_ours(g)
             for h in g.get("hooks", []) if isinstance(h, dict)]
@@ -3157,43 +4008,125 @@ def _shell(line):
     return ["sh", "-c", line]
 
 
+def _hook_target(text):
+    """The customs.py a hook runs, read from its command (best effort), or None."""
+    m = re.search(r"""run_path\((['"])(.+?)\1""", text) or \
+        re.search(r"""(?:^|\s)'((?:[^']|'')*[\\/](?:customs|blindfold)\.py)'""", text) or \
+        re.search(r"""(?:^|\s)"?([^\s"']*[\\/](?:customs|blindfold)\.py)""", text)
+    if not m:
+        return None
+    return m.group(m.lastindex).replace("''", "'")
+
+
 def _try_hook(argv, event, home):
     """Send one sample search through an installed hook, the way the agent would. Returns "" when the
     guess was caught, else what went wrong. Runs with a throwaway CUSTOMS_HOME: your logs stay as they are."""
     import subprocess
     env = dict(os.environ, CUSTOMS_HOME=home, CUSTOMS_MODE="warn")
     try:
+        # Run from the throwaway home, never the folder doctor was started in: a repository's own
+        # json.py there must not be imported by a hook (or an older one without -I).
         p = subprocess.run(argv, input=json.dumps(dict(event, session_id="customs-doctor", cwd=os.getcwd())),
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30, env=env)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30, env=env,
+                           cwd=home)
     except subprocess.TimeoutExpired:
         return "the hook took over 30 seconds"
     except (OSError, subprocess.SubprocessError):
         return "the program the hook runs is missing"
     if "$800" in (p.stdout or ""):
         return ""
-    err = p.stderr or ""
+    err = " ".join((p.stderr or "").split())  # PowerShell wraps its messages at the console width
     if "FileNotFoundError" in err or "No such file" in err or "can't open file" in err:
-        return "the customs.py its hook runs is missing"
-    if "not recognized" in err or "not found" in err:
+        target = _hook_target(" ".join(argv))
+        return "the customs.py its hook runs is missing" + (": %s" % _shown(target) if target else "")
+    if "not recognized" in err or "not found" in err or "CommandNotFoundException" in err:
         return "the Python its hook runs is missing"
     return "its test search wasn't caught"
 
 
+def _command_runs(cmd, cwd):
+    """Does the customs command start? (A shim whose Python was a deleted venv doesn't.)"""
+    import shutil
+    import subprocess
+    argv = [cmd, "--version"]
+    if os.name == "nt" and not cmd.lower().endswith((".cmd", ".bat", ".exe")):
+        sh = shutil.which("sh")
+        if not sh:
+            return True  # a Git Bash shim, and no sh to run it with here: nothing to test
+        argv = [sh, cmd, "--version"]
+    try:
+        p = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
+                           cwd=cwd, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return p.returncode == 0 and "customs" in (p.stdout or "")
+
+
+def _written_by_us(h):
+    """Is h exactly the hook this customs writes: one of its Pythons running its own customs.py or the
+    installed one? A project's settings come with the repository, so nothing else in them is ever run.
+    Returns True, or why not."""
+    args = h.get("args")
+    if not isinstance(args, list) or args[:-1] not in (["-I", "-c"], ["-c"]):  # ["-c", ...]: older installs
+        return "a hook that looks like customs' but isn't the one it writes; not run"
+    norm = (lambda x: str(x).replace("\\", "/").lower()) if os.name == "nt" else str  # noqa: E731
+    pythons = {_python(), sys.executable, os.path.realpath(sys.executable)}
+    scripts = {os.path.realpath(__file__), path("customs.py"), os.path.realpath(path("customs.py"))}
+    boots = {norm(exec_handler(python="python", script=sc)["args"][-1]) for sc in scripts}
+    if norm(args[-1]) not in boots:
+        return "its hook runs a customs.py other than this one; not run"
+    if norm(h.get("command")) in {norm(exec_handler(python=p)["command"]) for p in pythons}:
+        return True
+    if not os.path.isfile(str(h.get("command"))):
+        return "the Python its hook runs is missing: %s" % h.get("command")
+    return "its hook runs a Python other than this one; not run: %s" % h.get("command")
+
+
 def _agent_checks():
-    """(agent, how it is set up or None, argv to test it, test event) for every agent customs wires up."""
+    """For every agent customs wires up: (agent id, setups, test event). Each setup is a dict:
+    "sp" the file, "argv" what to run to test the hook (None: not run), "err" and "fix" when
+    something is wrong without running anything, "ours" when a hook is there but is not run.
+    Reads files only; nothing here runs a command."""
     out = []
-    claude = []
-    for sp in dict.fromkeys((settings_path(None), settings_path(os.getcwd()))):
-        for h in _our_hooks(sp, "PreToolUse"):
-            argv = [str(h.get("command", ""))] + [str(a) for a in h.get("args", [])]
-            claude.append((sp, argv if h.get("args") else _shell(argv[0])))
     pre = {"hook_event_name": "PreToolUse", "tool_name": "WebSearch", "tool_input": {"query": DOCTOR_QUERY}}
+    claude = []
+    user_sp = settings_path(None)
+    for sp in dict.fromkeys((user_sp, settings_path(os.getcwd()))):
+        project = sp != user_sp
+        again = "install --project ." if project else "install"
+        data, problem = read_settings(sp)
+        problem = problem and "%s %s" % (_shown(sp), problem) or _shape_problem(data, sp, hook_config({}))
+        if problem:
+            claude.append({"sp": sp, "argv": None, "project": project, "err": problem,
+                           "fix": _failure_fix(problem, cli_name()) + again[7:]})
+            continue
+        for h in _our_hooks(data, "PreToolUse"):
+            argv = [str(h.get("command", ""))] + [str(a) for a in h.get("args", [])]
+            if project:
+                why = _written_by_us(h)
+                if why is not True:
+                    claude.append({"sp": sp, "argv": None, "ours": True, "project": True,
+                                   "err": "%s · %s" % (why, _shown(sp)), "fix": "%s %s" % (cli_name(), again)})
+                    continue
+            elif not h.get("args"):  # a shell line from an old version: rewritten by install, never run here
+                claude.append({"sp": sp, "argv": None, "ours": True, "project": False,
+                               "err": "an old-style customs hook in %s"
+                               % _shown(sp), "fix": "%s install" % cli_name()})
+                continue
+            claude.append({"sp": sp, "argv": argv, "project": project})
     out.append(("claude-code", claude, pre))
-    sp = os.path.join(codex_home(), "hooks.json")
-    out.append(("codex", [(sp, _shell(h["command"])) for h in _our_hooks(sp, "PreToolUse") if h.get("command")],
+
+    def shell_agent(sp, event, events, comments=False):
+        data, problem = read_settings(sp, comments=comments)
+        found = [{"sp": sp, "argv": _shell(h["command"])} for h in _our_hooks(data, event) if h.get("command")]
+        problem = problem and "%s %s" % (_shown(sp), problem) or (None if found else _shape_problem(data, sp, events))
+        if problem and not found:
+            return [{"sp": sp, "argv": None, "err": problem, "fix": _failure_fix(problem, cli_name())}]
+        return found
+
+    out.append(("codex", shell_agent(os.path.join(codex_home(), "hooks.json"), "PreToolUse", codex_hooks()),
                 dict(pre, tool_name="webrun", tool_input={"search_query": [{"q": DOCTOR_QUERY}]}, turn_id="t")))
-    sp = gemini_settings_path()
-    out.append(("gemini", [(sp, _shell(h["command"])) for h in _our_hooks(sp, "BeforeTool") if h.get("command")],
+    out.append(("gemini", shell_agent(gemini_settings_path(), "BeforeTool", gemini_hooks(), comments=True),
                 {"hook_event_name": "BeforeTool", "tool_name": "google_web_search", "tool_input": {"query": DOCTOR_QUERY}}))
     sp, oc = opencode_plugin_path(), []
     try:
@@ -3201,10 +4134,10 @@ def _agent_checks():
             js = f.read()
         py = re.search(r'^const PYTHON = "(.*)"$', js, re.M)
         boot = re.search(r'^const SCRIPT = "(.*)"$', js, re.M)
-        if py and boot:
+        if js.startswith(OPENCODE_HEADER) and py and boot:
             script = json.loads('"%s"' % boot.group(1))
-            oc.append((sp, [json.loads('"%s"' % py.group(1)), "-c", "import runpy,sys; sys.argv=['customs.py','hook']; "
-                            "runpy.run_path(%s, run_name='__main__')" % json.dumps(script)]))
+            oc.append({"sp": sp, "argv": [json.loads('"%s"' % py.group(1)), "-I", "-c", "import runpy,sys; sys.argv="
+                       "['customs.py','hook']; runpy.run_path(%s, run_name='__main__')" % json.dumps(script)]})
     except (OSError, ValueError):
         pass
     out.append(("opencode", oc, {"hook_event_name": "BeforeTool", "tool_name": "websearch",
@@ -3212,9 +4145,24 @@ def _agent_checks():
     return out
 
 
+def _errors_since_install():
+    """Lines of errors.log from the last 7 days, and only since customs was last installed or updated."""
+    cutoff = time.time() - 7 * 86400
+    try:
+        cutoff = max(cutoff, int(os.path.getmtime(path("version"))))  # the log has whole seconds
+    except OSError:
+        pass
+    try:
+        with open(path("errors.log"), encoding="utf-8", errors="replace") as f:
+            return [ln for ln in f if ln[:1].isdigit() and _parse_ts(ln.split(" ", 1)[0]) >= cutoff]
+    except OSError:
+        return []
+
+
 def doctor():
     """Is customs installed, on, and catching guesses in each agent? One line each, a fix for anything
-    that isn't right, and a live test: a sample search goes through every installed hook. Exit 1 on a problem."""
+    that isn't right, and a live test: a sample search goes through every hook customs set up
+    (never through a command that came with a project's settings). Exit 1 on a problem."""
     import shutil
     import tempfile
     from concurrent.futures import ThreadPoolExecutor
@@ -3224,7 +4172,11 @@ def doctor():
     ok, warn_, off = s.bold("✓"), s.bold("!"), s.dim("·")
 
     def row(mark, label, text, fix=None):
-        rows.append("  %s %-15s %s" % (mark, label, text))
+        if mark == warn_ and len(text) > 60 and "\033" not in text:  # a problem wraps at 80 columns
+            for i, (a, b) in enumerate(_wrap_ranges(text, 60)):
+                rows.append("  %s %-15s %s" % (mark if i == 0 else " ", label if i == 0 else "", text[a:b]))
+        else:
+            rows.append("  %s %-15s %s" % (mark, label, text))
         if fix:
             problems[0] += 1
             rows.append("  %s %-15s %s" % (" ", "", s.dim("fix: ") + s.bold(fix)))
@@ -3233,42 +4185,59 @@ def doctor():
     py_ok = v >= (3, 9)
     row(ok if py_ok else warn_, "customs", "%s %s" % (__version__, s.dim("· Python %d.%d · %s" % (v[0], v[1], _shown(
         os.path.realpath(__file__))))), None if py_ok else "install Python 3.9 or newer, then run the installer again")
-    if name != "customs":
-        row(off, "command", s.dim("\"customs\" is not on PATH; run it as: %s" % name))
-
     checks = _agent_checks()
+    command = shutil.which("customs") or _shim()
     home = tempfile.mkdtemp(prefix="customs-doctor-")
     try:
         with ThreadPoolExecutor(max_workers=8) as pool:
-            jobs = {(aid, i): pool.submit(_try_hook, argv, ev, home)
-                    for aid, setups, ev in checks for i, (_, argv) in enumerate(setups)}
+            runs = pool.submit(_command_runs, command, home) if command else None
+            jobs = {(aid, i): pool.submit(_try_hook, st["argv"], ev, home)
+                    for aid, setups, ev in checks for i, st in enumerate(setups) if st["argv"]}
             results = {k: f.result() for k, f in jobs.items()}
+            command_ok = runs.result() if runs else True
     finally:
         shutil.rmtree(home, ignore_errors=True)
+    if not command_ok:
+        row(warn_, "command", "the customs command doesn't run: %s" % _shown(command), "run the installer again")
+    if name != "customs":
+        row(off, "command", s.dim("\"customs\" is not on PATH; run it as: %s" % name))
 
-    wired = 0
+    plugin = _plugin_installed()
+    user_level = plugin or any((st["argv"] or st.get("ours")) and not st.get("project")
+                               for _, setups, _ in checks for st in setups)
+    wired = broken = 0
     for aid, setups, _ in checks:
         agent = next(a for a in AGENTS if a["id"] == aid)
         label = agent["name"]
         if not setups:
-            if agent_found(agent):
-                row(warn_, label, "installed, but customs isn't set up for it", "%s install" % name)
-            else:
+            if not agent_found(agent):
                 row(off, label, s.dim("not installed"))
+            elif user_level:
+                row(warn_, label, "installed, but customs isn't set up for it", "%s install" % name)
+            else:  # nothing set up anywhere yet: one "agents" line below says how
+                row(off, label, s.dim("installed; not set up yet"))
             continue
-        wired += 1
-        for i, (sp, _) in enumerate(setups):
+        for i, st in enumerate(setups):
+            sp, project = st["sp"], st.get("project")
+            again = "%s install --project ." % name if project else "%s install" % name
+            if not st["argv"]:
+                broken += 1
+                wired += bool(st.get("ours"))
+                row(warn_, label, st["err"], st["fix"])
+                continue
+            wired += 1
             err = results[(aid, i)]
-            where = s.dim(" · " + _shown(sp)) if aid == "claude-code" and len(setups) > 1 else ""
+            where = " · " + _shown(sp) if aid == "claude-code" else ""
+            off_ = None if err else hooks_off(aid, os.getcwd() if project else None)
             if err:
-                row(warn_, label, err, "run the install line again (README, Install)" if "missing" in err
-                    else "%s install" % name)
+                row(warn_, label, err + where, again)
+            elif off_:
+                row(warn_, label, "set up, but " + off_[0], off_[1])
             elif aid == "codex":
                 row(ok, label, "on, and it caught a test guess " +
                     s.dim("· approve it once in Codex: /hooks"))
             else:
-                row(ok, label, "on, and it caught a test guess" + where)
-    plugin = _plugin_installed()
+                row(ok, label, "on, and it caught a test guess" + (s.dim(where) if len(setups) > 1 else ""))
     if plugin:
         wired += 1
         if any(c[1] for c in checks if c[0] == "claude-code"):
@@ -3276,26 +4245,28 @@ def doctor():
                 "%s uninstall, or: claude plugin uninstall customs@customs" % name)
         else:
             row(ok, "plugin", "installed in Claude Code")
-    if not wired:
+    if not wired and not broken:
         row(warn_, "agents", "customs isn't set up for any agent yet", "%s install" % name)
 
     cfg = load_config()
-    src = s.dim(" (set by CUSTOMS_MODE)") if os.environ.get("CUSTOMS_MODE") else ""
+    src = s.dim(" (set by CUSTOMS_MODE)") if os.environ.get("CUSTOMS_MODE", "").strip().lower() in MODES else ""
     other = "block" if cfg["mode"] != "block" else "warn"
-    mark = warn_ if cfg["mode"] == "off" else ok
-    row(mark, "mode", MODE_LINE.get(cfg["mode"], cfg["mode"]) + src,
-        "%s mode warn" % name if cfg["mode"] == "off" else None)
-    if cfg["mode"] != "off":
+    if cfg["mode_problem"]:
+        row(warn_, "mode", cfg["mode_problem"],
+            "set CUSTOMS_MODE to one of %s, or unset it" % ", ".join(MODES) if "CUSTOMS_MODE=" in cfg["mode_problem"]
+            else "%s mode %s" % (name, cfg["mode"]))
+    else:
+        mark = warn_ if cfg["mode"] == "off" else ok
+        row(mark, "mode", MODE_LINE.get(cfg["mode"], cfg["mode"]) + src,
+            "%s mode warn" % name if cfg["mode"] == "off" else None)
+    if cfg["mode"] != "off" and not cfg["mode_problem"]:
         rows.append("  %s %-15s %s" % (" ", "", s.dim("change it: %s mode %s" % (name, other))))
-    try:
-        cutoff = time.time() - 7 * 86400
-        with open(path("errors.log"), encoding="utf-8", errors="replace") as f:
-            errs = [ln for ln in f if ln[:1].isdigit() and _parse_ts(ln.split(" ", 1)[0]) >= cutoff]
-    except OSError:
-        errs = []
+    errs = _errors_since_install()
     if errs:
-        row(warn_, "errors", "%d in the last 7 days; the last: %s" % (len(errs), errs[-1].strip()[20:80]),
-            "read %s, or report it with the steps that cause it" % _shown(path("errors.log")))
+        row(warn_, "errors", "%s since the last install, in the last 7 days; the last: %s"
+            % (plural(len(errs), "hook error"), errs[-1].strip()[20:80]),
+            "read %s, then delete it to clear this; or report it with the steps that cause it"
+            % _shown(path("errors.log")))
     sessions = list_sessions()
     last = time.strftime("%b %d, %H:%M", time.localtime(os.path.getmtime(path("logs", sessions[-1] + ".jsonl")))) \
         if sessions else None
@@ -3322,26 +4293,282 @@ def render_help():
     n = cli_name()
     rows = [
         ("demo", "see what it catches, on four everyday searches"),
-        ("check SEARCH [-c TEXT]", "check one search; -c is what was asked or read"),
-        ("      [--json] [-v] [--strict]", "exit 1 = caught, 0 = cleared"),
-        ("report [--days N | --all]", "what it caught (--last: every search in a session)"),
-        ("report --share", "opt-in: post your numbers to the community board"),
-        ("mode [MODE]", "observe, warn (default), block, rewrite or off"),
+        ("check SEARCH [-c TEXT]", "check one search; exit 1 = caught, 0 = cleared"),
+        ("report", "what it caught this week (--last: one session)"),
+        ("mode [MODE]", "off, observe, warn (default), block or rewrite"),
         ("doctor", "check the setup; exit 1 on a problem"),
         ("agents [--md]", "the agents customs knows, and which are here"),
-        ("install [--project DIR]", "turn it on for Claude Code (--dry-run: show, don't write)"),
-        ("uninstall [--project DIR]", "remove it (--all: logs and settings too)"),
+        ("install", "set up every agent it finds (--dry-run: show only)"),
+        ("uninstall", "remove it (--all: logs and settings too)"),
         ("version", "print the version"),
+        ("help [COMMAND]", "this help, or every option of one command"),
     ]
     out = ["customs %s: catches guesses in your AI agent's web searches." % __version__, "",
-           "Usage: %s <command>" % n, ""]
-    out += ["  %-31s %s" % r for r in rows]
-    out += ["", "Any other agent: run `%s check --json \"<search>\" -c \"<context>\"` before" % n,
-            "each search, or `from customs import check` in Python."]
+           "Usage: %s <command> [options]" % n, ""]
+    out += ["  %-24s %s" % r for r in rows]
+    out += ["", "Every option of one command:  %s help <command>" % n,
+            "Environment:  CUSTOMS_MODE (wins over the saved mode), CUSTOMS_HOME (the data",
+            "folder, ~/.customs), NO_COLOR.",
+            "", "Your own agent: before each search, run",
+            "  %s check --json \"<search>\" -c \"<context>\"" % n,
+            "or, in Python: from customs import check"]
     return "\n".join(out)
 
 
-COMMANDS = ("demo", "check", "report", "mode", "doctor", "agents", "install", "uninstall", "version", "help")
+COMMAND_HELP = {
+    "demo": ("demo", ["Four everyday questions, the search an agent might send for each, and what",
+                      "customs says about it. Nothing is installed or logged."]),
+    "check": ("check [options] SEARCH...", [
+        "Checks one search. Exit 1 = caught, 0 = cleared, 2 = a usage error.",
+        "With no SEARCH, it is read from stdin: echo SEARCH | customs check",
+        "",
+        "  -c, --context TEXT  what the user asked, or what the agent read: anything",
+        "                      given there is not a guess (use it more than once to add)",
+        "  --json              the result as JSON, for scripts and other agents",
+        "  -v, --verbose       also show what was seen but not acted on",
+        "  --strict            also catch bare numbers, names and yes/no framing",
+        "  --                  everything after it is the search (for a search that",
+        "                      starts with -)"]),
+    "report": ("report [options] [SESSION]", [
+        "  (no options)        what it caught in the last 7 days",
+        "  --days N            the last N days",
+        "  --all               everything it has checked",
+        "  --last              every search in the latest session",
+        "  SESSION             every search in that session (the start of its id will do)",
+        "  --sessions          every session, with counts",
+        "  --md                as Markdown: a session's receipt, or the sessions table",
+        "  --ascii             plain ASCII, no special characters",
+        "  --share             opt in: post your numbers to the public model ranking",
+        "    --model NAME      the model to share (default: the one with most searches)",
+        "    --yes             don't ask before opening the browser"]),
+    "mode": ("mode [MODE] [--strict | --no-strict] [--act-on LIST]", [
+        "Shows the mode, or saves a new one.",
+        "",
+        "  off                 nothing is checked",
+        "  observe             searches are only logged; nothing is shown",
+        "  warn                searches still go out, and you and the agent are told",
+        "  block               a search with a guess is not sent; the agent tries again",
+        "  rewrite             the guess is taken out before the search goes out",
+        "",
+        "  --strict            also act on bare numbers, names and yes/no framing",
+        "  --no-strict         back to the default categories",
+        "  --act-on LIST       the categories to act on, comma-separated, from:",
+        "                      %s" % ", ".join(CATEGORIES),
+        "",
+        "CUSTOMS_MODE, when set, wins over the mode saved here."]),
+    "doctor": ("doctor", [
+        "Checks each agent's setup, and sends a sample search through every hook",
+        "customs set up. A hook in a project's settings is run only when it is exactly",
+        "the one customs writes. Exit 1 when something needs a fix."]),
+    "agents": ("agents [--md]", [
+        "Every agent customs knows, and which of them are on this machine.",
+        "",
+        "  --md                as the Markdown table in the README"]),
+    "install": ("install [--project DIR] [--dry-run]", [
+        "Sets customs up for every agent it finds: Claude Code, Codex CLI, Gemini CLI",
+        "and OpenCode. Running it again updates it.",
+        "",
+        "  --project DIR       only this project's .claude/settings.json (Claude Code)",
+        "  --dry-run           show every file it would change, and change nothing",
+        "  --command PATH      (used by the installers) the command it was installed as"]),
+    "uninstall": ("uninstall [--project DIR] [--all] [--dry-run]", [
+        "Takes customs' hooks out of every agent, and removes the customs command.",
+        "Your logs and settings stay, unless you add --all.",
+        "",
+        "  --project DIR       only this project's .claude/settings.json",
+        "  --all               also delete its logs, reports and settings (or --purge)",
+        "  --dry-run           show every file it would change, and change nothing"]),
+    "version": ("version", ["Prints the version."]),
+    "help": ("help [COMMAND]", ["Every command, or every option of one."]),
+}
+
+COMMANDS = tuple(COMMAND_HELP)
+
+# The options each command takes: True when it takes a value.
+OPTIONS = {
+    "demo": {}, "doctor": {}, "version": {}, "agents": {"--md": False},
+    "install": {"--project": True, "--command": True, "--script": True, "--dry-run": False},
+    "uninstall": {"--project": True, "--dry-run": False, "--all": False, "--purge": False},
+    "check": {"-c": True, "--context": True, "--json": False, "-v": False, "--verbose": False, "--strict": False},
+    "report": {"--days": True, "--all": False, "--last": False, "--sessions": False, "--md": False, "--ascii": False,
+               "--share": False, "--model": True, "--yes": False},
+    "mode": {"--strict": False, "--no-strict": False, "--act-on": True},
+}
+
+
+def render_command_help(cmd):
+    usage, lines = COMMAND_HELP[cmd]
+    return "\n".join(["Usage: %s %s" % (cli_name(), usage), ""] + lines)
+
+
+def _usage_error(cmd, text):
+    print("customs: %s\nRun `%s help %s` to see its options." % (text, cli_name(), cmd), file=sys.stderr)
+    return 2
+
+
+def _unknown_option(cmd, a):
+    import difflib
+    flag = a.split("=", 1)[0]
+    near = difflib.get_close_matches(flag, list(OPTIONS.get(cmd, {})) + ["--help"], n=1, cutoff=0.6)
+    return _usage_error(cmd, "unknown option '%s' for %s.%s" % (flag, cmd, " Did you mean %s?" % near[0] if near else ""))
+
+
+def parse_options(cmd, args):
+    """args -> ({option: value or True}, [other words]), or an exit code once the error is printed.
+    Nothing is run or written before every argument is known. --opt=value works too."""
+    known = OPTIONS[cmd]
+    opts, words, i = {}, [], 0
+    while i < len(args):
+        a = args[i]
+        flag, eq, val = a.partition("=") if a.startswith("--") else (a, "", "")
+        if flag not in known:
+            if a.startswith("-") and len(a) > 1:
+                return _unknown_option(cmd, a)
+            words.append(a)
+        elif not known[flag]:
+            if eq:
+                return _usage_error(cmd, "%s takes no value." % flag)
+            opts[flag] = True
+        elif eq:
+            opts[flag] = val
+        elif i + 1 < len(args) and not (args[i + 1].startswith("--") and flag == "--project"):
+            i += 1
+            opts[flag] = args[i]
+        elif flag == "--project":
+            opts[flag] = "."
+        else:
+            return _usage_error(cmd, "%s needs a value." % flag)
+        i += 1
+    return opts, words
+
+
+def _check_args(args, act_on):
+    """`customs check`'s arguments: (context, act_on, words, as_json, verbose), or an exit code.
+    Only words that look like options are options, so a search like "-5% inflation" stays a search;
+    after `--`, everything is."""
+    context, words, as_json, verbose = "", [], False, False
+    it = iter(args)
+    for a in it:
+        if a == "--":
+            words += list(it)
+            break
+        flag, eq, val = a.partition("=")
+        if a in ("-h", "--help"):
+            print(render_command_help("check"))
+            return 0
+        if flag in ("-c", "--context"):
+            if not eq:
+                val = next(it, None)
+                if val is None:
+                    return _usage_error("check", "%s needs a value: what the user asked." % flag)
+            context += " " + val
+        elif a == "--strict":
+            act_on = CATEGORIES
+        elif a == "--json":
+            as_json = True
+        elif a in ("-v", "--verbose"):
+            verbose = True
+        elif re.match(r"^(--[A-Za-z]|-[A-Za-z]$)", a):
+            return _unknown_option("check", a)
+        else:
+            words.append(a)
+    return context, act_on, words, as_json, verbose
+
+
+def _mode_command(args):
+    cfg = read_json(path("config.json"), {})
+    if not isinstance(cfg, dict):
+        cfg = {}
+    it = iter(args)
+    for a in it:
+        low = a.strip().lower()
+        flag, eq, val = a.partition("=")
+        if low in MODES:
+            cfg["mode"] = low
+        elif a in ("--strict", "--no-strict"):
+            cfg["strict"] = a == "--strict"
+        elif flag == "--act-on":
+            if not eq:
+                val = next(it, "")
+            names = [v.strip() for v in val.split(",") if v.strip()]
+            bad = [v for v in names if v not in CATEGORIES] or ([] if names else ["(nothing)"])
+            if bad:
+                return _usage_error("mode", "'%s' is not a category. Choose from: %s" % (bad[0], ", ".join(CATEGORIES)))
+            cfg["act_on"] = names
+        elif a.startswith("-"):
+            return _unknown_option("mode", a)
+        else:
+            import difflib
+            near = difflib.get_close_matches(low, MODES, n=1)
+            return _usage_error("mode", "'%s' is not a mode. Choose one of: %s.%s" % (
+                a, ", ".join(MODES), " Did you mean %s?" % near[0] if near else ""))
+    if args:
+        try:
+            write_json(path("config.json"), cfg)
+        except OSError as e:
+            print("customs: can't save %s (%s)" % (_shown(path("config.json")), e.strerror or e), file=sys.stderr)
+            return 1
+    eff = load_config()
+    s = Style(use_color(), can_unicode())
+    out = ["", "  " + s.dim("mode") + "      " + (s.bold("now ") if args else "") + MODE_LINE.get(eff["mode"], eff["mode"]),
+           "  " + s.dim("catches") + "   " + ", ".join(eff["act_on"])]
+    if eff["mode_problem"]:
+        out.append("  " + s.bold("!") + "         " + eff["mode_problem"])
+    elif os.environ.get("CUSTOMS_MODE", "").strip():
+        out.append("  " + s.dim("note") + "      CUSTOMS_MODE=%s is set and wins over this setting"
+                   % os.environ["CUSTOMS_MODE"].strip())
+    out += ["", "  " + s.dim("change it:") + "  %s mode observe | warn | block | rewrite | off" % cli_name(), ""]
+    text = "\n".join(out)
+    print(text if s.unicode_ok else _asciify(text))
+    return 0
+
+
+def _report_command(args):
+    parsed = parse_options("report", args)
+    if isinstance(parsed, int):
+        return parsed
+    opts, words = parsed
+    if len(words) > 1:
+        return _usage_error("report", "one session at a time, not '%s'." % " ".join(words))
+    days = 7
+    if "--days" in opts:
+        try:
+            days = int(opts["--days"])
+        except ValueError:
+            days = 0
+        if not 1 <= days <= 36500:
+            return _usage_error("report", "--days needs a whole number of days from 1 to 36500, like --days 30.")
+    if opts.get("--all"):
+        days = None
+    as_md = bool(opts.get("--md"))
+    if opts.get("--sessions"):
+        print(render_summary(as_md, use_color(), can_unicode()))
+        return 0
+    if opts.get("--share"):
+        return share(days, opts.get("--model"), bool(opts.get("--yes")))
+    target = words[0] if words else ("--last" if opts.get("--last") or as_md else None)
+    if target:  # one session's full receipt
+        sessions = list_sessions()
+        if not sessions and target == "--last":
+            if as_md:
+                print("No sessions logged yet in %s" % path("logs"))
+            else:
+                print(render_session(None, use_color(), can_unicode()))
+            return 0
+        if target == "--last":
+            sid = sessions[-1]
+        else:
+            starts = [x for x in sessions if x.startswith(safe_id(target))]
+            if target not in sessions and len(starts) > 1:
+                print("customs: %d sessions start with '%s'; give more of the id:\n%s" % (
+                    len(starts), _safe(target), "\n".join("  " + _safe(x) for x in starts[-20:])), file=sys.stderr)
+                return 2
+            sid = target if target in sessions or len(starts) != 1 else starts[0]
+        print(render_report(sid) if as_md else
+              render_session(sid, use_color(), can_unicode(), latest=target == "--last"))
+        return 0
+    print(render_card(days, bool(opts.get("--ascii")) or not can_unicode(), use_color()))
+    return 0
 
 
 def main(argv):
@@ -3353,34 +4580,26 @@ def main(argv):
     if not argv:
         print(render_home(use_color(), can_unicode()))
         return 0
-    if argv[0] in ("-h", "--help", "help"):
-        print(render_help())
-        return 0
     cmd, args = argv[0], argv[1:]
-    if cmd == "hook":
+    if cmd == "hook":  # an agent's hook: no option parsing here, ever
         return run_hook(args[0] if args else None)
-    if cmd in ("version", "--version", "-V"):
-        print("customs %s" % __version__)
+    if cmd in ("-h", "--help", "help"):
+        if cmd == "help" and args and args[0] not in ("-h", "--help"):
+            if args[0] not in COMMAND_HELP:
+                return _unknown_command(args[0])
+            print(render_command_help(args[0]))
+        else:
+            print(render_help())
         return 0
-    if cmd == "doctor":
-        return doctor()
-    if cmd == "agents":
-        print(agents_table_md() if "--md" in args else render_agents(use_color(), can_unicode()))
-        return 0
+    if cmd in ("--version", "-V"):
+        cmd = "version"
+    if cmd not in COMMANDS:
+        return _unknown_command(cmd)
     if cmd == "check":
-        context, act_on, words, as_json, verbose = "", load_config()["act_on"], [], False, False
-        it = iter(args)
-        for a in it:
-            if a in ("-c", "--context"):
-                context += " " + next(it, "")
-            elif a == "--strict":
-                act_on = CATEGORIES
-            elif a == "--json":
-                as_json = True
-            elif a in ("-v", "--verbose"):
-                verbose = True
-            else:
-                words.append(a)
+        parsed = _check_args(args, load_config()["act_on"])
+        if isinstance(parsed, int):
+            return parsed
+        context, act_on, words, as_json, verbose = parsed
         query = " ".join(words).strip()
         if not words and not sys.stdin.isatty():  # `echo QUERY | customs check`
             query = sys.stdin.read().strip()
@@ -3391,103 +4610,45 @@ def main(argv):
             return 2
         res = check(query, context, act_on)
         if as_json:
-            print(json.dumps(res, ensure_ascii=not can_unicode()))
+            print(json.dumps(res, ensure_ascii=True))  # ASCII-escaped: any shell decodes it the same
         else:
             print(render_check(res, use_color(), can_unicode(), notes=verbose, tip=not context.strip()))
         return 1 if res["verdict"] == "held" else 0
+    if any(a in ("-h", "--help") for a in args):  # help for one command: nothing is run or changed
+        print(render_command_help(cmd))
+        return 0
+    if cmd == "mode":
+        return _mode_command(args)
+    if cmd == "report":
+        return _report_command(args)
+    parsed = parse_options(cmd, args)
+    if isinstance(parsed, int):
+        return parsed
+    opts, words = parsed
+    if words:
+        return _usage_error(cmd, "unexpected '%s' after %s." % (words[0], cmd))
+    if cmd == "version":
+        print("customs %s" % __version__)
+        return 0
+    if cmd == "doctor":
+        return doctor()
+    if cmd == "agents":
+        print(agents_table_md() if opts.get("--md") else render_agents(use_color(), can_unicode()))
+        return 0
     if cmd == "demo":
         print(render_demo(use_color(), can_unicode()))
         return 0
-    if cmd == "report":
-        days, ascii_only, target = 7, False, None
-        do_share, share_model, assume_yes, as_md = False, None, False, False
-        it = iter(args)
-        for a in it:
-            if a == "--days":
-                days = int(next(it, "7"))
-            elif a == "--all":
-                days = None
-            elif a == "--ascii":
-                ascii_only = True
-            elif a == "--sessions":
-                print(render_summary())
-                return 0
-            elif a == "--share":
-                do_share = True
-            elif a == "--model":
-                share_model = next(it, None)
-            elif a == "--yes":
-                assume_yes = True
-            elif a == "--md":
-                as_md = True
-            else:
-                target = a
-        if do_share:
-            return share(days, share_model, assume_yes)
-        if as_md and not target:
-            target = "--last"
-        if target:  # one session's full receipt
-            sessions = list_sessions()
-            if not sessions and (as_md or target == "--last"):
-                if as_md:
-                    print("No sessions logged yet in %s" % path("logs"))
-                else:
-                    print(render_session(None, use_color(), can_unicode()))
-                return 0
-            sid = sessions[-1] if target == "--last" else target
-            print(render_report(sid) if as_md else
-                  render_session(sid, use_color(), can_unicode(), latest=target == "--last"))
-            return 0
-        if not can_unicode():
-            ascii_only = True
-        print(render_card(days, ascii_only, use_color()))
-        return 0
-    if cmd == "mode":
-        cfg = read_json(path("config.json"), {})
-        for a in args:
-            if a in MODES:
-                cfg["mode"] = a
-            elif a in ("--strict", "--no-strict"):
-                cfg["strict"] = a == "--strict"
-            elif a.startswith("--act-on="):
-                cats = _parse_act_on(a.split("=", 1)[1])
-                if not cats:
-                    print("Categories: %s" % ", ".join(CATEGORIES), file=sys.stderr)
-                    return 2
-                cfg["act_on"] = list(cats)
-            else:
-                print("customs: %r is not a mode. Choose one of: %s" % (a, ", ".join(MODES)), file=sys.stderr)
-                return 2
-        if args:
-            write_json(path("config.json"), cfg)
-        eff = load_config()
-        s = Style(use_color(), can_unicode())
-        out = ["", "  " + s.dim("mode") + "      " + (s.bold("now ") if args else "") + MODE_LINE.get(eff["mode"], eff["mode"]),
-               "  " + s.dim("catches") + "   " + ", ".join(eff["act_on"])]
-        if os.environ.get("CUSTOMS_MODE"):
-            out.append("  " + s.dim("note") + "      CUSTOMS_MODE=%s is set and wins over this setting" % os.environ["CUSTOMS_MODE"])
-        out += ["", "  " + s.dim("change it:") + "  %s mode observe | warn | block | rewrite | off" % cli_name(), ""]
-        text = "\n".join(out)
-        print(text if s.unicode_ok else _asciify(text))
-        return 0
-    if cmd in ("install", "uninstall"):
-        project, command = None, None
-        if "--project" in args:
-            i = args.index("--project")
-            project = args[i + 1] if i + 1 < len(args) else "."
-        if "--command" in args:
-            i = args.index("--command")
-            command = args[i + 1] if i + 1 < len(args) else None
-        script = None
-        if "--script" in args:  # the installers' dry run: the hook will point at this file
-            i = args.index("--script")
-            script = args[i + 1] if i + 1 < len(args) else None
-        dry = "--dry-run" in args or os.environ.get("CUSTOMS_DRY_RUN", "") not in ("", "0")
-        return install(project, uninstall=(cmd == "uninstall"), command=command, dry_run=dry, script=script,
-                       everything=bool({"--all", "--purge"} & set(args)))
+    # install, uninstall
+    dry = bool(opts.get("--dry-run")) or os.environ.get("CUSTOMS_DRY_RUN", "") not in ("", "0")
+    return install(opts.get("--project"), uninstall=(cmd == "uninstall"), command=opts.get("--command"),
+                   dry_run=dry, script=opts.get("--script"),
+                   everything=bool(opts.get("--all") or opts.get("--purge")))
+
+
+def _unknown_command(cmd):
     import difflib
     near = difflib.get_close_matches(cmd.lstrip("-"), COMMANDS, n=1)
-    print("customs: %r is not a command.%s Run `%s --help` to see them all." % (
+    print("customs: %r is not a command.%s Run `%s help` to see them all." % (
         cmd, " Did you mean `%s`?" % near[0] if near else "", cli_name()), file=sys.stderr)
     return 2
 

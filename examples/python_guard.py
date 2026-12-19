@@ -1,21 +1,22 @@
 """Check a search with customs before your agent sends it (Python, no dependencies).
 
 This is an integration pattern for agents that make their own search calls: your code
-calls customs.check() first, then decides what to send. Only Claude Code has a native
-hook (`customs install`); every other agent needs a few lines like these.
+calls customs.check() first, then decides what to send. `customs install` sets up
+Claude Code, Codex CLI, Gemini CLI and OpenCode with their own hooks; every other
+agent needs a few lines like these.
 
     guarded_search(query, context, search_fn, mode="warn")
 
 context is everything the agent was given: the user's messages plus any pages or tool
 output it has read. A value found there "was given, so it stays".
 
-Modes, the same names as the Claude Code hook:
+Modes, the same names as the hooks:
   warn     search as written and show the catch (the default)
   block    don't search; hand back the instruction so the model can retry
   rewrite  search the neutral query instead (falls back to block when nothing usable
            is left, for example a one-word query)
 
-Run the demo:  python examples/python_guard.py
+Run the demo:  python3 examples/python_guard.py   (Windows: py -3 examples/python_guard.py)
 """
 
 import os

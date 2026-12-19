@@ -31,8 +31,10 @@ In a fresh terminal, outside the repo:
   (or the `curl … && python3 customs.py demo` line on macOS/Linux). Three searches caught, one cleared.
 - [ ] Install: `irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex`, restart Claude Code,
   ask a research question, then run `customs report`.
-- [ ] `customs report --share` opens a pre-filled issue. Click **Create** yourself. Within a minute the
-  **Actions** tab runs "community leaderboard" and the row appears on the community board.
+- [ ] Create a `score-pending` label in the repo once (GitHub skips labels that don't exist).
+- [ ] `customs report --share` opens a pre-filled issue. Click **Create** yourself. It gets the `score-pending`
+  label. Add the `score` label as the maintainer: within a minute the **Actions** tab runs "community leaderboard"
+  and the row appears on the community board.
 - [ ] Every image in the README loads in both light and dark mode, and on a phone (the session has a mobile version).
 
 ## 3. Assets

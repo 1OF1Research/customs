@@ -3,6 +3,8 @@ name: community leaderboard
 # Rebuilds docs/community.html from open issues labeled "score".
 # Issue text is untrusted: it is only read by bench/community.py, which
 # validates every field. Nothing from an issue reaches a shell command.
+# An issue edited after it got the "score" label stops counting (the rebuild on
+# "edited" takes it off) until a maintainer removes the label and adds it again.
 on:
   issues:
     types: [opened, edited, closed, reopened, labeled, unlabeled, deleted]

@@ -2,10 +2,12 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "bench"))
@@ -126,6 +128,77 @@ class Community(unittest.TestCase):
         html = community.page(rows)
         self.assertIn("gpt-x", html)
         self.assertEqual(sum(r["searches"] for r in rows), 350)  # eve's closed report is excluded
+
+    def test_one_report_cannot_outweigh_the_rest(self):
+        rows = community.aggregate([
+            issue("alice", form(searches="1500", pct="5")),
+            issue("bob", form(searches="1500", pct="4")),
+            issue("mallory", form(searches="9999999", pct="100")),
+            issue("pat", form(searches="9999999", pct="100"), created="2026-12-19T00:00:00Z") | {
+                "labels": [{"name": "score-pending"}]},  # not approved by a maintainer
+        ])
+        son = rows[0]
+        self.assertEqual((son["reports"], son["searches"]), (3, 5000))
+        self.assertLess(son["rate"], 0.5)
+
+    def test_an_edit_after_approval_does_not_count(self):
+        # R2-I1: approve a modest score, then edit the issue to 9,999,999 searches at 100%.
+        def node(login, body, labeled, edited=None, n=1):
+            return {"number": n, "createdAt": "2026-12-01T00:00:00Z", "body": body, "lastEditedAt": edited,
+                    "author": {"login": login}, "labels": {"nodes": [{"name": "score"}]},
+                    "timelineItems": {"nodes": [{"createdAt": t, "label": {"name": "score"}} for t in labeled] +
+                                      [{"createdAt": "2026-12-09T00:00:00Z", "label": {"name": "bug"}}]}}
+        honest = [node("alice", form(searches="120", pct="5"), ["2026-12-02T00:00:00Z"]),
+                  node("bob", form(searches="300", pct="4"), ["2026-12-02T00:00:00Z"],
+                       edited="2026-12-01T12:00:00Z")]  # fixed before the maintainer looked: counts
+        hostile = form(searches="9999999", pct="100")
+
+        def rate(*extra):
+            return community.aggregate([community.from_graphql(x) for x in honest + list(extra)])[0]["rate"]
+        base = rate()
+        self.assertEqual(rate(node("mallory", hostile, ["2026-12-02T00:00:00Z"], edited="2026-12-03T00:00:00Z")), base)
+        self.assertEqual(rate(node("mallory", hostile, [], edited="2026-12-03T00:00:00Z")), base)
+        # A maintainer who looks again and re-adds the label approves the new text.
+        self.assertGreater(rate(node("mallory", hostile, ["2026-12-02T00:00:00Z", "2026-12-04T00:00:00Z"],
+                                     edited="2026-12-03T00:00:00Z")), 0.5)
+        self.assertGreater(rate(node("mallory", hostile, ["2026-12-02T00:00:00Z"])), 0.5)  # never edited
+
+    def test_fetch_reads_edit_and_label_times_from_graphql(self):
+        pages = [{"data": {"repository": {"issues": {"pageInfo": {"hasNextPage": True, "endCursor": "c1"}, "nodes": [
+                     {"number": 1, "createdAt": "2026-12-01T00:00:00Z", "body": form(), "lastEditedAt": None,
+                      "author": None, "labels": {"nodes": [{"name": "score"}]}, "timelineItems": {"nodes": []}}]}}}},
+                 {"data": {"repository": {"issues": {"pageInfo": {"hasNextPage": False, "endCursor": None},
+                                                     "nodes": []}}}}]
+        sent = []
+
+        class Reply:
+            def __init__(self, body):
+                self.body = body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                return json.dumps(self.body).encode("utf-8")
+
+        def urlopen(req, timeout=None):
+            sent.append(json.loads(req.data.decode("utf-8")))
+            self.assertEqual(req.full_url, "https://api.github.com/graphql")
+            return Reply(pages[len(sent) - 1])
+        with mock.patch.object(community.urllib.request, "urlopen", urlopen):
+            got = community.fetch_issues("owner/repo", "token")
+        self.assertEqual([v["variables"]["after"] for v in sent], [None, "c1"])
+        self.assertIn("lastEditedAt", sent[0]["query"])
+        self.assertEqual((got[0]["user"]["login"], got[0]["approved_at"], got[0]["last_edited_at"]), ("?", None, None))
+        self.assertEqual(len(community.aggregate(got)), 1)  # never edited: the text is the one approved
+
+    def test_issue_form_waits_for_a_maintainer(self):
+        with open(os.path.join(ROOT, ".github", "ISSUE_TEMPLATE", "score.yml"), encoding="utf-8") as f:
+            labels = re.search(r"^labels:\s*\[(.*?)\]", f.read(), re.M).group(1)
+        self.assertNotIn('"score"', labels)
 
 
 class Share(unittest.TestCase):

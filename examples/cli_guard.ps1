@@ -4,7 +4,8 @@
 #   exit 0 = cleared, exit 1 = caught, anything else = customs could not run.
 #   The JSON has "verdict", "display" (one line to show), "instruction" (what to
 #   tell the model) and "neutral" (the query without the guess).
-# This is an integration pattern; only Claude Code has a native hook (`customs install`).
+# This is an integration pattern. Claude Code, Codex CLI, Gemini CLI and OpenCode
+# don't need it: `customs install` sets them up with their own hooks.
 #
 # Run the demo:  powershell -File examples/cli_guard.ps1      (5.1 or pwsh 7)
 # Use it:        . .\examples\cli_guard.ps1 -NoDemo

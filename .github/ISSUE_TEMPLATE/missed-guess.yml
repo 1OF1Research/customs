@@ -25,4 +25,4 @@ body:
     id: version
     attributes:
       label: Version and agent
-      placeholder: customs 0.4.0, Claude Code
+      placeholder: customs 0.4.1, Claude Code

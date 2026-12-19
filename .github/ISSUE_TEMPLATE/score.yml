@@ -1,13 +1,15 @@
 name: Share my Customs score
 description: Add your agent's search-smuggling rate to the community leaderboard. Usually opened by `customs report --share`.
 title: "Score: "
-labels: ["score"]
+labels: ["score-pending"]  # a maintainer swaps it for "score", which puts it on the leaderboard
 body:
   - type: markdown
     attributes:
       value: |
         Only the numbers below are shared. Your queries, prompts and answers never leave your machine.
-        This issue is public and shows your GitHub username. Close it any time to remove your score.
+        This issue is public and shows your GitHub username. Your score joins the leaderboard once a maintainer
+        has looked at it. Editing the issue after that takes your score off until a maintainer looks again.
+        Close the issue any time to remove your score.
   - type: input
     id: model
     attributes:

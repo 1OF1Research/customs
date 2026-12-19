@@ -21,22 +21,39 @@
 
     function Stop-Install([string]$message) { throw [System.OperationCanceledException]::new($message) }
 
-    function Get-File([string]$src, [string]$name, [string]$dest) {
-        # The latest release first (GitHub counts its downloads), then main if there is no release yet.
-        $bases = @($src) + $(if ($fallback) { @($fallback) } else { @() })
-        foreach ($b in $bases) {
-            try {
-                if ($b -match '^https?://') {
-                    Invoke-WebRequest -UseBasicParsing -Uri "$b/$name" -OutFile $dest
-                } else {
-                    Copy-Item -Path (Join-Path $b $name) -Destination $dest
-                }
-                return
-            } catch {
-                $last = $_.Exception.Message
+    function Get-One([string]$base, [string]$name, [string]$dest) {
+        if ($base -match '^https?://') {
+            Invoke-WebRequest -UseBasicParsing -Uri "$base/$name" -OutFile $dest
+        } else {
+            Copy-Item -LiteralPath (Join-Path $base $name) -Destination $dest
+        }
+    }
+
+    function Get-First([string]$dest) {
+        # customs.py from the latest release (GitHub counts its downloads), or else from
+        # main, which then supplies every file. Returns the place it came from.
+        try { Get-One $src 'customs.py' $dest; return $src } catch { $err = $_.Exception.Message }
+        if (-not $fallback) { Stop-Install "could not get customs.py from $src ($err)" }
+        try { Get-One $fallback 'customs.py' $dest } catch { Stop-Install "could not get customs.py from $src ($err)" }
+        Write-Host ''
+        Write-Host "  customs: no release could be reached at $src." -ForegroundColor Yellow
+        Write-Host '  Installing from main instead, which may hold changes not released yet.' -ForegroundColor Yellow
+        return $fallback
+    }
+
+    function ConvertTo-CmdPath([string]$p) {
+        # cmd reads a .cmd file in the console's code page, so a path with a letter
+        # outside ASCII (a user folder like Joerg with an umlaut) can't be written into
+        # one. Start it with %LOCALAPPDATA% or %USERPROFILE% instead. $null: no way.
+        if ($p -notmatch '[^\x00-\x7F]') { return $p }
+        foreach ($v in @('LOCALAPPDATA', 'USERPROFILE')) {
+            $val = ([string][Environment]::GetEnvironmentVariable($v)).TrimEnd('\')
+            if ($val -and $p.StartsWith($val + '\', [StringComparison]::OrdinalIgnoreCase)) {
+                $rest = $p.Substring($val.Length)
+                if ($rest -notmatch '[^\x00-\x7F]') { return "%$v%$rest" }
             }
         }
-        Stop-Install "could not get $name from $src ($last)"
+        return $null
     }
 
     try {
@@ -57,15 +74,22 @@
 
         # The "py" launcher is the reliable way on Windows. "python" may be the
         # Microsoft Store stub that doesn't run Python, so every candidate is probed.
+        # From an activated venv it prints the Python the venv was made from: `customs`
+        # must keep working after the venv is deleted (the hooks use that one too).
+        # No double quotes in it: Windows PowerShell 5.1 would mangle them.
+        $probe = 'import os, sys; assert sys.version_info >= (3, 9); venv = os.path.normcase(os.path.abspath(sys.prefix)) + os.sep; ' +
+                 'base = [c for c in (getattr(sys, ''_base_executable'', ''''), os.path.join(sys.base_prefix, os.path.basename(sys.executable))) ' +
+                 'if sys.prefix != sys.base_prefix and c and os.path.isfile(c) and not os.path.normcase(os.path.abspath(c)).startswith(venv)]; ' +
+                 'print((base + [sys.executable])[0])'
         $py = $null
         foreach ($cand in @('py -3', 'python', 'python3')) {
             $parts = $cand -split ' '
             if (-not (Get-Command $parts[0] -CommandType Application -ErrorAction SilentlyContinue)) { continue }
             $pre = @($parts | Select-Object -Skip 1)
             try {
-                $out = & $parts[0] @pre -c 'import sys; assert sys.version_info >= (3, 9); print(sys.executable)' 2>$null
+                $out = & $parts[0] @pre -c $probe 2>$null
             } catch { continue }
-            if ($LASTEXITCODE -eq 0 -and $out) { $py = ([string]($out | Select-Object -First 1)).Trim(); break }
+            if ($LASTEXITCODE -eq 0 -and $out) { $py = ([string]($out | Select-Object -First 1)).Trim(); $pyCand = $cand; break }
         }
         if (-not $py) {
             Stop-Install 'needs Python 3.9 or newer. Install it with "winget install Python.Python.3.13" (or from python.org), then run this again.'
@@ -75,7 +99,7 @@
             $tmp = Join-Path ([IO.Path]::GetTempPath()) ("customs-" + [guid]::NewGuid().ToString('N'))
             New-Item -ItemType Directory -Force -Path $tmp | Out-Null
             try {
-                Get-File $src 'customs.py' (Join-Path $tmp 'customs.py')
+                $src = Get-First (Join-Path $tmp 'customs.py')
                 & $py (Join-Path $tmp 'customs.py') install --dry-run --script $script --command $shim @extra
                 foreach ($p in @($script, (Join-Path $dir 'customs_words.txt'), $shim, (Join-Path $bin 'customs'))) {
                     Write-Host "  $p  would be written"
@@ -89,23 +113,47 @@
         }
 
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
-        foreach ($name in @('customs.py', 'customs_words.txt')) {
-            $dest = Join-Path $dir $name
-            Get-File $src $name "$dest.new"
-            if ($name -eq 'customs.py') {  # a cut-off download or an HTML error page must not replace a working copy
-                & $py -c "import ast,sys; ast.parse(open(sys.argv[1], encoding='utf-8').read())" "$dest.new" 2>$null
-                if ($LASTEXITCODE -ne 0) {
-                    Remove-Item -Force -ErrorAction SilentlyContinue "$dest.new"
-                    Stop-Install 'the downloaded customs.py is not valid Python; nothing was changed. Try again in a minute.'
+        $names = @('customs.py', 'customs_words.txt')
+        $new = @($names | ForEach-Object { Join-Path $dir "$_.new" }) + @(Join-Path $dir 'SHA256SUMS.new')
+        try {
+            $src = Get-First $new[0]
+            # A cut-off download or an HTML error page must not replace a working copy.
+            $err = & $py -c "import ast,sys; sys.excepthook=lambda t,e,b: print('%s: %s' % (t.__name__, e)); ast.parse(open(sys.argv[1], encoding='utf-8').read())" $new[0] 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                Stop-Install "the downloaded customs.py is not valid Python, so nothing was changed: $($err | Select-Object -Last 1)"
+            }
+            try { Get-One $src 'customs_words.txt' $new[1] } catch { Stop-Install "could not get customs_words.txt from $src ($($_.Exception.Message))" }
+            if ((Get-Item -LiteralPath $new[1]).Length -eq 0) { Stop-Install "could not get customs_words.txt from $src (it is empty)" }
+            # A release lists each file's SHA-256 in SHA256SUMS. When there is one, both files must match it.
+            $sums = $true
+            try { Get-One $src 'SHA256SUMS' $new[2] } catch { $sums = $false }
+            if ($sums) {
+                $want = @{}
+                foreach ($line in Get-Content -LiteralPath $new[2]) {
+                    $f = -split $line
+                    if ($f.Count -eq 2) { $want[$f[1].TrimStart('*')] = $f[0].ToLower() }
+                }
+                for ($i = 0; $i -lt $names.Count; $i++) {
+                    if ($want[$names[$i]] -ne (Get-FileHash -Algorithm SHA256 -LiteralPath $new[$i]).Hash.ToLower()) {
+                        Stop-Install "the downloaded files don't match the release's SHA256SUMS, so nothing was changed. Try again in a minute."
+                    }
                 }
             }
-            Move-Item -Force -Path "$dest.new" -Destination $dest
+            for ($i = 0; $i -lt $names.Count; $i++) {
+                Move-Item -Force -LiteralPath $new[$i] -Destination (Join-Path $dir $names[$i])
+            }
+        } finally {
+            foreach ($p in $new) { Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $p }
         }
 
         # The `customs` command: customs.cmd for PowerShell and CMD, and an
         # extensionless sh script for Git Bash.
         New-Item -ItemType Directory -Force -Path $bin | Out-Null
-        Set-Content -Path $shim -Encoding ASCII -Value "@`"$py`" `"$script`" %*"
+        $cmdPy = ConvertTo-CmdPath $py
+        $cmdPy = if ($cmdPy) { "`"$cmdPy`"" } else { $pyCand }  # still not ASCII: py -3 (or python) from PATH
+        $cmdScript = ConvertTo-CmdPath $script
+        if (-not $cmdScript) { $cmdScript = '%~dp0..\customs.py' }
+        Set-Content -Path $shim -Encoding ASCII -Value "@$cmdPy `"$cmdScript`" %*"
         $shPy = $py -replace '\\', '/'
         $shScript = $script -replace '\\', '/'
         [IO.File]::WriteAllText((Join-Path $bin 'customs'), "#!/bin/sh`nexec `"$shPy`" `"$shScript`" `"`$@`"`n")
@@ -113,6 +161,7 @@
         # PATH: this window now, and every new terminal (the user PATH in the
         # registry, read and written raw so %VARIABLES% in it stay unexpanded).
         $persisted = $false
+        $wasOnPath = ($env:Path -split ';') -contains $bin
         if (-not $env:CUSTOMS_NO_MODIFY_PATH) {
             if (-not (($env:Path -split ';') -contains $bin)) { $env:Path = "$bin;$env:Path" }
             $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
@@ -131,9 +180,29 @@
 
         & $py $script install --command $shim @extra
         if ($LASTEXITCODE -ne 0) { Stop-Install "setup did not finish (exit code $LASTEXITCODE)." }
-        if ($PSCommandPath -and $persisted) {
-            # Run as a file, this script's PATH change ends with it: say so.
-            Write-Host "  Open a new terminal to type just 'customs'." -ForegroundColor DarkGray
+        if (-not $wasOnPath) {
+            # Started with -c or -File (from CMD: powershell -c "irm ... | iex"), this PowerShell ends
+            # with the script, and so does its PATH change: the person types in the shell that started it.
+            $ownProcess = $false
+            foreach ($a in @([Environment]::GetCommandLineArgs() | Select-Object -Skip 1)) {
+                if ($a -match '^[-/]([a-z]+)$') {
+                    foreach ($p in 'command', 'encodedcommand', 'file') { if ($p.StartsWith($Matches[1].ToLower())) { $ownProcess = $true } }
+                }
+            }
+            if ($persisted -and -not $ownProcess) {
+                Write-Host "  To type just 'customs' in CMD, or in a window that was already open, open a new one first." -ForegroundColor DarkGray
+            } else {
+                # The full path, written so that the person's shell runs it: CMD and PowerShell quote differently.
+                $parent = ''
+                if ($ownProcess) {
+                    try { $parent = (Get-Process -Id (Get-CimInstance Win32_Process -Filter "ProcessId = $PID").ParentProcessId).ProcessName } catch { }
+                }
+                $run = if ($shim -notmatch '[\s''"`$&()%^;,@{}]') { $shim }
+                       elseif ($parent -eq 'cmd') { "`"$shim`"" }
+                       else { "& '" + ($shim -replace "'", "''") + "'" }
+                $when = if ($persisted) { 'Until you open a new terminal, run it as' } else { 'Run it as' }
+                Write-Host "  $when  $run doctor" -ForegroundColor DarkGray
+            }
             Write-Host ''
         }
     } catch {

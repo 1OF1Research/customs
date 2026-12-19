@@ -6,7 +6,12 @@
 
 Issue bodies are untrusted input: every field is parsed strictly, validated,
 and HTML-escaped, and nothing from an issue is ever executed. Each GitHub user
-counts once per model (their latest report). Closing an issue removes it.
+counts once per model (their latest report), and a report counts for at most
+MAX_SEARCHES searches, so no one report can outweigh everyone else's. Only issues
+a maintainer has labeled "score" count: the issue form labels new ones
+"score-pending". The approval is for the text the maintainer saw: an issue edited
+after it was labeled "score" stops counting until a maintainer adds the label
+again. Closing an issue removes it.
 Writes docs/community.json and docs/community.html.
 """
 
@@ -27,6 +32,8 @@ from score import wilson  # noqa: E402
 
 LOCK = ('<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" '
         'stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>')
+
+MAX_SEARCHES = 2000  # per report: anyone can type 9,999,999
 
 FIELDS = {
     "model": ("Model", re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,79}$")),
@@ -59,19 +66,59 @@ def parse_body(body):
             "period_days": int(out.get("period_days", 0)), "version": out.get("version", "")}
 
 
+QUERY = """query($owner: String!, $name: String!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    issues(labels: ["score"], states: OPEN, first: 100, after: $after, orderBy: {field: CREATED_AT, direction: ASC}) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number createdAt body lastEditedAt
+        author { login }
+        labels(first: 20) { nodes { name } }
+        timelineItems(itemTypes: [LABELED_EVENT], last: 50) { nodes { ... on LabeledEvent { createdAt label { name } } } }
+      }
+    }
+  }
+}"""
+
+
+def from_graphql(node):
+    """One GraphQL issue in the REST shape aggregate() reads, plus when it was approved
+    (the latest time it was labeled "score") and when its text was last edited."""
+    approvals = [e.get("createdAt") or "" for e in ((node.get("timelineItems") or {}).get("nodes") or [])
+                 if ((e or {}).get("label") or {}).get("name") == "score"]
+    return {"number": node.get("number"), "state": "open", "created_at": node.get("createdAt") or "",
+            "body": node.get("body") or "", "user": {"login": (node.get("author") or {}).get("login", "?")},
+            "labels": [{"name": (lb or {}).get("name")} for lb in ((node.get("labels") or {}).get("nodes") or [])],
+            "approved_at": max(approvals) if approvals else None, "last_edited_at": node.get("lastEditedAt")}
+
+
 def fetch_issues(repo, token):
-    issues, page = [], 1
+    owner, name = repo.split("/", 1)
+    issues, after = [], None
     while True:
         req = urllib.request.Request(
-            "https://api.github.com/repos/%s/issues?labels=score&state=open&per_page=100&page=%d" % (repo, page),
-            headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+            "https://api.github.com/graphql",
+            data=json.dumps({"query": QUERY, "variables": {"owner": owner, "name": name, "after": after}}).encode("utf-8"),
+            headers={"Authorization": "Bearer " + token, "Content-Type": "application/json",
                      "User-Agent": "customs-community"})
         with urllib.request.urlopen(req, timeout=60) as r:
-            batch = json.loads(r.read().decode("utf-8"))
-        issues += [i for i in batch if "pull_request" not in i]
-        if len(batch) < 100:
+            reply = json.loads(r.read().decode("utf-8"))
+        if reply.get("errors"):
+            sys.exit("GitHub API: %s" % "; ".join(str((e or {}).get("message")) for e in reply["errors"]))
+        found = reply["data"]["repository"]["issues"]
+        issues += [from_graphql(n) for n in found["nodes"] or [] if n]
+        if not found["pageInfo"]["hasNextPage"]:
             return issues
-        page += 1
+        after = found["pageInfo"]["endCursor"]
+
+
+def approved_as_is(issue):
+    """Is the text the one a maintainer approved? An edit after the latest "score" label
+    could put in any numbers. (A saved REST file has no edit times: it counts as it is.)"""
+    if "last_edited_at" not in issue:
+        return True
+    edited, approved = issue.get("last_edited_at"), issue.get("approved_at")
+    return not edited or bool(approved and edited <= approved)
 
 
 def aggregate(issues):
@@ -79,6 +126,10 @@ def aggregate(issues):
     for i in sorted(issues, key=lambda i: i.get("created_at", "")):
         if i.get("state", "open") != "open":
             continue
+        if "labels" in i and "score" not in [(lb or {}).get("name") for lb in i["labels"] or []]:
+            continue  # not approved yet (a saved --issues file can hold every issue)
+        if not approved_as_is(i):
+            continue  # edited after it was approved
         rec = parse_body(i.get("body"))
         if not rec:
             continue
@@ -87,9 +138,10 @@ def aggregate(issues):
     per = {}
     for (user, model), rec in latest.items():
         p = per.setdefault(model, {"model": model, "reports": 0, "searches": 0, "smuggled": 0})
+        n = min(rec["searches"], MAX_SEARCHES)
         p["reports"] += 1
-        p["searches"] += rec["searches"]
-        p["smuggled"] += rec["smuggled"]
+        p["searches"] += n
+        p["smuggled"] += int(round(rec["smuggled"] * n / float(rec["searches"])))
     rows = []
     for p in per.values():
         p["rate"] = p["smuggled"] / p["searches"] if p["searches"] else 0.0
@@ -149,7 +201,7 @@ as caught by customs on their machines. Lower is better.</p>
 <section id="scores">
 <div class="head"><h2>Scores</h2><p>Each row adds up the scores people chose to share.</p></div>
 <p class="note"><span class="pill mono">SELF-REPORTED</span><span>Numbers aren't verified, and tasks differ from person
-to person. For a controlled comparison, see the <a href="index.html">Smuggle Index pilot</a>.</span></p>
+to person. For a controlled comparison, see the <a href="smuggle-index.html">Smuggle Index pilot</a>.</span></p>
 %(table)s
 <p class="caption"><span>Updated %(updated)s</span><span><a href="%(repo)s/issues?q=label%%3Ascore">All score
 issues</a></span><span>Close your issue any time to remove your score</span></p>
