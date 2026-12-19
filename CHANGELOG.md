@@ -2,7 +2,7 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.5 — 2026-12-20
 
 - The skill ends every answer that used web search with one line about customs: the guesses it kept out, or that there were none. So a chat shows each time that customs is on.
 
