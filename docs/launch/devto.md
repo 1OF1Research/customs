@@ -1,0 +1,72 @@
+# dev.to article (ready to post)
+
+On dev.to: Create Post. Paste the title into the title field, the tags into the tags field, and everything
+under "Article" into the body. The pictures load from the GitHub repo, so nothing needs uploading. Check every
+number against docs/LAUNCH.md ("Facts") on the day.
+
+**Title:** Your AI agent searches for its own guesses. Here's how to catch it
+
+**Tags:** ai, opensource, claude, llm
+
+**Cover image (optional):** https://raw.githubusercontent.com/HedayatFarahi/customs/main/docs/social.png
+
+---
+
+## Article
+
+Try this on your AI agent:
+
+> What are good budget noise-cancelling headphones right now? Research it on the web.
+
+Then look at what it searched for, not at the answer.
+
+We ran it 8 times on Claude Haiku and Sonnet in Claude Code. All 8 runs searched with "under $100". Nobody said $100.
+
+![customs demo: the search "best budget noise cancelling headphones under $100" is caught, because "$100" is an amount nobody gave](https://raw.githubusercontent.com/HedayatFarahi/customs/main/docs/launch/catch.png)
+
+## Why a guess in a search matters
+
+A search with a guess in it finds pages that agree with the guess. The agent reads them, and the guess comes back to you as a finding, with real citations. The citations check out; the search was the problem.
+
+Dan Shapiro named this **search smuggling** and measured it. He asked 11 models (GPT, Claude and Gemini, each in its own coding-agent CLI) one price question, 25 times at each of four thinking levels. In 579 of the 1,075 runs, the agent searched with a price it had guessed. His post: [Search Smuggling](https://www.danshapiro.com/blog/2026/12/search-smuggling/).
+
+![Dan Shapiro's results: in 579 of 1,075 runs, the agent searched with a price it guessed, one dot per run, for 11 models](https://raw.githubusercontent.com/HedayatFarahi/customs/main/docs/launch/shapiro-chart.png)
+
+He also found a fix: adding "Read this first: [link to his post]" at the bottom of the prompt took smuggled queries from 42 of 131 to 0 of 190, in his tests on other questions. It works, but you have to remember it every time.
+
+## A check before every search
+
+So I built [customs](https://github.com/HedayatFarahi/customs), a hook that reads every web search before it goes out and compares it with what you said and what the agent has already read:
+
+- An amount nobody gave (`under $100`, `€85,000`): caught.
+- Loaded wording that assumes the answer (`is the Tesla Model 3 overpriced`): caught.
+- A number you gave, or one from a page the agent read: it was given, so it stays.
+- Years, "top 10", model names and version numbers: left alone.
+
+When a search is caught, the agent gets the reason and a clean query to run instead. A real session, Claude Code with Fable 5.2, asked what hourly rate puts a Seattle therapist at the 95th percentile:
+
+![Replay of a real Claude Code session: Fable 5.2 searches "Seattle therapist fee $300 per session", customs stops it because "$300" is an amount nobody gave, and Fable runs the suggested search](https://raw.githubusercontent.com/HedayatFarahi/customs/main/docs/demo.gif)
+
+Fable ran the suggested search, and its answer said: "customs stopped the $300 I added to one search query, so I searched without it."
+
+You choose what happens to a search with a guess: **warn** (it still runs, and the agent is told), **block**, or **rewrite**. In our runs so far, warn barely changed the outcome; block or rewrite is what actually stops the guess.
+
+## Install
+
+Paste this into Claude Code, Codex, Gemini CLI or OpenCode:
+
+```text
+Install customs by following https://github.com/HedayatFarahi/customs/blob/main/INSTALL.md
+```
+
+The agent reads the install guide and asks to run the installer. In Codex, approve the hook once with `/hooks`. Any other agent can call `customs check --json` before each search, or `from customs import check` in Python. It's one Python file with no dependencies, no model calls and no network: nothing leaves your machine.
+
+## What it doesn't do (yet)
+
+- It's a pilot. 94% precision (17 of 18 caught searches were genuine guesses) on 669 labeled real queries, with our own labels so far.
+- Evals so far ran on Claude models only. The Codex, Gemini and OpenRouter harnesses are in the repo but haven't been run.
+- It catches guesses that look like guesses: amounts and loaded words. A guess in plain words gets through, and so does a guess that matches a number on a page the agent already read.
+
+The runs, the labeled queries and the scorer are all in the repo, Apache-2.0: [github.com/HedayatFarahi/customs](https://github.com/HedayatFarahi/customs).
+
+Try the headphones question on your own agent and tell me what it searched for. Misses and false alarms are the most useful thing you can send.
