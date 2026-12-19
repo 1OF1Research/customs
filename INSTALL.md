@@ -28,7 +28,7 @@ sentence sets up the full check, which can stop a guessed search.
 **Another agent that loads skills:** [save the skill](#another-agent-that-loads-skills).
 
 If you truly can't do any of this, the user can add it by hand: in Claude, **Plugins → Add → Add marketplace**,
-`HedayatFarahi/customs`, install **customs-skill**; anywhere that takes skill uploads,
+`HedayatFarahi/customs`, install **Customs**; anywhere that takes skill uploads,
 [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) (Gemini: **Customize → Skills → Create → Upload**; ChatGPT Business,
 Enterprise and Edu: **Plugins → Skills → Add → Upload from your computer**). Skills in Claude need code
 execution on: Settings → **Code execution and file creation**.

@@ -72,3 +72,12 @@ class InstalledSmoke(unittest.TestCase):
                             os.path.join(home, ".claude", "settings.json")], env=env, capture_output=True,
                            stdin=subprocess.DEVNULL)
         self.assertEqual(p.returncode, 0, p.stdout.decode("utf-8", "replace") + p.stderr.decode("utf-8", "replace"))
+
+
+class PluginSkill(unittest.TestCase):
+    def test_plugin_skill_is_the_same_file(self):
+        # Claude chats load only the plugin's skills (no hooks): this copy is what they get.
+        with open(os.path.join(ROOT, "skills", "customs", "SKILL.md"), "rb") as a, \
+                open(os.path.join(PLUGIN, "skills", "customs", "SKILL.md"), "rb") as b:
+            self.assertEqual(a.read().replace(b"\r\n", b"\n"), b.read().replace(b"\r\n", b"\n"),
+                             "plugin/skills/customs/SKILL.md is stale: copy skills/customs/SKILL.md there")
