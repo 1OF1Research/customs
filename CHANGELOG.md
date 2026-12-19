@@ -2,6 +2,10 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- The skill ends every answer that used web search with one line about customs: the guesses it kept out, or that there were none. So a chat shows each time that customs is on.
+
 ## 0.4.4 — 2026-12-19
 
 - **Block is the default mode.** A search with a guess is stopped before it goes out, and the agent searches again without the guess. Before, the default was warn, which sent the search and told the agent. To go back: `customs mode warn`. A mode you set yourself stays as it is.
