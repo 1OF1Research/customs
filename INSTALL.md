@@ -26,20 +26,21 @@ Do only the part for the app you're in:
   the header). Then tell the user it's saved under **Customize → Skills**. If you can't create skills, the
   user uploads [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under **Customize → Skills → Create → Upload**, then clicks
   **Create**.
-- **Claude:** the user downloads [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) and uploads it under
-  **Plugins → Add → Upload plugin** (in an older sidebar: **Customize → Skills**). Skills need code execution:
-  Settings → **Code execution and file creation** (called **Create and edit files** in newer layouts). If
-  that link doesn't open for them and you can make files, fetch [SKILL.md](https://github.com/HedayatFarahi/customs/blob/main/skills/customs/SKILL.md) and give them
-  `customs.zip` holding it unchanged as `customs/SKILL.md` (the `customs` folder at the zip's root).
-- **ChatGPT:** on Business, Enterprise, Healthcare and Edu plans, the user uploads the same
+- **Claude:** if you can make files, fetch [SKILL.md](https://raw.githubusercontent.com/HedayatFarahi/customs/main/skills/customs/SKILL.md), make `customs.zip` holding it unchanged
+  as `customs/SKILL.md` (the `customs` folder at the zip's root) and present it: Claude shows the user a card
+  with a **Save** button, and one click installs it. If you can't, the user downloads
+  [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) and uploads it under **Plugins → Add → Upload plugin** (in an older
+  sidebar: **Customize → Skills**). Skills need code execution: Settings → **Code execution and file
+  creation** (called **Create and edit files** in newer layouts).
+- **ChatGPT:** on Business, Enterprise, Healthcare and Edu plans, the user uploads
   [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under **Plugins → Skills → Add → Upload from your computer**. On other
-  plans, offer to save the rule (the "Take out" and "Keep" lists in [SKILL.md](https://github.com/HedayatFarahi/customs/blob/main/skills/customs/SKILL.md)) to their
-  memory, so it holds in future chats too.
+  plans, ask the user whether to save the rule (the "Take out" and "Keep" lists in [SKILL.md](https://github.com/HedayatFarahi/customs/blob/main/skills/customs/SKILL.md)) to
+  your memory, so it holds in future chats too, and save it if they say yes.
 - **Another chat app:** offer to add that rule to the user's custom instructions.
 
 Keep your answer short: what you did, or the few clicks left for the user. Follow the rule yourself for the
-rest of this conversation. End with one line: in Claude Code, Codex, Gemini CLI or OpenCode, the same
-install sentence sets up the full check, which can stop a guessed search.
+rest of this conversation. End with one line, with no commands in it: in Claude Code, Codex, Gemini CLI or
+OpenCode, the same install sentence sets up the full check, which can stop a guessed search.
 
 ## You are Claude Code, Codex, Gemini CLI or OpenCode, on the user's computer
 
