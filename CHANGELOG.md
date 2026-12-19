@@ -2,7 +2,7 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.6 — 2026-12-20
 
 - Block mode stops the same search sent twice at once. Before, the second copy counted as a retry and went out. A real retry, sent after the agent read why the search was stopped, still goes out with a warning, so a false alarm can't leave an agent stuck.
 
