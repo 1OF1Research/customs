@@ -1662,27 +1662,34 @@ def model_message(outcome, query, findings, neutral="", tool="WebSearch"):
 
 
 def merge_guesses(*lists):
-    """[guess, search] pairs, one per guess, first search kept. Old states hold bare guesses."""
+    """[guess, search, action] per guess: the first search it was caught in, and what happened
+    the last time (a stopped search the agent repeated was sent on retry). Older states hold
+    bare guesses or [guess, search] pairs."""
     out = {}
     for items in lists:
         for item in items or []:
-            pair = item if isinstance(item, list) and len(item) == 2 else [item, ""] if isinstance(item, str) else None
-            if pair and (pair[0] not in out or not out[pair[0]]):
-                out[pair[0]] = pair[1]
-    return [[g, q] for g, q in out.items()]
+            if isinstance(item, str):
+                item = [item]
+            if not isinstance(item, list) or not item or not isinstance(item[0], str):
+                continue
+            g, q, a = (list(item) + ["", ""])[:3]
+            old = out.get(g, ["", ""])
+            out[g] = [old[0] or q, a or old[1]]
+    return [[g, q, a] for g, (q, a) in out.items()]
 
 
 def closing_line(guesses):
     """The line the agent ends its answer with: written by customs, so the count is exact.
     Each guess is shown with the search it was in, so the reader sees what happened."""
-    pairs = merge_guesses(guesses)
-    n = len(pairs)
+    items = merge_guesses(guesses)
+    n = len(items)
 
-    def one(g, q):
+    def one(g, q, a):
         q = " ".join(q.split())
         q = q if len(q) <= 70 else q[:67].rstrip() + "..."
-        return '"%s" in "%s"' % (g, q) if q else '"%s"' % g
-    shown = "; ".join(one(g, q) for g, q in pairs[:3]) + ("; and %d more" % (n - 3) if n > 3 else "")
+        what = ' (%s)' % ACTION[a] if a in ACTION else ""  # the same words as customs report
+        return ('"%s" in "%s"' % (g, q) if q else '"%s"' % g) + what
+    shown = "; ".join(one(*i) for i in items[:3]) + ("; and %d more" % (n - 3) if n > 3 else "")
     return "[\u2588] customs caught %d %s in my searches: %s" % (n, "guess" if n == 1 else "guesses", shown)
 
 
@@ -1780,7 +1787,7 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
                 },
             }
 
-    caught_now = [[f["text"], c[1]] for c in flagged for f in c[2]] if flagged and mode != "observe" else []
+    caught_now = [[f["text"], c[1], action] for c in flagged for f in c[2]] if flagged and mode != "observe" else []
     if caught_now:
         # Every guess caught since the user's last question, the parallel searches' too.
         fresh = read_json(state_path(sid), {})

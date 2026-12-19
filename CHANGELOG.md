@@ -4,7 +4,7 @@ All notable changes to customs. Versions follow [Semantic Versioning](https://se
 
 ## Unreleased
 
-- The closing customs line names the search each guess was in: `[█] customs caught 1 guess in my searches: "$100" in "best cheap ANC headphones under $100 review"`. Long searches are shortened, and past three guesses it adds "and N more".
+- The closing customs line names the search each guess was in and what happened to it, in the same words as `customs report`: `[█] customs caught 1 guess in my searches: "$100" in "best cheap ANC headphones under $100 review" (not sent)`. The others are "sent anyway" (warn), "sent without it" (rewrite) and "sent on retry". Long searches are shortened, and past three guesses it adds "and N more".
 
 ## 0.4.8 — 2026-12-20
 
