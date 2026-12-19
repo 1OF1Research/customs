@@ -79,7 +79,7 @@ Sets itself up in each of them: **[install in one line](#install)**.<br>
 
 Your agent can install it for you:
 
-**1. Open your agent.** In the Claude app, that's the **Code** tab. Using a regular chat? See [the skill](#claude-chat) below.
+**1. Open your agent.** In the Claude app, that's the **Code** tab.
 
 <picture>
     <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/prompt-mobile-dark.svg">
@@ -88,22 +88,18 @@ Your agent can install it for you:
     <img src="docs/readme/prompt-light.svg" width="100%" alt="Claude Code, Codex, Gemini CLI and OpenCode">
 </picture>
 
-**2. Paste this and press Enter.** Your agent reads the installer, then asks to run it: allow it.
+**2. Paste this and press Enter.** Your agent reads the install guide and the installer, then asks to run it: allow it.
 
 ```text
-Install customs from https://github.com/HedayatFarahi/customs. Read its install script first, then run it and check it with customs doctor.
+Install customs by following https://github.com/HedayatFarahi/customs/blob/main/INSTALL.md
 ```
 
 **3. Restart your agent.** That's it: every web search is now checked.<br>
 <sub>Using Codex? Type <code>/hooks</code> in Codex and approve customs once.</sub>
 
-<a name="claude-chat"></a>**Using a regular Claude chat** (claude.ai, or a chat in the Claude app)? A chat can't run customs, but it can use the customs skill:
+<a name="claude-chat"></a>**Using a regular Claude chat** (claude.ai, or a chat in the Claude app)? A chat can't run customs' check, but it can use the customs skill: the same rule, as instructions Claude follows. Download [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) and upload it under **Customize → Skills**, with **Settings → Capabilities → Code execution and file creation** turned on.
 
-1. Download [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip).
-2. In Claude, turn on **Settings → Capabilities → Code execution and file creation**.
-3. Upload the ZIP under **Customize → Skills**.
-
-<sub>The skill asks Claude to keep guesses out of its searches; unlike the hook, it can't stop one. In our test, Claude searched with a price nobody gave in 21 of 24 research runs without it, and 0 of 24 with it.</sub>
+<sub>Unlike the hook, the skill can't stop a guessed search. In our test, Claude searched with a price nobody gave in 21 of 24 research runs without it, and 0 of 24 with it.</sub>
 
 <details>
 <summary><b>Prefer the terminal?</b> Install it with one line</summary>
