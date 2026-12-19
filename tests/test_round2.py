@@ -223,6 +223,7 @@ class Commands(Home):
             os.chmod(p, 0o755)
         return p
 
+    @unittest.skipUnless(os.name == "nt", "the PowerShell and cmd forms are for Windows")
     def test_powershell_form_of_a_quoted_command(self):
         home = os.path.join(self.home, "home dir", ".customs")
         os.makedirs(os.path.join(home, "bin"))

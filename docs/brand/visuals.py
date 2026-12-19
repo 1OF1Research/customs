@@ -893,20 +893,23 @@ def agent_prompt(t, mobile=False):
     padx = MOBILE_PADX if mobile else README_PADX
     w = int(round(cols * ADV + 2 * padx))
     b = []
-    # "Paste into" and the four agents, centred; on a phone, two rows of two under the label.
-    size, gap, name_w = 18, (26 if mobile else 36), lambda n: len(n) * 8.7
-    item = lambda n: size + 8 + name_w(n)
-    y = 40
+    # The four agents, centred: one row, or on a phone two rows of two. Sized to read clearly once
+    # GitHub scales the picture down to the page (about 0.8 on a desktop, 0.75 on a phone).
+    size, fs, gap = (28, 20, 34) if mobile else (32, 22, 60)
+    name_w = lambda n: len(n) * fs * 0.56
+    item = lambda n: size + 10 + name_w(n)
     rows = [PROMPT_AGENTS[:2], PROMPT_AGENTS[2:]] if mobile else [PROMPT_AGENTS]
+    pad, step = 30, size + 20
+    y = pad + size / 2.0 + fs * 0.35  # text baseline, with the logo centred on the text
     for row in rows:
         total = sum(item(n) for _, n in row) + gap * (len(row) - 1)
         x = (w - total) / 2.0
         for key, n in row:
-            b.append(agent_logo(key, x, y - 14, size, c))
-            b.append(sans(x + size + 8, y, n, 15, c["text"], 600))
+            b.append(agent_logo(key, x, y - fs * 0.35 - size / 2.0, size, c))
+            b.append(sans(x + size + 10, y, n, fs, c["text"], 600))
             x += item(n) + gap
-        y += 30
-    y -= 8
+        y += step
+    y = y - step + (size / 2.0 - fs * 0.35) + pad - 6
     H = int(round(y + 6))
     body = card(0, 0, w, H, c) + "\n" + "\n".join(b)
     return svg(w, H, body, "Works in Claude Code, Codex, Gemini CLI and OpenCode",

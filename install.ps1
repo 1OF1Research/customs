@@ -19,6 +19,13 @@
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     } catch { }
 
+    # SHA-256 with .NET, not Get-FileHash: that cmdlet can be missing when Windows PowerShell is started from PowerShell 7.
+    function Get-Sha256([string]$Path) {
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        try { -join ($sha.ComputeHash([System.IO.File]::ReadAllBytes($Path)) | ForEach-Object { $_.ToString('x2') }) }
+        finally { $sha.Dispose() }
+    }
+
     function Stop-Install([string]$message) { throw [System.OperationCanceledException]::new($message) }
 
     function Get-One([string]$base, [string]$name, [string]$dest) {
@@ -134,7 +141,7 @@
                     if ($f.Count -eq 2) { $want[$f[1].TrimStart('*')] = $f[0].ToLower() }
                 }
                 for ($i = 0; $i -lt $names.Count; $i++) {
-                    if ($want[$names[$i]] -ne (Get-FileHash -Algorithm SHA256 -LiteralPath $new[$i]).Hash.ToLower()) {
+                    if ($want[$names[$i]] -ne (Get-Sha256 $new[$i])) {
                         Stop-Install "the downloaded files don't match the release's SHA256SUMS, so nothing was changed. Try again in a minute."
                     }
                 }

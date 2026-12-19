@@ -142,6 +142,15 @@ class InstallSh(Installers, unittest.TestCase):
         # R2-I2: `sh install.sh --dry-run` did a real install, and unknown flags were ignored.
         home = os.path.join(self.tmp.name, "home dir", "O'Brien")
         env = self.env(home)
+        # Codex and OpenCode "installed": stand-in commands, so the dry run lists their files on any machine.
+        fake = os.path.join(self.tmp.name, "agents-bin")
+        os.makedirs(fake)
+        for n in ("codex", "opencode"):
+            path = os.path.join(fake, n + (".cmd" if os.name == "nt" else ""))
+            with open(path, "w") as f:
+                f.write("@exit /b 0\r\n" if os.name == "nt" else "#!/bin/sh\nexit 0\n")
+            os.chmod(path, 0o755)
+        env["PATH"] = fake + os.pathsep + env["PATH"]
         project = os.path.join(self.tmp.name, "proj")
         os.makedirs(project)
         p = subprocess.run(self.command(None, "--dryrun"), env=env, capture_output=True, text=True,
