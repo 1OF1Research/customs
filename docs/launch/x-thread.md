@@ -1,11 +1,15 @@
 # X thread (ready to post, 5 posts)
 
 Post it on your own profile, not in anyone's replies. X shows posts with links to fewer people, so the
-link only goes in the last post. Pictures: `docs/launch/catch.png` on post 1, `docs/demo.gif` on post 3.
+link only goes in the last post. Pictures: `docs/launch/catch.png` on post 1, `docs/launch/shapiro-chart.png` on post 2, `docs/demo.gif`
+on post 3. Posts 4 and 5 are text only.
 
 Alt text, post 1: "Output of customs demo. Asked for budget noise-cancelling headphones, the search 'best budget
 noise cancelling headphones under $100' is caught: '$100' is an amount nobody gave. Search instead: best
 budget noise cancelling headphones."
+
+Alt text, post 2: "Chart of Dan Shapiro's research: in 579 of 1,075 runs, the agent searched with a price it
+guessed. One dot per run, for 11 GPT, Claude and Gemini models."
 
 Alt text, post 3: "Replay of a real Claude Code session with Fable 5.2 and customs in block mode. Fable searches
 'Seattle therapist fee $300 per session'. customs: '$300' is an amount nobody gave. Not sent. Fable runs the

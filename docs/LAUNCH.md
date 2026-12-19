@@ -31,6 +31,7 @@ second, the install sentence last.
 | File | Use |
 |---|---|
 | `docs/launch/catch.png` | The headphones catch, from `customs demo`. Post 1 on X, Reddit |
+| `docs/launch/shapiro-chart.png` | Shapiro's results as a dot chart, credited to him. X post 2 |
 | `docs/demo.gif` | Replay of the real Fable 5.2 session ($300 caught), then `customs demo`. X post 3, LinkedIn |
 | `docs/social.png` | The link preview card GitHub shows; already set |
 
