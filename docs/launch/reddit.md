@@ -1,7 +1,8 @@
 # Reddit posts (ready to post)
 
 Read each subreddit's rules on self-promotion first. Post as a text post and add `docs/launch/catch.png`
-if the subreddit allows images. Post one subreddit at a time, a day or more apart, and answer comments.
+if the subreddit allows images. Post all three on the same day, about 3 hours apart, so Reddit's spam filter doesn't flag the same
+link posted many times at once. Answer comments.
 
 - r/ClaudeAI and r/ClaudeCode: the post below as it is.
 - r/LocalLLaMA: change the title to "Agents search for their own guesses. A small local check that catches it,

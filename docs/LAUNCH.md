@@ -14,10 +14,12 @@ second, the install sentence last.
 
 ## Checklist
 
-- [ ] **Day 1, a weekday, 8–10 am US Eastern:** the X thread ([`x-thread.md`](launch/x-thread.md)) on your own
-  profile, then LinkedIn ([`linkedin.md`](launch/linkedin.md)). Stay with the replies for 3–4 hours.
-- [ ] **Day 1 or 2:** r/ClaudeAI ([`reddit.md`](launch/reddit.md)).
-- [ ] **Day 3:** r/ClaudeCode. **Day 4:** r/LocalLLaMA, with its own title.
+- [ ] **One weekday, all on the same day** (stars arriving together is what GitHub Trending counts):
+  - 8–10 am US Eastern: the X thread ([`x-thread.md`](launch/x-thread.md)) on your own profile, then LinkedIn
+    ([`linkedin.md`](launch/linkedin.md)) and r/ClaudeAI ([`reddit.md`](launch/reddit.md)).
+  - About 3 hours later: r/ClaudeCode. About 3 hours after that: r/LocalLLaMA, with its own title. The gaps
+    keep Reddit's spam filter from flagging the same link posted many times at once.
+  - Stay with the replies all day.
 - [ ] **Week 1:** submit customs to awesome-claude-code and to the OpenCode and Gemini CLI community lists;
   post once in the show-and-tell channels of their Discords.
 - [ ] **Every day:** answer replies, issues and `customs report --share` results.
