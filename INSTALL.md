@@ -18,20 +18,18 @@ confuse here.
 
 ## Claude in a chat
 
-On claude.ai or in a chat in the Claude app (not its Code tab):
+On claude.ai or in a chat in the Claude app (not its Code tab). You can't open Claude's settings for the
+user, so give them these steps, in these words:
 
-1. Write [the customs skill](#the-customs-skill) below, unchanged, to `customs/SKILL.md` in your sandbox.
-   Copy it from this page: it needs no download and no network.
-2. Zip the `customs` folder as `customs.zip` and present that file. Claude shows the user a card with a
-   **Save** button.
-3. Answer in three short lines:
-   - "Click **Save** on the card to add the customs skill."
-   - "Then try it in a new chat: What are good budget noise cancelling headphones?"
-   - "For the full check, which can stop a guessed search, paste the same install sentence into Claude Code."
+1. Click **Plugins** in the sidebar, then **Add → Add marketplace**, and type `HedayatFarahi/customs`.
+2. Install **customs-skill** from it. (The plugin named **customs** is for Claude Code.)
+3. Skills need code execution on: Settings → **Code execution and file creation** (or **Create and edit
+   files**).
+4. Try it in a new chat: "What are good budget noise cancelling headphones?"
 
-If you can't make files, give the user [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) and these clicks instead:
-**Plugins → Add → Upload plugin** (in an older sidebar: **Customize → Skills**). Skills need code execution
-on: Settings → **Code execution and file creation** (or **Create and edit files**).
+Add one line: for the full check, which can stop a guessed search, paste the same install sentence into
+Claude Code. If the user can't add a marketplace (some Team and Enterprise plans turn that off), they
+download [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) and upload it under **Plugins → Add → Upload plugin**.
 
 ## Gemini app
 

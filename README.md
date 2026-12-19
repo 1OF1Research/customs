@@ -97,7 +97,7 @@ Install customs by following https://github.com/HedayatFarahi/customs/blob/main/
 **3. Restart your agent.** That's it: every web search is now checked.<br>
 <sub>Using Codex? Type <code>/hooks</code> in Codex and approve customs once.</sub>
 
-<a name="claude-chat"></a>**Using a regular Claude chat** (claude.ai, or a chat in the Claude app)? A chat can't run customs' check, but it can use the customs skill: the same rule, as instructions Claude follows. Download [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) and upload it in Claude under **Plugins → Add → Upload plugin** (in an older sidebar: **Customize → Skills**), with code execution turned on in Settings (**Code execution and file creation**, or **Create and edit files**).
+<a name="claude-chat"></a>**Using a regular Claude chat** (claude.ai, or a chat in the Claude app)? A chat can't run customs' check, but it can use the customs skill: the same rule, as instructions Claude follows. In Claude, click **Plugins** in the sidebar, then **Add → Add marketplace**, type `HedayatFarahi/customs` and install **customs-skill**. Skills need code execution on in Settings (**Code execution and file creation**, or **Create and edit files**). Or upload [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under **Plugins → Add → Upload plugin**.
 
 <sub>The same zip works in the Gemini app: **Customize → Skills → Create → Upload**. ChatGPT takes skill uploads too, on Business, Enterprise and Edu plans: **Plugins → Skills → Add → Upload from your computer**.</sub>
 

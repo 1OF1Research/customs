@@ -8,7 +8,7 @@
     {
       "name": "customs",
       "source": "./plugin",
-      "description": "Catches guesses in your AI agent's web searches: an amount nobody gave, or wording that assumes the answer. Checked before each search goes out.",
+      "description": "For Claude Code: catches guesses in your AI agent's web searches, an amount nobody gave or wording that assumes the answer, with a hook that checks each search before it goes out.",
       "category": "productivity",
       "tags": [
         "web-search",
@@ -17,6 +17,18 @@
         "hallucination",
         "fact-checking",
         "hooks"
+      ]
+    },
+    {
+      "name": "customs-skill",
+      "source": "./",
+      "strict": false,
+      "description": "The customs rule as a skill, for Claude chats on claude.ai and in the Claude app: keep amounts and loaded words nobody gave out of web searches. In Claude Code, install the customs plugin instead: its hook checks every search.",
+      "category": "productivity",
+      "tags": [
+        "web-search",
+        "research",
+        "skill"
       ]
     }
   ]
