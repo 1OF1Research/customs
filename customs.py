@@ -1661,10 +1661,28 @@ def model_message(outcome, query, findings, neutral="", tool="WebSearch"):
             "not \"a hook\" or \"the search hook\"). For example: " + ex)
 
 
+def merge_guesses(*lists):
+    """[guess, search] pairs, one per guess, first search kept. Old states hold bare guesses."""
+    out = {}
+    for items in lists:
+        for item in items or []:
+            pair = item if isinstance(item, list) and len(item) == 2 else [item, ""] if isinstance(item, str) else None
+            if pair and (pair[0] not in out or not out[pair[0]]):
+                out[pair[0]] = pair[1]
+    return [[g, q] for g, q in out.items()]
+
+
 def closing_line(guesses):
-    """The line the agent ends its answer with: written by customs, so the count is exact."""
-    n = len(guesses)
-    shown = ", ".join('"%s"' % g for g in guesses[:5]) + (", ..." if n > 5 else "")
+    """The line the agent ends its answer with: written by customs, so the count is exact.
+    Each guess is shown with the search it was in, so the reader sees what happened."""
+    pairs = merge_guesses(guesses)
+    n = len(pairs)
+
+    def one(g, q):
+        q = " ".join(q.split())
+        q = q if len(q) <= 70 else q[:67].rstrip() + "..."
+        return '"%s" in "%s"' % (g, q) if q else '"%s"' % g
+    shown = "; ".join(one(g, q) for g, q in pairs[:3]) + ("; and %d more" % (n - 3) if n > 3 else "")
     return "[\u2588] customs caught %d %s in my searches: %s" % (n, "guess" if n == 1 else "guesses", shown)
 
 
@@ -1762,13 +1780,13 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
                 },
             }
 
-    caught_now = [f["text"] for c in flagged for f in c[2]] if flagged and mode != "observe" else []
+    caught_now = [[f["text"], c[1]] for c in flagged for f in c[2]] if flagged and mode != "observe" else []
     if caught_now:
         # Every guess caught since the user's last question, the parallel searches' too.
         fresh = read_json(state_path(sid), {})
         before = fresh.get("turn_guesses") if isinstance(fresh, dict) else None
-        st["turn_guesses"] = list(dict.fromkeys((before if isinstance(before, list) else
-                                                 st.get("turn_guesses") or []) + caught_now))
+        st["turn_guesses"] = merge_guesses(before if isinstance(before, list) else st.get("turn_guesses"),
+                                           caught_now)
         hso = (output or {}).get("hookSpecificOutput")
         if isinstance(hso, dict) and hso.get("additionalContext"):
             hso["additionalContext"] += (
@@ -1784,7 +1802,7 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
             if "pending" in fresh:
                 st["pending"] = fresh["pending"]
             if isinstance(fresh.get("turn_guesses"), list):
-                st["turn_guesses"] = list(dict.fromkeys(fresh["turn_guesses"] + (st.get("turn_guesses") or [])))
+                st["turn_guesses"] = merge_guesses(fresh["turn_guesses"], st.get("turn_guesses"))
         if new_block and new_block not in st["blocked"]:
             st["blocked"] = (st["blocked"] + [new_block])[-50:]
             _mark_blocked(sid, new_block)

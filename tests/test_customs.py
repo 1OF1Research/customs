@@ -398,12 +398,13 @@ class Hook(unittest.TestCase):
     def test_the_agent_gets_an_exact_closing_line_counting_this_answers_guesses(self):
         self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "Which used peloton should I get?"})
         one = self.search("used peloton around $450", mode="block")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('[\u2588] customs caught 1 guess in my searches: "$450"', one)
+        self.assertIn('[\u2588] customs caught 1 guess in my searches: "$450" in "used peloton around $450"', one)
         two = self.search("is the peloton overpriced", mode="block")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('[\u2588] customs caught 2 guesses in my searches: "$450", "overpriced"', two)
+        self.assertIn('customs caught 2 guesses in my searches: "$450" in "used peloton around $450"; '
+                      '"overpriced" in "is the peloton overpriced"', two)
         self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "And a rowing machine?"})
         again = self.search("rowing machine under $900", mode="block")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('customs caught 1 guess in my searches: "$900"', again)  # a new question starts over
+        self.assertIn('customs caught 1 guess in my searches: "$900" in "rowing machine under $900"', again)  # a new question starts over
 
     def test_rewrite(self):
         out = self.search("used peloton price around $450", mode="rewrite")
