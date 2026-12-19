@@ -3978,8 +3978,8 @@ def install(project=None, uninstall=False, command=None, everything=False, dry_r
         if not command and not os.path.normcase(target).startswith(os.path.normcase(os.path.realpath(home_dir()))):
             out.append("  " + s.dim("the hook runs %s: keep that file where it is" % _shown(target)))
         if _plugin_installed():
-            out.append("  " + s.bold("note") + "  the customs plugin is installed too; use one:  "
-                       "claude plugin uninstall customs@customs")
+            out.append("  " + s.dim("note") + "  the customs plugin is installed too; it steps aside for this hook, "
+                       "so each search is checked once")
         out += note
         if failed:
             out += ["", "  " + s.bold("%s not set up." % plural(len(failed), "agent")) + " " +

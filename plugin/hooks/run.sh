@@ -8,6 +8,16 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 home=${CUSTOMS_HOME:-$HOME/.customs}
 cache="$home/.python"
 
+# customs installed with its installer too: that hook checks each search, so this one steps
+# aside. Otherwise every search would be checked, logged and reported twice.
+for f in "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json" \
+         "${CLAUDE_PROJECT_DIR:-.}/.claude/settings.json" "${CLAUDE_PROJECT_DIR:-.}/.claude/settings.local.json"; do
+  if [ -f "$f" ] && grep -q 'customs\.py' "$f" 2>/dev/null; then
+    cat >/dev/null  # drain the hook input
+    exit 0
+  fi
+done
+
 if [ -f "$cache" ]; then
   IFS= read -r py < "$cache"
   if [ -n "$py" ] && [ -x "$py" ]; then

@@ -2,6 +2,10 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- The Claude Code plugin steps aside when customs' own hook is set up in Claude Code, so each search is checked, logged and reported once. Installing the plugin on claude.ai also turns it on in Claude Code, so people with both got every search twice, and a plugin from before 0.4.6 logged a stopped search as "sent on retry".
+
 ## 0.4.6 — 2026-12-20
 
 - Block mode stops the same search sent twice at once. Before, the second copy counted as a retry and went out. A real retry, sent after the agent read why the search was stopped, still goes out with a warning, so a false alarm can't leave an agent stuck.

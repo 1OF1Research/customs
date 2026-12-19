@@ -81,3 +81,36 @@ class PluginSkill(unittest.TestCase):
                 open(os.path.join(PLUGIN, "skills", "customs", "SKILL.md"), "rb") as b:
             self.assertEqual(a.read().replace(b"\r\n", b"\n"), b.read().replace(b"\r\n", b"\n"),
                              "plugin/skills/customs/SKILL.md is stale: copy skills/customs/SKILL.md there")
+
+
+@unittest.skipUnless(__import__("shutil").which("sh"), "needs sh")
+class PluginStepsAside(unittest.TestCase):
+    """With customs' own hook in Claude Code's settings, the plugin's hook checks nothing, so a
+    search isn't checked, logged and reported twice."""
+
+    def run_plugin_hook(self, settings):
+        import subprocess, sys, tempfile  # noqa: E401
+        with tempfile.TemporaryDirectory() as home:
+            os.makedirs(os.path.join(home, ".claude"))
+            if settings is not None:
+                with open(os.path.join(home, ".claude", "settings.json"), "w", encoding="utf-8") as f:
+                    f.write(settings)
+            py = os.path.join(home, ".customs", ".python")
+            os.makedirs(os.path.dirname(py))
+            with open(py, "w", encoding="utf-8") as f:
+                f.write(sys.executable.replace("\\", "/") + "\n")
+            env = dict(os.environ, HOME=home, CUSTOMS_HOME=os.path.join(home, ".customs"), CUSTOMS_MODE="block",
+                       CLAUDE_PROJECT_DIR=home)
+            env.pop("CLAUDE_CONFIG_DIR", None)
+            event = json.dumps({"hook_event_name": "PreToolUse", "session_id": "p", "tool_name": "WebSearch",
+                                "tool_input": {"query": "best laptop under $800"}})
+            p = subprocess.run(["sh", os.path.join(PLUGIN, "hooks", "run.sh"), "hook"], input=event, env=env,
+                               capture_output=True, text=True, timeout=60)
+            return p.stdout
+
+    def test_alone_it_checks_the_search(self):
+        self.assertIn('"deny"', self.run_plugin_hook(None))
+
+    def test_beside_the_installed_hook_it_steps_aside(self):
+        hook = '{"hooks": {"PreToolUse": [{"hooks": [{"command": "python ~/.customs/customs.py hook"}]}]}}'
+        self.assertEqual(self.run_plugin_hook(hook).strip(), "")
