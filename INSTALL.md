@@ -16,8 +16,8 @@ Pick the case that fits you:
 That's a chat on claude.ai, in the Claude app (not its Code tab), in ChatGPT or in the Gemini app, even if you
 can run code in a sandbox there. customs' check is a hook that runs on the user's computer, so it can't run
 here. Set up the customs skill instead: the same rule, as instructions you follow before each search. It asks;
-it can't stop a search. Don't install anything in your sandbox, and don't give the user terminal commands:
-those are for agents on their computer.
+it can't stop a search. Don't run the installer in your sandbox, and don't show the user the installer
+commands from the next section: they're for agents on the user's computer, and they'd only confuse here.
 
 Do only the part for the app you're in:
 
@@ -26,12 +26,15 @@ Do only the part for the app you're in:
   the header). Then tell the user it's saved under **Customize → Skills**. If you can't create skills, the
   user uploads [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under **Customize → Skills → Create → Upload**, then clicks
   **Create**.
-- **Claude:** if you can make files, fetch [SKILL.md](https://raw.githubusercontent.com/HedayatFarahi/customs/main/skills/customs/SKILL.md), make `customs.zip` holding it unchanged
-  as `customs/SKILL.md` (the `customs` folder at the zip's root) and present it: Claude shows the user a card
-  with a **Save** button, and one click installs it. If you can't, the user downloads
-  [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) and uploads it under **Plugins → Add → Upload plugin** (in an older
-  sidebar: **Customize → Skills**). Skills need code execution: Settings → **Code execution and file
-  creation** (called **Create and edit files** in newer layouts).
+- **Claude:** make the skill yourself, so the user installs it with one click. Read
+  [SKILL.md](https://raw.githubusercontent.com/HedayatFarahi/customs/main/skills/customs/SKILL.md) with your
+  web tool, write it unchanged to `customs/SKILL.md` in your sandbox (this needs no network in the sandbox),
+  zip the `customs` folder as `customs.zip` and present it. Claude shows the user a card with a **Save**
+  button. Only if you can't make files: the user downloads
+  [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip)
+  and uploads it under **Plugins → Add → Upload plugin** (in an older sidebar: **Customize → Skills**).
+  Skills need code execution: Settings → **Code execution and file creation** (called **Create and edit
+  files** in newer layouts).
 - **ChatGPT:** on Business, Enterprise, Healthcare and Edu plans, the user uploads
   [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under **Plugins → Skills → Add → Upload from your computer**. On other
   plans, ask the user whether to save the rule (the "Take out" and "Keep" lists in [SKILL.md](https://github.com/HedayatFarahi/customs/blob/main/skills/customs/SKILL.md)) to
@@ -39,8 +42,10 @@ Do only the part for the app you're in:
 - **Another chat app:** offer to add that rule to the user's custom instructions.
 
 Keep your answer short: what you did, or the few clicks left for the user. Follow the rule yourself for the
-rest of this conversation. End with one line, with no commands in it: in Claude Code, Codex, Gemini CLI or
-OpenCode, the same install sentence sets up the full check, which can stop a guessed search.
+rest of this conversation. Then suggest one test, in a new chat: "What are good budget noise cancelling
+headphones?" The search should carry no price the user didn't give. End with one line, with no commands in
+it: in Claude Code, Codex, Gemini CLI or OpenCode, the same install sentence sets up the full check, which can
+stop a guessed search.
 
 ## You are Claude Code, Codex, Gemini CLI or OpenCode, on the user's computer
 
@@ -65,7 +70,9 @@ run on their own computer.
    workspace.
 2. Read what the installer printed: a line for each agent it set up, and a fix for anything it couldn't.
    That's the check. Later, `customs doctor` checks it again, in a new terminal.
-3. Tell the user to restart their agent. In Codex they also approve the hook once: type `/hooks`.
+3. Tell the user to restart their agent. In Codex they also approve the hook once: type `/hooks`. Then
+   suggest one test, after the restart: "What are good budget noise cancelling headphones?" If the agent adds
+   a price nobody gave to its search, customs catches it and the agent searches again without it.
 
 ## You are another agent that supports Agent Skills
 
