@@ -2,7 +2,7 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.8 — 2026-12-20
 
 - Answers end with one customs line, on a line of its own, starting with customs' mark: `[█] customs caught 2 guesses in my searches: "$100", "overpriced"`. With the hook, customs writes that line itself, counting every guess it caught since the user's last question, so the count is exact. With the skill, the agent writes it in the same form, or `[█] customs: no guesses in my searches`.
 
