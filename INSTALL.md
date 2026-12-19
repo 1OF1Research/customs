@@ -41,7 +41,8 @@ Do only the part for the app you're in:
   your memory.
 - **Another chat app:** offer to add that rule to the user's custom instructions.
 
-Keep your answer to a few short lines: what you did, or the few clicks left for the user. Follow the rule yourself for the
+That's all a chat needs: the sections below are for agents on a computer. Keep your answer to a few short
+lines: what you did, or the few clicks left for the user. Follow the rule yourself for the
 rest of this conversation. Then suggest one test, in a new chat: "What are good budget noise cancelling
 headphones?" The search should carry no price the user didn't give. End with one line, with no commands in
 it: in Claude Code, Codex, Gemini CLI or OpenCode, the same install sentence sets up the full check, which can
@@ -50,9 +51,9 @@ stop a guessed search.
 ## You are Claude Code, Codex, Gemini CLI or OpenCode, on the user's computer
 
 Claude Code counts wherever it runs: a terminal, the Claude desktop app's Code tab or an IDE. customs checks
-these agents' searches with a hook, before each one goes out. If you run in a cloud sandbox rather than on the
-user's computer, an install there ends with the sandbox: tell the user, and give them the line in step 1 to
-run on their own computer.
+these agents' searches with a hook, before each one goes out. If you're a coding agent in a cloud sandbox (not
+a chat app: those follow the section above), an install there ends with the sandbox: tell the user, and give
+them the line in step 1 to run on their own computer.
 
 1. Run the installer, with the user's OK:
    - macOS and Linux: `curl -fsSL https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.sh | sh`
