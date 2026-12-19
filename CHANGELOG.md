@@ -2,6 +2,15 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **Block is the default mode.** A search with a guess is stopped before it goes out, and the agent searches again without the guess. Before, the default was warn, which sent the search and told the agent. To go back: `customs mode warn`. A mode you set yourself stays as it is.
+- The skill ends the answer with one line when it kept a guess out of a search, such as: customs kept 1 guess out of my searches: "under $100".
+- The Claude Code plugin also carries the customs skill, so Claude chats get it from the one **Customs** plugin (Plugins → Add → Add marketplace → `HedayatFarahi/customs`).
+- INSTALL.md tells each assistant to install customs itself, and carries the skill's full text so a chat needs nothing else.
+- When customs is already installed, the installer says which agents it is on for and suggests `customs demo`.
+- `install.sh` in Git Bash on Windows also writes `customs.cmd`, so PowerShell finds the command.
+
 ## 0.4.3 — 2026-12-19
 
 The skill:

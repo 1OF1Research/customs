@@ -42,7 +42,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 __version__ = "0.4.3"
 
 MODES = ("off", "observe", "warn", "block", "rewrite")
-DEFAULT_MODE = "warn"
+DEFAULT_MODE = "block"
 
 # Tools whose input Customs checks. Built-ins plus common search MCP servers.
 HOOK_MATCHER = (
@@ -3975,7 +3975,9 @@ def install(project=None, uninstall=False, command=None, everything=False, dry_r
                 "     " + s.bold("Research it on the web."),
                 "     " + s.dim("To see a catch right away: ") + s.bold(cmd + " demo"),
                 "  " + s.dim("3") + "  Check it any time: " + s.bold(cmd + " doctor"),
-                "", "  " + s.dim("Stop guessed searches instead of flagging them: ") + s.bold(cmd + " mode block"),
+                "", "  " + (s.dim("Let guessed searches go out and only flag them: ") + s.bold(cmd + " mode warn")
+                            if mode == "block" else
+                            s.dim("Stop guessed searches instead of flagging them: ") + s.bold(cmd + " mode block")),
                 "  " + s.dim(PRIVACY_LINE), ""]
     emit(out)
     return 1 if failed else 0
@@ -4344,7 +4346,7 @@ def render_help():
         ("demo", "see what it catches, on four everyday searches"),
         ("check SEARCH [-c TEXT]", "check one search; exit 1 = caught, 0 = cleared"),
         ("report", "what it caught this week (--last: one session)"),
-        ("mode [MODE]", "off, observe, warn (default), block or rewrite"),
+        ("mode [MODE]", "off, observe, warn, block (default) or rewrite"),
         ("doctor", "check the setup; exit 1 on a problem"),
         ("agents [--md]", "the agents customs knows, and which are here"),
         ("install", "set up every agent it finds (--dry-run: show only)"),

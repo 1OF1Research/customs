@@ -241,7 +241,7 @@ class Agents(CLI):
         self.install()
         out = self.run_cli()
         for name in ("Claude Code", "Codex CLI", "Gemini CLI", "OpenCode"):
-            self.assertIn("%-13s on, warn mode" % name, out)
+            self.assertIn("%-13s on, block mode" % name, out)
         self.assertNotIn("for Claude Code", self.run_cli("help"))
 
     def test_the_command_shown_is_the_installed_one(self):

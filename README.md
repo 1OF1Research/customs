@@ -150,7 +150,7 @@ If it searches with a price of its own, customs catches it, and the answer tells
     <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/modes-mobile-dark.svg">
     <source media="(max-width: 600px)" srcset="docs/readme/modes-mobile-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/modes-dark.svg">
-    <img src="docs/readme/modes-light.svg" width="100%" alt="In Claude Code you ask: which laptop should I buy? Claude searches best laptop under $800. Warn, the default: customs says $800 is an amount nobody gave; the search was sent anyway and Claude is asked to search again, so it searches best laptop. Block: not sent; search instead best laptop; Claude Code shows it as a hook error and Claude searches best laptop. Rewrite: sent without it, as best laptop. Change it with customs mode block.">
+    <img src="docs/readme/modes-light.svg" width="100%" alt="In Claude Code you ask: which laptop should I buy? Claude searches best laptop under $800. Warn: customs says $800 is an amount nobody gave; the search was sent anyway and Claude is asked to search again, so it searches best laptop. Block, the default: not sent; search instead best laptop; Claude Code shows it as a hook error and Claude searches best laptop. Rewrite: sent without it, as best laptop. Change it with customs mode warn.">
 </picture>
 
 <p align="center"><sub>customs' messages are its real output in each mode; the question and search are an example.</sub></p>
@@ -158,8 +158,8 @@ If it searches with a price of its own, customs catches it, and the answer tells
 To switch, run one of these:
 
 ```bash
-customs mode warn      # default: the search runs, and the agent is told it guessed
-customs mode block     # the search is stopped; the agent searches again without the guess
+customs mode block     # default: the search is stopped; the agent searches again without the guess
+customs mode warn      # the search runs, and the agent is told it guessed
 customs mode rewrite   # the guess is taken out, and the search runs
 ```
 

@@ -15,7 +15,7 @@ claude plugin install customs@customs
 The plugin gives you no `customs` command in your terminal. Use these in Claude Code instead:
 
 - `/customs:report` shows what it caught (add `--last` for the latest session, `--days N`, or `--all`).
-- `/customs:mode` shows the mode. Change it with `/customs:mode block` (or `warn`, `rewrite`, `observe`, `off`).
+- `/customs:mode` shows the mode. Change it with `/customs:mode warn` (or `block`, the default, `rewrite`, `observe`, `off`).
   `/customs:mode --strict` catches more, and `/customs:mode --no-strict` undoes it.
 
 To remove it: `claude plugin uninstall customs@customs`. Its logs stay in `~/.customs`; delete that folder to

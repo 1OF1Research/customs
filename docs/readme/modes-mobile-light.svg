@@ -13,7 +13,7 @@
 <text class="m" x="40" y="121.2" font-size="16.5" font-weight="600" fill="#0A0A0A" textLength="99" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Web Search</text>
 <text class="m" x="139" y="121.2" font-size="16.5" font-weight="400" fill="#404040" textLength="257.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">("best laptop under $800")</text>
 <text class="m" x="20.2" y="167.2" font-size="16.5" font-weight="600" fill="#0A0A0A" textLength="39.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">WARN</text>
-<text class="m" x="79.6" y="167.2" font-size="16.5" font-weight="400" fill="#8C8C8C" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">default</text>
+<text class="m" x="79.6" y="328.2" font-size="16.5" font-weight="400" fill="#8C8C8C" textLength="69.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">default</text>
 <path d="M43.96 172.05V184.59H51.88" stroke="#8C8C8C" stroke-width="1.3"/>
 <text class="m" x="69.7" y="190.2" font-size="16.5" font-weight="600" fill="#0A0A0A" textLength="9.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[</text>
 <rect x="80.2" y="176.34" width="8.7" height="18.15" fill="#E5372B"/>
@@ -60,5 +60,5 @@
 <text class="m" x="238" y="581.2" font-size="16.5" font-weight="400" fill="#404040" textLength="108.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">best laptop</text>
 <path d="M20.2 621.59H455.8" stroke="#E5E5E5"/>
 <text class="m" x="20.2" y="650.2" font-size="16.5" font-weight="400" fill="#8C8C8C" textLength="89.1" lengthAdjust="spacingAndGlyphs" xml:space="preserve">change it</text>
-<text class="m" x="129.1" y="650.2" font-size="16.5" font-weight="600" fill="#0A0A0A" textLength="178.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs mode block</text>
+<text class="m" x="129.1" y="650.2" font-size="16.5" font-weight="600" fill="#0A0A0A" textLength="168.3" lengthAdjust="spacingAndGlyphs" xml:space="preserve">customs mode warn</text>
 </svg>
