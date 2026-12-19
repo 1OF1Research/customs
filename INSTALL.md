@@ -21,7 +21,7 @@ commands from the next section: they're for agents on the user's computer, and t
 
 Do only the part for the app you're in:
 
-- **Gemini app:** create the skill yourself. Name: `customs`. Description and instructions: copy them unchanged
+- **Gemini app:** the Gemini app lets you create skills from a chat, so create it yourself. Name: `customs`. Description and instructions: copy them unchanged
   from [SKILL.md](https://github.com/HedayatFarahi/customs/blob/main/skills/customs/SKILL.md) (the description is in its header, the instructions are everything after
   the header). Then tell the user it's saved under **Customize → Skills**. If you can't create skills, the
   user uploads [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under **Customize → Skills → Create → Upload**, then clicks
@@ -37,11 +37,11 @@ Do only the part for the app you're in:
   files** in newer layouts).
 - **ChatGPT:** on Business, Enterprise, Healthcare and Edu plans, the user uploads
   [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under **Plugins → Skills → Add → Upload from your computer**. On other
-  plans, ask the user whether to save the rule (the "Take out" and "Keep" lists in [SKILL.md](https://github.com/HedayatFarahi/customs/blob/main/skills/customs/SKILL.md)) to
-  your memory, so it holds in future chats too, and save it if they say yes.
+  plans, ask the user: "Should I remember the customs rule for your future chats?" If they say yes, save the rule (the "Take out" and "Keep" lists in [SKILL.md](https://github.com/HedayatFarahi/customs/blob/main/skills/customs/SKILL.md)) to
+  your memory.
 - **Another chat app:** offer to add that rule to the user's custom instructions.
 
-Keep your answer short: what you did, or the few clicks left for the user. Follow the rule yourself for the
+Keep your answer to a few short lines: what you did, or the few clicks left for the user. Follow the rule yourself for the
 rest of this conversation. Then suggest one test, in a new chat: "What are good budget noise cancelling
 headphones?" The search should carry no price the user didn't give. End with one line, with no commands in
 it: in Claude Code, Codex, Gemini CLI or OpenCode, the same install sentence sets up the full check, which can
