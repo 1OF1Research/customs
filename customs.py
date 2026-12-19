@@ -3640,9 +3640,10 @@ def _program_paths(everything=False):
         out += _own_files(home, lambda n: n in ("config.json", "errors.log") or
                           (n.startswith(".tmp-") and n.endswith("config.json")))
     for d in ("~/.local/bin", "~/bin"):
-        link = os.path.join(os.path.expanduser(d), "customs")
-        if os.path.lexists(link) and _ours_text(link):
-            out.append(link)
+        for n in ("customs", "customs.cmd"):  # the .cmd: install.sh in Git Bash puts one beside the link
+            link = os.path.join(os.path.expanduser(d), n)
+            if os.path.lexists(link) and _ours_text(link):
+                out.append(link)
     return [p for p in out if os.path.lexists(p)]
 
 
@@ -3918,8 +3919,13 @@ def install(project=None, uninstall=False, command=None, everything=False, dry_r
     failed = [aid for aid, r in results.items() if _failed(r)]
     mode = load_config()["mode"]
     if had and before == __version__ and not changed and not failed and "hook added" not in results.values():
-        out = ["", "  " + brand + s.bold("customs %s is already installed." % __version__) + " " + s.dim("Nothing changed."),
-               "", "  See what it caught this week:  " + s.bold(cmd + " report"), ""]
+        on = [a["name"] for a in AGENTS if a["status"] == "hook" and (a["id"] == "claude-code" or a["id"] in results)
+              and agent_found(a)]
+        out = ["", "  " + brand + s.bold("customs %s is already installed." % __version__) + " " + s.dim("Nothing changed.")]
+        if on:
+            out.append("  " + s.dim("on for ") + ", ".join(on) + s.dim(", %s mode" % mode))
+        out += ["", "  See a catch right away:        " + s.bold(cmd + " demo"),
+                "  See what it caught this week:  " + s.bold(cmd + " report"), ""]
     else:
         if had:
             title = "customs updated to %s" % __version__ + (" (was %s)" % before if before and before != __version__ else "")

@@ -148,6 +148,10 @@ printf '#!/bin/sh\nexec %s %s "$@"\n' "$(sq "$PY")" "$(sq "$(winpath "$DIR/custo
 chmod +x "$DIR/bin/customs"
 if [ -n "$LINK" ]; then
   mkdir -p "$(dirname "$LINK")" && ln -sf "$DIR/bin/customs" "$LINK" 2>/dev/null || CMD="$DIR/bin/customs"
+  # Git Bash: PowerShell and cmd skip a file with no extension or fail on it, so put a .cmd beside it.
+  if [ -n "$CYG" ] && [ "$CMD" = "$LINK" ]; then
+    printf '@"%s" "%s" %%*\r\n' "$(cygpath -w "$PY")" "$(cygpath -w "$DIR/customs.py")" > "$LINK.cmd"
+  fi
 fi
 
 "$PY" "$(winpath "$DIR/customs.py")" install $ARGS "$(winpath "$CMD")" "$@"
