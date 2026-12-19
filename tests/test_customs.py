@@ -374,10 +374,26 @@ class Hook(unittest.TestCase):
         hso = out["hookSpecificOutput"]
         self.assertEqual(hso["permissionDecisionReason"], "customs did not send this search.")  # shown as a red error line
         self.assertIn('Search instead: "used peloton"', hso["additionalContext"])  # the model's instruction
+        self.age_block_markers()  # a real retry comes after the agent read why it was stopped
         again = self.search("used peloton around $450", mode="block")  # the agent insists: let it through
         self.assertNotIn("permissionDecision", again["hookSpecificOutput"])
         self.assertIn("Sent on retry", again["systemMessage"])
         self.assertIn("$450", again["hookSpecificOutput"]["additionalContext"])  # the model still learns why
+
+    def age_block_markers(self, seconds=10):
+        state = os.path.join(self.home, "state")
+        for n in os.listdir(state):
+            if n.endswith(".blocked"):
+                t = os.path.getmtime(os.path.join(state, n)) - seconds
+                os.utime(os.path.join(state, n), (t, t))
+
+    def test_the_same_search_twice_in_one_batch_is_blocked_both_times(self):
+        # Agents send parallel searches: a copy arriving right after the block is not a retry.
+        first = self.search("used peloton around $450", mode="block")
+        copy = self.search("used peloton around $450", mode="block")
+        self.assertEqual(first["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertEqual(copy["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertNotIn("Sent on retry", copy["systemMessage"])
 
     def test_rewrite(self):
         out = self.search("used peloton price around $450", mode="rewrite")

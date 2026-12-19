@@ -163,7 +163,7 @@ customs mode warn      # the search runs, and the agent is told it guessed
 customs mode rewrite   # the guess is taken out, and the search runs
 ```
 
-<sub>See the current mode with <code>customs mode</code>. For one session only, start your agent with <code>CUSTOMS_MODE=block</code>.</sub>
+<sub>See the current mode with <code>customs mode</code>. For one session only, start your agent with <code>CUSTOMS_MODE=block</code>. In block mode, if the agent sends the same search again after reading why it was stopped, customs lets that one through with a warning, so a false alarm can't leave the agent stuck; the same search sent twice at once is stopped both times.</sub>
 
 **3. See what it caught:**
 

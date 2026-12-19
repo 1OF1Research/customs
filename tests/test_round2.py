@@ -265,6 +265,10 @@ class Hooks(Home):
         st = bf.load_state("race")
         st["blocked"] = []  # a parallel search saved over it
         bf.save_state("race", st)
+        for n in os.listdir(bf.path("state")):  # the retry comes later, after the agent read why
+            if n.endswith(".blocked"):
+                t = os.path.getmtime(bf.path("state", n)) - 10
+                os.utime(bf.path("state", n), (t, t))
         out = bf.handle_pretooluse(inp, cfg)
         self.assertNotIn("permissionDecision", out["hookSpecificOutput"])  # the retry goes out
         markers = [n for n in os.listdir(bf.path("state")) if n.endswith(".blocked")]

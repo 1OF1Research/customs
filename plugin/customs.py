@@ -1401,6 +1401,21 @@ def _was_blocked(session_id, signature):
     return os.path.exists(_blocked_marker(session_id, signature))
 
 
+# An agent sends parallel searches within a second or so, so the same search arriving sooner than
+# this after it was blocked is a copy from the same batch, not a retry: it is blocked too. A real
+# retry comes after the agent has read why the search was stopped, which takes longer.
+RETRY_AFTER = 3.0
+
+
+def _blocked_just_now(session_id, signature, now=None):
+    """Was this search blocked less than RETRY_AFTER seconds ago? False when no one knows when."""
+    try:
+        age = (time.time() if now is None else now) - os.path.getmtime(_blocked_marker(session_id, signature))
+    except OSError:
+        return False
+    return 0 <= age < RETRY_AFTER
+
+
 def prune_states(now=None):
     """Delete state files of sessions that never ended (OpenCode sends no session end, and a
     killed agent never does). Runs at most once a day; best effort."""
@@ -1694,7 +1709,8 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
                     "additionalContext": model_message("warn", quoted, all_findings, neutral, label),
                 },
             }
-        elif mode == "block" and (signature in st["blocked"] or _was_blocked(sid, signature)):
+        elif mode == "block" and (signature in st["blocked"] or _was_blocked(sid, signature)) \
+                and not _blocked_just_now(sid, signature):
             action = "allowed-on-retry"  # the agent insisted; don't loop forever
             output = {"systemMessage": agent_message("retry", all_findings, neutral, tool, agent),
                       "hookSpecificOutput": {
