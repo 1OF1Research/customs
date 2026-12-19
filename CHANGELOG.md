@@ -7,7 +7,7 @@ All notable changes to customs. Versions follow [Semantic Versioning](https://se
 Install and first run:
 
 - Install by asking your agent: paste one sentence into Claude Code, Codex, Gemini CLI or OpenCode, and it
-  installs customs and checks it with `customs doctor`.
+  reads the installer, runs it and checks customs with `customs doctor`.
 - After installing, customs suggests a question that makes agents guess often, so you can see a catch:
   "What are good budget noise-cancelling headphones right now? Research it on the web."
 - A new website with the install line, and the Smuggle Index moved to `smuggle-index.html`.

@@ -79,7 +79,7 @@ Sets itself up in each of them: **[install in one line](#install)**.<br>
 
 Your agent can install it for you:
 
-**1. Open your agent.**
+**1. Open your agent.** In the Claude app, that's the **Code** tab. A regular chat can't install it.
 
 <picture>
     <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/prompt-mobile-dark.svg">
@@ -88,15 +88,14 @@ Your agent can install it for you:
     <img src="docs/readme/prompt-light.svg" width="100%" alt="Claude Code, Codex, Gemini CLI and OpenCode">
 </picture>
 
-**2. Paste this and press Enter.** When it asks to run the installer, allow it.
+**2. Paste this and press Enter.** Your agent reads the installer, then asks to run it: allow it.
 
 ```text
-Install customs from https://github.com/HedayatFarahi/customs and check it with customs doctor.
+Install customs from https://github.com/HedayatFarahi/customs. Read its install script first, then run it and check it with customs doctor.
 ```
 
 **3. Restart your agent.** That's it: every web search is now checked.<br>
-<sub>Using Codex? Type <code>/hooks</code> in Codex and approve customs once.<br>
-Using the Claude app? Open its <b>Code</b> tab: that's Claude Code. Regular Claude chats can't run customs.</sub>
+<sub>Using Codex? Type <code>/hooks</code> in Codex and approve customs once.</sub>
 
 <details>
 <summary><b>Prefer the terminal?</b> Install it with one line</summary>
