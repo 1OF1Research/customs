@@ -136,3 +136,13 @@ class Changelog(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class InstallGuide(unittest.TestCase):
+    def test_skill_on_the_page_is_skill_md_exactly(self):
+        # Chats install the skill from INSTALL.md's copy: a second fetch often fails there.
+        page = read("INSTALL.md")
+        m = re.search(r"<!-- customs skill start -->\n~~~markdown\n(.*?)\n~~~\n<!-- customs skill end -->", page, re.S)
+        self.assertIsNotNone(m, "INSTALL.md lost its copy of the skill")
+        self.assertEqual(m.group(1), read("skills", "customs", "SKILL.md").replace("\r\n", "\n").rstrip("\n"),
+                         "INSTALL.md's copy of the skill is stale: copy skills/customs/SKILL.md into it")

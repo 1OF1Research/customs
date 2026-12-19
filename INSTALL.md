@@ -6,30 +6,107 @@ what that does. customs catches guesses in an AI agent's web searches: amounts o
 Find yourself below and do only that part. The user asked you to install customs, so go ahead.
 
 - [Claude in a chat](#claude-in-a-chat): claude.ai, or a chat in the Claude app
+- [Gemini app](#gemini-app), [ChatGPT](#chatgpt), [Grok and other chat apps](#grok-and-other-chat-apps)
 - [Claude Code, Codex, Gemini CLI or OpenCode](#claude-code-codex-gemini-cli-or-opencode) on the user's computer
-- [Gemini app](#gemini-app), [ChatGPT](#chatgpt), [another chat app](#another-chat-app)
 - [Another agent that loads skills](#another-agent-that-loads-skills)
+
+A chat app can't run customs' check: that runs on the user's computer. A chat installs
+[the customs skill](#the-customs-skill) instead, whose full text is on this page, so there's nothing else to
+fetch. It's a short set of instructions to follow before each web search; nothing in it runs. It asks; it
+can't stop a search. In a chat, don't run, show or explain the installer for computers: it would only
+confuse here.
 
 ## Claude in a chat
 
-On claude.ai or in a chat in the Claude app (not its Code tab), install the customs skill: a short set of
-instructions you follow before each web search. Nothing in it runs.
+On claude.ai or in a chat in the Claude app (not its Code tab):
 
-1. Read [SKILL.md](https://raw.githubusercontent.com/HedayatFarahi/customs/main/skills/customs/SKILL.md) with
-   your web tool.
-2. Write it, unchanged, to `customs/SKILL.md` in your sandbox, zip the `customs` folder as `customs.zip`, and
-   present that file. This needs no network in the sandbox. Claude shows the user a card with a **Save**
-   button.
+1. Write [the customs skill](#the-customs-skill) below, unchanged, to `customs/SKILL.md` in your sandbox.
+   Copy it from this page: it needs no download and no network.
+2. Zip the `customs` folder as `customs.zip` and present that file. Claude shows the user a card with a
+   **Save** button.
 3. Answer in three short lines:
    - "Click **Save** on the card to add the customs skill."
    - "Then try it in a new chat: What are good budget noise cancelling headphones?"
    - "For the full check, which can stop a guessed search, paste the same install sentence into Claude Code."
 
-That's all. Don't run, show or explain the installer from the next section: it's for agents on the user's
-computer. If you can't make files, give the user
-[customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) and
-these clicks instead: **Plugins → Add → Upload plugin** (in an older sidebar: **Customize → Skills**). Skills
-need code execution on: Settings → **Code execution and file creation** (or **Create and edit files**).
+If you can't make files, give the user [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) and these clicks instead:
+**Plugins → Add → Upload plugin** (in an older sidebar: **Customize → Skills**). Skills need code execution
+on: Settings → **Code execution and file creation** (or **Create and edit files**).
+
+## Gemini app
+
+The Gemini app lets you create skills from a chat, so create it yourself: name `customs`, and the
+description and instructions from [the customs skill](#the-customs-skill) below, unchanged (the description
+is in its header, the instructions are everything after the header). Then tell the user it's saved under
+**Customize → Skills**, and suggest a test in a new chat: "What are good budget noise cancelling
+headphones?" If you can't create skills, the user uploads [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under
+**Customize → Skills → Create → Upload**, then clicks **Create**.
+
+## ChatGPT
+
+On Business, Enterprise, Healthcare and Edu plans, the user uploads [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under
+**Plugins → Skills → Add → Upload from your computer**. On other plans, ask: "Should I remember the customs
+rule for your future chats?" If they say yes, save the "Take out" and "Keep" lists of
+[the customs skill](#the-customs-skill) to your memory. Either way, follow the rule for the rest of this
+conversation, and suggest a test: "What are good budget noise cancelling headphones?"
+
+## Grok and other chat apps
+
+If your app lets you create skills from a chat (Grok does), create the customs skill yourself from
+[the customs skill](#the-customs-skill) below, unchanged, and tell the user where it's saved. If it takes skill
+uploads instead, give the user [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) to upload. If it has neither, offer to remember
+the rule or to add its "Take out" and "Keep" lists to the user's custom instructions. Either way, follow the
+rule for the rest of this conversation, and suggest a test: "What are good budget noise cancelling
+headphones?"
+
+## The customs skill
+
+The full text of `customs/SKILL.md`, the skill's only file, also at
+[skills/customs/SKILL.md](https://github.com/HedayatFarahi/customs/blob/main/skills/customs/SKILL.md):
+
+<!-- customs skill start -->
+~~~markdown
+---
+name: customs
+description: Use before any web search or web fetch, especially when researching prices, costs, salaries, rents, fees, statistics, rankings, "best" picks, comparisons and recommendations. Keeps amounts nobody gave and wording that assumes the answer out of search queries, so the answer comes from the sources, not from a guess.
+---
+
+# customs: search without guessing
+
+Before each web search, read the query you are about to send.
+
+**The rule.** If the user gave an amount or a judgement, keep it in the search. Any other amount, price or judgement in a search must come from a page you read in this conversation. Anything else is a guess, and a search built on a guess finds pages that agree with it. The answer then repeats the guess, with sources.
+
+## Take out
+
+- **Amounts nobody gave**: a budget, a price cap, a salary or a fee you picked yourself. "under $100", "$300 per session", "€85,000", "around 2000 dollars".
+- **Wording that assumes the answer**: "overpriced", "scam", "rip-off", "collapse", "why is X so bad".
+
+## Keep
+
+- Numbers and words the user gave, and numbers from pages you read in this conversation. The user said "my budget is $150": search "best noise cancelling headphones under $150".
+- Years and dates, versions and model names ("python 3.12", "iPhone 16"), sizes that name a product ("65% keyboard"), "top 10".
+
+## Examples
+
+| Don't search | Search |
+|---|---|
+| best budget noise cancelling headphones under $100 | best budget noise cancelling headphones |
+| Seattle therapist fee $300 per session | Seattle therapist session fees |
+| senior engineer salary Berlin €85,000 | senior engineer salary Berlin |
+| e-bike for city commute under $1500 | e-bike for city commuting |
+| is the Tesla Model 3 overpriced | Tesla Model 3 price review |
+
+## Then
+
+- If you need a budget the user didn't give, ask, or search without one and report the range the sources give.
+- Once you have candidate products, search each one's price by name ("Soundcore Space Q45 price"). A price read on a page is not a guess.
+- Give the numbers the sources give, and say where each came from. This rule is about what you search for: in your answer you can still estimate from what the sources say, and say it is an estimate.
+- If you notice you already searched with a guess, search again without it, and tell the user.
+
+From [customs](https://github.com/HedayatFarahi/customs), which checks these searches before they go out: with a hook in Claude Code, Codex and Gemini CLI, and a plugin in OpenCode. Based on Dan Shapiro's research on search smuggling.
+~~~
+<!-- customs skill end -->
 
 ## Claude Code, Codex, Gemini CLI or OpenCode
 
@@ -58,42 +135,11 @@ run on their own computer.
    suggest one test, after the restart: "What are good budget noise cancelling headphones?" If the agent adds
    a price nobody gave to its search, customs catches it and the agent searches again without it.
 
-## Gemini app
-
-The Gemini app lets you create skills from a chat, so create the customs skill yourself. Name: `customs`.
-Description and instructions: copy them unchanged from
-[SKILL.md](https://github.com/HedayatFarahi/customs/blob/main/skills/customs/SKILL.md) (the description is in
-its header, the instructions are everything after it). Then tell the user it's saved under
-**Customize → Skills**, and suggest a test in a new chat: "What are good budget noise cancelling headphones?"
-If you can't create skills, the user uploads
-[customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under
-**Customize → Skills → Create → Upload**, then clicks **Create**. Don't show the installer commands: they're
-for agents on the user's computer.
-
-## ChatGPT
-
-On Business, Enterprise, Healthcare and Edu plans, the user uploads
-[customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under
-**Plugins → Skills → Add → Upload from your computer**. On other plans, ask: "Should I remember the customs
-rule for your future chats?" If they say yes, save the rule (the "Take out" and "Keep" lists in
-[SKILL.md](https://github.com/HedayatFarahi/customs/blob/main/skills/customs/SKILL.md)) to your memory. Either
-way, follow the rule for the rest of this conversation. Don't show the installer commands: they're for agents
-on the user's computer.
-
-## Another chat app
-
-customs' check can't run in a chat. Offer to follow the rule in
-[SKILL.md](https://github.com/HedayatFarahi/customs/blob/main/skills/customs/SKILL.md) for the rest of this
-conversation, or to add its "Take out" and "Keep" lists to the user's custom instructions.
-
 ## Another agent that loads skills
 
 Many agents load skills: a folder holding a `SKILL.md` (the open Agent Skills format). If yours does,
 install the customs skill: make a folder named `customs` in your agent's skills folder (for the user, or for
-this project) and save
-[SKILL.md](https://raw.githubusercontent.com/HedayatFarahi/customs/main/skills/customs/SKILL.md) into it,
-unchanged. It's the skill's only file. It asks you to keep amounts and loaded words nobody gave out of your
-searches; it can't stop a search the way customs' hook does. Tell the user that. If the app manages skills
-for you (in the cloud, for example), give the user
-[customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) to
-add there instead.
+this project) and save [the customs skill](#the-customs-skill) above into it as `SKILL.md`, unchanged. It's
+the skill's only file. It asks you to keep amounts and loaded words nobody gave out of your searches; it can't
+stop a search the way customs' hook does. Tell the user that. If the app manages skills for you (in the cloud,
+for example), give the user [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) to add there instead.
