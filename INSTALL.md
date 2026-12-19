@@ -5,10 +5,10 @@ that does. customs catches guesses in an agent's web searches: amounts or loaded
 
 Pick the case that fits you.
 
-## You can run commands on the user's computer
+## You are Claude Code, Codex, Gemini CLI or OpenCode, on the user's computer
 
-For example Claude Code (in a terminal, the Claude desktop app's Code tab or an IDE), Codex, Gemini CLI or
-OpenCode.
+Claude Code counts wherever it runs: a terminal, the Claude desktop app's Code tab or an IDE. customs checks
+these agents' searches with a hook, before each one goes out.
 
 1. Read the installer first: [install.sh](https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.sh)
    on macOS and Linux, [install.ps1](https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1)
@@ -19,6 +19,14 @@ OpenCode.
    - Windows: `irm https://raw.githubusercontent.com/HedayatFarahi/customs/main/install.ps1 | iex`
 3. Check it: `customs doctor`. If `customs` isn't found yet, run the command the installer printed for it.
 4. Tell the user to restart their agent. In Codex they also approve the hook once: type `/hooks`.
+
+## You are another agent that supports Agent Skills
+
+Many agents load skills: a folder holding a `SKILL.md` (the open Agent Skills format). If yours does,
+install the customs skill: copy the
+[skills/customs](https://github.com/HedayatFarahi/customs/tree/main/skills/customs) folder, unchanged, into
+your agent's skills folder (for the user, or for this project). It asks you to keep amounts and loaded words
+nobody gave out of your searches; it can't stop a search the way customs' hook does. Tell the user that.
 
 ## You are a chat assistant and can't run commands on the user's computer
 
