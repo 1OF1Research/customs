@@ -150,7 +150,7 @@ If it searches with a price of its own, customs catches it, and the answer tells
     <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/modes-mobile-dark.svg">
     <source media="(max-width: 600px)" srcset="docs/readme/modes-mobile-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/modes-dark.svg">
-    <img src="docs/readme/modes-light.svg" width="100%" alt="In Claude Code you ask: which laptop should I buy? Claude searches best laptop under $800. Warn: customs says $800 is an amount nobody gave; the search was sent anyway and Claude is asked to search again, so it searches best laptop. Block, the default: not sent; search instead best laptop; Claude Code shows it as a hook error and Claude searches best laptop. Rewrite: sent without it, as best laptop. Change it with customs mode warn.">
+    <img src="docs/readme/modes-light.svg" width="100%" alt="In Claude Code you ask: which laptop should I buy? Claude searches best laptop under $800. Warn: customs flagged this search, since $800 is an amount nobody gave; it was sent with a warning and Claude searches again, best laptop. Block, the default: customs stopped this search and suggests best laptop; Claude Code shows it as a hook error and Claude searches best laptop. Rewrite: customs rewrote this search and sent it without $800, as best laptop. Change it with customs mode warn.">
 </picture>
 
 <p align="center"><sub>customs' messages are its real output in each mode; the question and search are an example.</sub></p>

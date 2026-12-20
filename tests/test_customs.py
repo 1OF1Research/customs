@@ -365,7 +365,7 @@ class Hook(unittest.TestCase):
         self.assertIn("customs", msg)
         self.assertIn('"$450"', msg)
         self.assertIn("is an amount nobody gave", msg)
-        self.assertIn("Sent anyway", msg)
+        self.assertIn("Sent with a warning", msg)
         self.assertIn("it is called customs", hso["additionalContext"])
 
     def test_block_then_identical_retry_passes(self):
@@ -398,22 +398,35 @@ class Hook(unittest.TestCase):
     def test_the_agent_gets_an_exact_closing_line_counting_this_answers_guesses(self):
         self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "Which used peloton should I get?"})
         one = self.search("used peloton around $450", mode="block")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('[\u2588] customs caught 1 guess in my searches\n- "$450" in `used peloton around $450` (not sent)', one)
+        self.assertIn('[\u2588] customs caught 1 guess in my searches\n'
+                      '- I added "$450", an amount nobody gave: `used peloton around $450`\n  Not sent.', one)
         two = self.search("is the peloton overpriced", mode="block")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('customs caught 2 guesses in my searches\n- "$450" in `used peloton around $450` (not sent)\n'
-                      '- "overpriced" in `is the peloton overpriced` (not sent)', two)
+        self.assertIn('customs caught 2 guesses in my searches\n'
+                      '- I added "$450", an amount nobody gave: `used peloton around $450`\n  Not sent.\n'
+                      '- I added "overpriced", which assumes the answer: `is the peloton overpriced`\n  Not sent.', two)
         self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "And a rowing machine?"})
         again = self.search("rowing machine under $900", mode="block")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('customs caught 1 guess in my searches\n- "$900" in `rowing machine under $900` (not sent)', again)  # a new question starts over
+        self.assertIn('customs caught 1 guess in my searches\n- I added "$900", an amount nobody gave: '
+                      '`rowing machine under $900`\n  Not sent.', again)  # a new question starts over
 
     def test_the_closing_line_says_what_happened_to_each_guess(self):
         warned = self.search("used peloton around $450", mode="warn")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('- "$450" in `used peloton around $450` (sent with a warning)', warned)
+        self.assertIn('`used peloton around $450`\n  Sent with a warning.', warned)
         self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "And a treadmill?"})
         self.search("treadmill under $700", mode="block")
         self.age_block_markers()
         retried = self.search("treadmill under $700", mode="block")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('customs caught 1 guess in my searches\n- "$700" in `treadmill under $700` (sent on retry)', retried)
+        self.assertIn('`treadmill under $700`\n  Sent on retry: it went out as it was.', retried)
+
+    def test_the_note_names_the_search_run_instead(self):
+        self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "Which used peloton should I get?"})
+        self.search("used peloton around $450", mode="block")
+        after = self.search("used peloton price", mode="block")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn('`used peloton around $450`\n  Not sent. Searched instead: `used peloton price`', after)
+
+    def test_rewrite_names_the_search_it_sent(self):
+        ctx = self.search("used peloton price around $450", mode="rewrite")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("Sent without it: `used peloton price`", ctx)
 
     def test_line_off_leaves_the_closing_line_out(self):
         os.makedirs(self.home, exist_ok=True)
@@ -654,10 +667,13 @@ class Output(unittest.TestCase):
                 os.environ.pop("NO_COLOR", None)
             else:
                 os.environ["NO_COLOR"] = old
-        self.assertEqual(warn.splitlines()[0], '[\u2588] customs: "$100" is an amount nobody gave')
-        self.assertTrue(warn.splitlines()[1].startswith("Sent anyway"))
-        self.assertEqual(block.splitlines()[1], "Not sent. Search instead: best headphones")
-        self.assertEqual(rewrite.splitlines()[1], "Sent without it: best headphones")
+        # What customs did first, then the guess, then what happens next.
+        self.assertEqual(block.splitlines(), ["[\u2588] customs stopped this search", '"$100" is an amount nobody gave',
+                                              "Searching instead: best headphones"])
+        self.assertEqual(warn.splitlines()[0], "[\u2588] customs flagged this search")
+        self.assertTrue(warn.splitlines()[2].startswith("Sent with a warning"))
+        self.assertEqual(rewrite.splitlines()[0], "[\u2588] customs rewrote this search")
+        self.assertEqual(rewrite.splitlines()[2], "Sent without it: best headphones")
         # Line 1 fits after Claude Code's "PreToolUse:WebSearch says: " label in 80 columns.
         self.assertLessEqual(5 + len("PreToolUse:WebSearch says: ") + len(warn.splitlines()[0]), 80)
         self.assertIn("it is called customs", bf.model_message("warn", "q", acted, "best headphones"))

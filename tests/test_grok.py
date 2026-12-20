@@ -57,12 +57,12 @@ class GrokHook(unittest.TestCase):
         self.assertIn('Search instead: "best cheap ANC headphones"', h["permissionDecisionReason"])
         self.assertIn("Tell the user customs stopped it", h["permissionDecisionReason"])
         self.assertNotIn("additionalContext", h)
-        self.assertIn("Not sent", out["systemMessage"])
+        self.assertIn("customs stopped this search", out["systemMessage"])
         self.assertNotIn("\033", out["systemMessage"])
         note = self.result("Picks: Soundcore Space 2.")["hookSpecificOutput"]
         self.assertEqual(note["hookEventName"], "PostToolUse")
         self.assertIn("customs stopped this web search", note["additionalContext"])
-        self.assertIn('[\u2588] customs caught 1 guess in my searches\n- "$100" in', note["additionalContext"])
+        self.assertIn('[\u2588] customs caught 1 guess in my searches\n- I added "$100"', note["additionalContext"])
         self.assertIsNone(self.result("More picks."))  # said once
 
     def test_warn_tells_the_model_before_the_search(self):
@@ -88,7 +88,9 @@ class GrokHook(unittest.TestCase):
                              prompt="Which ANC earbuds under about $100-150 USD are the consensus picks?"))
         out = self.search("best noise cancelling earbuds under $100 2026 RTINGS", sid="sub")
         self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
-        self.assertIsNone(self.search("earbuds that beat my Sony $90 pair", sid="sub"))  # the user's, from the parent
+        after = self.search("earbuds that beat my Sony $90 pair", sid="sub")  # the user's $90, from the parent
+        self.assertNotIn("systemMessage", after)  # not caught: it only carries the updated customs note
+        self.assertNotIn("permissionDecision", after["hookSpecificOutput"])
 
     def test_number_from_a_result_stays(self):
         self.result("Soundcore Space 2: list price $130.", sid="k3")

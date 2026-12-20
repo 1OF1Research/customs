@@ -1605,25 +1605,27 @@ def guess_phrases(findings, color=True):
 
 
 def agent_message(outcome, findings, neutral="", tool="WebSearch", agent="Claude"):
+    """What the user sees under the search: what customs did first, then each guess, then what
+    happens next."""
     ph = guess_phrases(findings)
     many = len(ph) > 1
     it = "them" if many else "it"
-    line1 = "%s %s: %s" % (agent_mark(), _ansi("1", "customs", "22"), ph[0])
-    lines = [line1]
-    rest = ph[1:]
-    if len(ph) >= 4:
-        lines.append("%s %s" % (_ansi("2", "and", "22"), rest[0]))
-        lines.append("%s %d more guesses" % (_ansi("2", "and", "22"), len(ph) - 2))
-    else:
-        lines += ["%s %s" % (_ansi("2", "and", "22"), r) for r in rest]
     reading = bool(findings) and all(f.get("reading") for f in findings)
+    did = {"block": "stopped this search", "rewrite": "rewrote this search", "retry": "let this search through",
+           "warn": "flagged this question" if reading else "flagged this search"}.get(outcome, "flagged this search")
+    line1 = "%s %s %s" % (agent_mark(), _ansi("1", "customs", "22"), did)
+    lines = [line1]
+    if len(ph) >= 4:
+        lines += [ph[0], ph[1], _ansi("2", "and %d more guesses" % (len(ph) - 2), "22")]
+    else:
+        lines += ph
     if outcome == "warn" and reading:
         lines.append("Fetched anyway. %s was asked to read the page for what it says." % agent)
     elif outcome == "warn":
-        lines.append("Sent anyway, so results may echo %s. %s was asked to search again." % (it, agent))
+        lines.append("Sent with a warning. %s was asked to search again." % agent)
     elif outcome == "block":
-        lines.append("%s %s" % (_ansi("2", "Not sent. Search instead:", "22"), neutral) if neutral
-                     else "Not sent. %s was asked to search the topic neutrally." % agent)
+        lines.append("%s %s" % (_ansi("2", "Searching instead:", "22"), neutral) if neutral
+                     else "%s was asked to search the topic without %s." % (agent, it))
     elif outcome == "rewrite":
         lines.append("%s %s" % (_ansi("2", "Sent without %s:" % it, "22"), neutral))
     elif outcome == "retry":
@@ -1670,9 +1672,9 @@ def model_message(outcome, query, findings, neutral="", tool="WebSearch"):
 
 
 def merge_guesses(*lists):
-    """[guess, search, action] per guess: the first search it was caught in, and what happened
-    the last time (a stopped search the agent repeated was sent on retry). Older states hold
-    bare guesses or [guess, search] pairs."""
+    """[guess, search, action, category, instead] per guess: the first search it was caught in,
+    what happened the last time (a stopped search the agent repeated was sent on retry), and the
+    search run in its place. Older states hold bare guesses or shorter lists."""
     out = {}
     for items in lists:
         for item in items or []:
@@ -1680,10 +1682,10 @@ def merge_guesses(*lists):
                 item = [item]
             if not isinstance(item, list) or not item or not isinstance(item[0], str):
                 continue
-            g, q, a = (list(item) + ["", ""])[:3]
-            old = out.get(g, ["", ""])
-            out[g] = [old[0] or q, a or old[1]]
-    return [[g, q, a] for g, (q, a) in out.items()]
+            g, q, a, cat, inst = (list(item) + ["", "", "", ""])[:5]
+            old = out.get(g, ["", "", "", ""])
+            out[g] = [old[0] or q, a or old[1], old[2] or cat, inst or old[3]]
+    return [[g] + v for g, v in out.items()]
 
 
 # What happened to each caught search, in words anyone reading the answer understands.
@@ -1692,18 +1694,36 @@ CLOSING_ACTION = {"blocked": "not sent", "warned": "sent with a warning", "rewri
 
 
 def closing_line(guesses):
-    """The line the agent ends its answer with: written by customs, so the count is exact.
-    Each guess is shown with the search it was in, so the reader sees what happened."""
+    """The note the agent ends its answer with: written by customs, so it is exact. Per guess:
+    what was added and why it is a guess, the search it was in, what happened, and what was
+    searched instead."""
     items = merge_guesses(guesses)
     n = len(items)
 
-    def one(g, q, a):
+    def code(q):
         q = " ".join(q.split()).replace("`", "'")
-        q = q if len(q) <= 70 else q[:67].rstrip() + "..."
-        what = " (%s)" % CLOSING_ACTION[a] if a in CLOSING_ACTION else ""
-        return ('- "%s" in `%s`' % (g, q) if q else '- "%s"' % g) + what
+        return "`%s`" % (q if len(q) <= 70 else q[:67].rstrip() + "...")
+
+    def one(g, q, a, cat, inst):
+        why = REASON.get(cat, "is a guess nobody gave")
+        why = why[3:] if why.startswith("is ") else "which " + why
+        head = '- I added "%s", %s' % (g, why) + (": %s" % code(q) if q else "")
+        if a == "blocked":
+            then = "Not sent." + (" Searched instead: %s" % code(inst) if inst else "")
+        elif a == "warned":
+            then = "Sent with a warning." + (" Searched again: %s" % code(inst) if inst else "")
+        elif a == "rewritten":
+            then = "Sent without it" + (": %s" % code(inst) if inst else ".")
+        elif a == "allowed-on-retry":
+            then = "Sent on retry: it went out as it was."
+        else:
+            then = ""
+        return [head] + (["  " + then] if then else [])
     lines = ["[\u2588] customs caught %d %s in my searches" % (n, "guess" if n == 1 else "guesses")]
-    lines += [one(*i) for i in items[:5]] + (["- and %d more" % (n - 5)] if n > 5 else [])
+    for i in items[:5]:
+        lines += one(*i)
+    if n > 5:
+        lines.append("- and %d more" % (n - 5))
     return "\n".join(lines)
 
 
@@ -1802,8 +1822,19 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
             }
 
     # Searches only: a question to a page is never stopped, and its long prompt would only confuse the line.
-    caught_now = [[f["text"], c[1], action] for c in flagged for f in c[2] if not f.get("reading")] \
-        if flagged and mode != "observe" else []
+    caught_now = [[f["text"], c[1], action, f["category"], rewritten.get(c[0], "") if action == "rewritten" else ""]
+                  for c in flagged for f in c[2] if not f.get("reading")] if flagged and mode != "observe" else []
+    # A clean search after a stopped or flagged one is what was searched instead: the note says so.
+    pending = [i for i in merge_guesses(st.get("turn_guesses")) if i[2] in ("blocked", "warned") and not i[4]]
+    query_now = checked[0][1] if checked else ""
+    if not flagged and pending and mode != "observe" and query_now and "fetch" not in tool.lower():
+        st["turn_guesses"] = merge_guesses(st.get("turn_guesses"), [[i[0], "", "", "", query_now] for i in pending])
+        if cfg.get("line", True):
+            output = {"hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "additionalContext": "customs: this search replaces the one it stopped or flagged. End your answer "
+                                     "with these lines, as their own block, copied exactly (if customs gives you "
+                                     "newer ones later, use those instead):\n%s" % closing_line(st["turn_guesses"])}}
     if caught_now:
         # Every guess caught since the user's last question, the parallel searches' too.
         fresh = read_json(state_path(sid), {})
@@ -1815,7 +1846,7 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
             hso["additionalContext"] += (
                 " End your answer with these lines, as their own block, copied exactly (if customs gives "
                 "you newer ones later, use those instead):\n%s" % closing_line(st["turn_guesses"]))
-    if caught_now or new_block or seen != (st["offsets"], st.get("models") or {}):
+    if caught_now or pending or new_block or seen != (st["offsets"], st.get("models") or {}):
         # Searches run in parallel: re-read what the others saved since, so a signature another
         # search just blocked is not lost (the last writer would otherwise win).
         fresh = read_json(state_path(sid), {})

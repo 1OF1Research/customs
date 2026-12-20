@@ -4,12 +4,12 @@ All notable changes to customs. Versions follow [Semantic Versioning](https://se
 
 ## Unreleased
 
+- The message under a caught search starts with what customs did ("customs stopped this search", "flagged", "rewrote"), then the guess, then what happens next ("Searching instead: …").
+- The customs note at the end of an answer says, for each guess, what was added and why it is a guess, the search it was in, what happened, and the search run instead: ``- I added "$100", an amount nobody gave: `best cheap ANC headphones under $100` ``, then ``Not sent. Searched instead: `best cheap ANC headphones` ``. The skill writes it the same way.
 - `customs install` and `customs doctor` spot a customs plugin from before 0.4.7, such as one claude.ai synced into Claude Code and hasn't updated, which shows each catch twice (the second one saying "sent on retry"), and give the command to turn it off.
 
 ## 0.4.11 — 2026-12-20
 
-- The customs note at the end of an answer is a heading and one line per guess, with the search shown as code and what happened to it:
-  `[█] customs caught 2 guesses in my searches`, then ``- "$100" in `best cheap ANC headphones under $100` (not sent)`` for each. The skill writes it the same way.
 - `customs line off` hides the customs line at the end of answers, and `customs line on` brings it back (or `CUSTOMS_LINE=off` for one session). The installer mentions it. With the skill, say "stop showing the customs line" in the chat, or put it in your preferences or custom instructions.
 
 ## 0.4.10 — 2026-12-20
