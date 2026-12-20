@@ -1,9 +1,11 @@
 ---
 name: customs
-description: Use before any web search or web fetch, especially when researching prices, costs, salaries, rents, fees, statistics, rankings, "best" picks, comparisons and recommendations. Keeps amounts nobody gave and wording that assumes the answer out of search queries, so the answer comes from the sources, not from a guess.
+description: Use before any web search or web fetch where customs' hook is not checking searches (it says so when it is), especially when researching prices, costs, salaries, rents, fees, statistics, rankings, "best" picks, comparisons and recommendations. Keeps amounts nobody gave and wording that assumes the answer out of search queries, so the answer comes from the sources, not from a guess.
 ---
 
 # customs: search without guessing
+
+If customs' hook already checks your searches in this session, it tells you so: then don't use this skill, and let the hook catch guesses as they happen. Everywhere else, follow it.
 
 Before each web search, read the query you are about to send.
 

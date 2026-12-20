@@ -428,6 +428,13 @@ class Hook(unittest.TestCase):
         ctx = self.search("used peloton price around $450", mode="rewrite")["hookSpecificOutput"]["additionalContext"]
         self.assertIn("Sent without it: `used peloton price`", ctx)
 
+    def test_the_hook_tells_the_model_it_is_on_so_the_skill_steps_aside(self):
+        on = self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "Which laptop?"}, mode="block")
+        self.assertIn("skip the customs skill", on["hookSpecificOutput"]["additionalContext"])
+        for mode in ("off", "observe"):  # the hook doesn't catch anything there: the skill stays on
+            self.assertIsNone(self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "Which laptop?"},
+                                            mode=mode))
+
     def test_line_off_leaves_the_closing_line_out(self):
         os.makedirs(self.home, exist_ok=True)
         with open(os.path.join(self.home, "config.json"), "w", encoding="utf-8") as f:

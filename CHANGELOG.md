@@ -2,6 +2,10 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Where customs' hook checks searches, the skill steps aside, so you see the hook catch a guess as it happens. In Claude Code and Grok Build, customs tells the model at each prompt that its hook is on (not in off or observe mode), and the skill says to step aside when it hears that. In chat apps and agents without the hook, the skill works as before.
+
 ## 0.4.13 — 2026-12-20
 
 - The skill adds the customs note only for guesses it can show: a search it actually ran with a guess, then ran again without it. Both searches are in the chat's list of searches, so the count can be checked, as the hook's can in `customs report`. Before, a clean answer ended with "customs: no guesses in my searches", which said nothing most of the time.

@@ -1896,6 +1896,19 @@ def handle_userpromptsubmit(inp, cfg):
     return None
 
 
+HOOK_ACTIVE = ("customs checks every web search in this session with its hook and catches guesses as they "
+               "happen, so skip the customs skill here: search as you would, and customs will step in.")
+
+
+def handle_prompt_with_hook(inp, cfg):
+    """Claude Code and Grok Build, where the customs plugin can bring the skill too: tell the model the
+    hook is on, so the skill steps aside and the hook's catches are seen. Only when the hook acts."""
+    handle_userpromptsubmit(inp, cfg)
+    if cfg.get("mode") in ("off", "observe"):
+        return None
+    return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": HOOK_ACTIVE}}
+
+
 def handle_sessionend(inp, cfg):
     sid = inp.get("session_id")
     if os.path.exists(path("logs", safe_id(sid) + ".jsonl")):
@@ -2116,7 +2129,7 @@ def handle_grok_prompt(inp, cfg):
             write_json(last, {"session": inp["session_id"]})
         except (OSError, ValueError):
             pass
-        return handle_userpromptsubmit(inp, cfg)
+        return handle_prompt_with_hook(inp, cfg)
     parent = read_json(last, {})
     parent = load_state(parent.get("session")) if isinstance(parent, dict) and parent.get("session") else {}
     st = load_state(inp["session_id"])
@@ -2136,7 +2149,7 @@ GROK_HANDLERS = {
 
 HANDLERS = {
     "PreToolUse": handle_pretooluse,
-    "UserPromptSubmit": handle_userpromptsubmit,
+    "UserPromptSubmit": handle_prompt_with_hook,
     "SessionEnd": handle_sessionend,
     # Gemini CLI
     "BeforeAgent": handle_userpromptsubmit,
