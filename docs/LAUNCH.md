@@ -34,7 +34,7 @@ Delete the HedayatFarahi/up-for-grabs.net fork once it is merged or closed.
 Later, once customs qualifies: goodfirstissue.dev (needs 10 contributors) and awesome-for-beginners (needs an
 established repo).
 OpenCode Discord conversations (Dec 20): burhan (opc-compact) replied with feedback and suggested Open WebUI; you
-promised a note on the two copies of customs.py and a look at Open WebUI. A direct message to jiajiamomomo
+promised a note on the two copies of customs.py (done: plugin/README.md) and a look at Open WebUI. A direct message to jiajiamomomo
 (OpenCode TOC). A reply to Alienhead.dev (opencode-orc) waits in the message box for Dec 21.
 
 - [ ] **One weekday, all on the same day** (stars arriving together is what GitHub Trending counts):
