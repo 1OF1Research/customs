@@ -146,3 +146,10 @@ class InstallGuide(unittest.TestCase):
         self.assertIsNotNone(m, "INSTALL.md lost its copy of the skill")
         self.assertEqual(m.group(1), read("skills", "customs", "SKILL.md").replace("\r\n", "\n").rstrip("\n"),
                          "INSTALL.md's copy of the skill is stale: copy skills/customs/SKILL.md into it")
+
+
+class WebCopy(unittest.TestCase):
+    def test_the_install_guide_on_the_website_is_install_md(self):
+        # Chat apps that can't open github.com (Gemini) read the guide from the website.
+        self.assertEqual(read("docs", "install.txt").replace("\r\n", "\n"), read("INSTALL.md").replace("\r\n", "\n"),
+                         "docs/install.txt is stale: copy INSTALL.md to docs/install.txt")
