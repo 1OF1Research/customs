@@ -2,7 +2,7 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.15 — 2026-12-20
 
 - The skill's description is back to the one chats load reliably. 0.4.14 had added "where customs' hook is not checking searches" to it, and claude.ai then stopped loading the skill. The step-aside rule stays in the skill itself, and in Claude Code and Grok Build the hook's message at each prompt keeps the skill out.
 
