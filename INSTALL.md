@@ -42,7 +42,7 @@ The full text of `customs/SKILL.md`, the skill's only file, also at
 ~~~markdown
 ---
 name: customs
-description: Use before any web search or web fetch where customs' hook is not checking searches (it says so when it is), especially when researching prices, costs, salaries, rents, fees, statistics, rankings, "best" picks, comparisons and recommendations. Keeps amounts nobody gave and wording that assumes the answer out of search queries, so the answer comes from the sources, not from a guess.
+description: Use before any web search or web fetch, especially when researching prices, costs, salaries, rents, fees, statistics, rankings, "best" picks, comparisons and recommendations. Keeps amounts nobody gave and wording that assumes the answer out of search queries, so the answer comes from the sources, not from a guess.
 ---
 
 # customs: search without guessing
