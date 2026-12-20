@@ -2,7 +2,7 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.11 — 2026-12-20
 
 - The customs note at the end of an answer is a heading and one line per guess, with the search shown as code and what happened to it:
   `[█] customs caught 2 guesses in my searches`, then ``- "$100" in `best cheap ANC headphones under $100` (not sent)`` for each. The skill writes it the same way.
