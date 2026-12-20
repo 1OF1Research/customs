@@ -26,6 +26,13 @@ OpenCode Discord, #community-projects (Dec 20), with the session GIF attached: h
 Hashnode (Dec 20), the dev.to article republished with dev.to as the canonical URL: https://hedayat.hashnode.dev/i-asked-claude-for-cheap-headphones-it-searched-under-100-i-never-said-100
 Bluesky (Dec 20), a two-post thread with the search image and Shapiro's research card: https://bsky.app/profile/hedayatfarahi.bsky.social/post/3n54h3nz7jc26
 PyCoder's Weekly (Dec 20), the repo submitted as a project through their link form; don't submit it again.
+Console.dev (Dec 20), emailed to hello@console.dev as a tool submission. Python Weekly and TLDR AI have no public
+way to submit; skipped. Changelog News takes submissions after you sign in: https://changelog.com/news/submit
+24 Pull Requests (Dec 20), customs suggested as a project and listed: https://24pullrequests.com/projects
+Up for Grabs (Dec 20), pull request adding customs: https://github.com/up-for-grabs/up-for-grabs.net/pull/6750.
+Delete the HedayatFarahi/up-for-grabs.net fork once it is merged or closed.
+Later, once customs qualifies: goodfirstissue.dev (needs 10 contributors) and awesome-for-beginners (needs an
+established repo).
 OpenCode Discord conversations (Dec 20): burhan (opc-compact) replied with feedback and suggested Open WebUI; you
 promised a note on the two copies of customs.py and a look at Open WebUI. A direct message to jiajiamomomo
 (OpenCode TOC). A reply to Alienhead.dev (opencode-orc) waits in the message box for Dec 21.
