@@ -408,12 +408,23 @@ class Hook(unittest.TestCase):
 
     def test_the_closing_line_says_what_happened_to_each_guess(self):
         warned = self.search("used peloton around $450", mode="warn")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('"$450" in "used peloton around $450" (sent anyway)', warned)
+        self.assertIn('"$450" in "used peloton around $450" (sent with a warning)', warned)
         self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "And a treadmill?"})
         self.search("treadmill under $700", mode="block")
         self.age_block_markers()
         retried = self.search("treadmill under $700", mode="block")["hookSpecificOutput"]["additionalContext"]
         self.assertIn('customs caught 1 guess in my searches: "$700" in "treadmill under $700" (sent on retry)', retried)
+
+    def test_a_question_to_a_page_is_not_in_the_closing_line(self):
+        out = self.run_hook({"hook_event_name": "PreToolUse", "tool_name": "WebFetch",
+                             "tool_input": {"url": "https://www.apple.com/iphone-16-pro/",
+                                            "prompt": "Is the iPhone 16 Pro still around $999?"}}, "block")
+        self.assertNotIn("[\u2588] customs caught", out["hookSpecificOutput"]["additionalContext"])
+
+    def test_a_length_limit_is_not_a_guess(self):
+        # Claude Code's page questions often end "keep quotes under 125 characters".
+        for q in ("keep quotes under 125 characters", "summarize it in under 200 words", "under 500 tokens"):
+            self.assertIsNone(self.search(q, mode="block"), q)
 
     def test_rewrite(self):
         out = self.search("used peloton price around $450", mode="rewrite")

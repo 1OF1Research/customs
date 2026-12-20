@@ -88,6 +88,10 @@ MAG_COUNT_AFTER = re.compile(
     r"^[\s-]*(?:tokens?|context|ctx|param(?:eter)?s?|words?|chars?|characters?|requests?|calls?|queries|rows?|"
     r"records?|messages?|events?|downloads?|views?|subscribers?|followers?|steps?|(?:white\s+|yellow\s+|rose\s+)?gold|race|run|runs|miles?|mi|km|kwh)\b",
     re.I)
+# A length limit for writing ("keep quotes under 125 characters", "in under 200 words") is an
+# instruction to the reader of a page, never a guess about what is being searched for.
+TEXT_LENGTH_AFTER = re.compile(
+    r"^[\s-]*(?:chars?|characters?|words?|tokens?|sentences?|lines?|paragraphs?|bullets?|bullet\s+points?)\b", re.I)
 # ...or sizes a model: "fine-tuning 7B LoRA cost", "Llama 70B inference price".
 ML_QUERY = re.compile(
     r"\b(?:llms?|models?|lora|qlora|fine-?tun\w*|inference|gpus?|vram|params?|parameters|weights|gguf|"
@@ -246,6 +250,8 @@ def find_numbers(text):
             continue  # a date
         if not has_unit and not upper and (COUNT_BEFORE.search(before) or COUNT_AFTER.search(after)):
             continue  # a list size ("$800-1000 best" is the end of a range)
+        if not has_unit and TEXT_LENGTH_AFTER.search(after):  # "13 trillion tokens" is a claim, not a limit
+            continue  # a length limit: "under 125 characters", "in under 200 words"
 
         mult = MAGNITUDE.get(mag, 1.0)
         counted = bool(QUANTITY_AFTER.search(after) or MAG_COUNT_AFTER.search(after))
@@ -1678,6 +1684,11 @@ def merge_guesses(*lists):
     return [[g, q, a] for g, (q, a) in out.items()]
 
 
+# What happened to each caught search, in words anyone reading the answer understands.
+CLOSING_ACTION = {"blocked": "not sent", "warned": "sent with a warning", "rewritten": "sent without it",
+                  "allowed-on-retry": "sent on retry"}
+
+
 def closing_line(guesses):
     """The line the agent ends its answer with: written by customs, so the count is exact.
     Each guess is shown with the search it was in, so the reader sees what happened."""
@@ -1687,7 +1698,7 @@ def closing_line(guesses):
     def one(g, q, a):
         q = " ".join(q.split())
         q = q if len(q) <= 70 else q[:67].rstrip() + "..."
-        what = ' (%s)' % ACTION[a] if a in ACTION else ""  # the same words as customs report
+        what = ' (%s)' % CLOSING_ACTION[a] if a in CLOSING_ACTION else ""
         return ('"%s" in "%s"' % (g, q) if q else '"%s"' % g) + what
     shown = "; ".join(one(*i) for i in items[:3]) + ("; and %d more" % (n - 3) if n > 3 else "")
     return "[\u2588] customs caught %d %s in my searches: %s" % (n, "guess" if n == 1 else "guesses", shown)
@@ -1787,7 +1798,9 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
                 },
             }
 
-    caught_now = [[f["text"], c[1], action] for c in flagged for f in c[2]] if flagged and mode != "observe" else []
+    # Searches only: a question to a page is never stopped, and its long prompt would only confuse the line.
+    caught_now = [[f["text"], c[1], action] for c in flagged for f in c[2] if not f.get("reading")] \
+        if flagged and mode != "observe" else []
     if caught_now:
         # Every guess caught since the user's last question, the parallel searches' too.
         fresh = read_json(state_path(sid), {})

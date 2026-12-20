@@ -2,6 +2,11 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- The closing customs line lists web searches only, not the questions an agent asks a page (customs never stops those), and says "sent with a warning" instead of "sent anyway" in warn mode.
+- A length limit is not a guess: "keep quotes under 125 characters" or "in under 200 words", which Claude Code writes into its questions to a page, no longer count as amounts.
+
 ## 0.4.9 — 2026-12-20
 
 - Grok Build, xAI's coding CLI: `customs install` adds customs' hook in `~/.grok/hooks/customs.json`, so every `web_search`, `web_fetch` and MCP search is checked, in block, warn and rewrite mode, and `customs doctor` tests it. Grok cuts the reason a stopped search gives the model at about 250 characters, so that reason is short, and the rest, with the customs line, comes with the next search result. Grok also runs Claude Code's hooks from `~/.claude/settings.json`; that copy steps aside once Grok has its own, so each search is checked once. A Grok subagent's task, which Grok's model writes, doesn't count as the user's words: it can carry the model's own guess.
