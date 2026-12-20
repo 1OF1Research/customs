@@ -28,6 +28,6 @@ It's a pilot (evals so far on Claude models only), so misses and false alarms fr
 **Want to help grow it?** I'm looking for contributors. Jump in, whether that's an idea, a fix or support for a new agent.
 Repo: [github.com/HedayatFarahi/customs](<https://github.com/HedayatFarahi/customs>)
 
-Here it is catching a guess live, in a real Claude Code session 👇
+Here it is catching a guess live, in a real Claude Code session:
 
 ---
