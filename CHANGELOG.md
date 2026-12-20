@@ -2,7 +2,7 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.16 — 2026-12-20
 
 - `customs uninstall` removes the `~/.grok` folder when customs made it for Grok Build's hook and nothing else is in it. Before, an empty `.grok/hooks` was left behind.
 
