@@ -1,8 +1,8 @@
 # OpenCode Discord post (ready to paste)
 
 Join at https://opencode.ai/discord, read the pinned rules, and post once in the channel for sharing projects
-or plugins. Copy everything between the lines. Discord shows the `diff` box with the guessed search in red, and
-turns the repo link into a GitHub card; the `<...>` around Shapiro's link stops a second card.
+or plugins. Copy everything between the lines. Discord shows the `diff` box with the guessed search in red. The `<...>`
+around both links stops Discord's preview cards, which made the end of the post look like an ad.
 
 ---
 
@@ -25,6 +25,6 @@ I asked Claude Code (Fable 5.2) for budget noise-cancelling headphones, then loo
 It's a pilot (evals so far on Claude models only), so misses and false alarms from OpenCode users are the most useful feedback.
 
 **Want to help grow it?** I'm looking for contributors. Jump in, whether that's an idea, a fix or support for a new agent.
-Repo: https://github.com/HedayatFarahi/customs
+Repo: <https://github.com/HedayatFarahi/customs>
 
 ---
