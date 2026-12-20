@@ -20,9 +20,9 @@ After reading Dan Shapiro's post on search smuggling, I went back and checked wh
 
 And looked at the search, not the answer:
 
-![Claude Code: asked for budget noise-cancelling headphones, Claude Sonnet searches "best budget noise cancelling headphones under $100 2026"](https://raw.githubusercontent.com/HedayatFarahi/customs/main/docs/launch/search.png)
+![Claude Code with Fable 5.2: asked for budget noise-cancelling headphones, it searches "best cheap noise cancelling headphones under $100 2026 tested review"](https://raw.githubusercontent.com/HedayatFarahi/customs/main/docs/launch/search.png)
 
-I never said $100. I ran it 8 times, on Claude Haiku and Sonnet, and all 8 runs searched with "under $100". I saw the same habit in other agents too.
+I never said $100. That was Fable 5.2, and it wasn't alone: I ran the same question 8 more times on Claude Haiku and Sonnet, and all 8 searched with "under $100". I saw the same habit in other agents too.
 
 The sources it found were real. But the search was already leaning toward a number the agent made up, so the answer could only confirm it.
 
