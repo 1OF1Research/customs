@@ -25,6 +25,10 @@ Hugging Face forum, Show and Tell (Dec 20): https://discuss.huggingface.co/t/cat
 OpenCode Discord, #community-projects (Dec 20), with the session GIF attached: https://discord.com/channels/1391832426048651334/1446438298326401124/1584241601763348500. Don't post it there again.
 Hashnode (Dec 20), the dev.to article republished with dev.to as the canonical URL: https://hedayat.hashnode.dev/i-asked-claude-for-cheap-headphones-it-searched-under-100-i-never-said-100
 Bluesky (Dec 20), a two-post thread with the search image and Shapiro's research card: https://bsky.app/profile/hedayatfarahi.bsky.social/post/3n54h3nz7jc26
+PyCoder's Weekly (Dec 20), the repo submitted as a project through their link form; don't submit it again.
+OpenCode Discord conversations (Dec 20): burhan (opc-compact) replied with feedback and suggested Open WebUI; you
+promised a note on the two copies of customs.py and a look at Open WebUI. A direct message to jiajiamomomo
+(OpenCode TOC). A reply to Alienhead.dev (opencode-orc) waits in the message box for Dec 21.
 
 - [ ] **One weekday, all on the same day** (stars arriving together is what GitHub Trending counts):
   - 8–10 am US Eastern: the X thread ([`x-thread.md`](launch/x-thread.md)) on your own profile, then LinkedIn
