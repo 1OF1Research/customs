@@ -321,13 +321,12 @@ Every command and option: `customs help`.
 
 ## Contributing
 
-customs is one Python file with no dependencies.
+customs has one job: keep an agent from searching for its own guesses. Help it do that job better and in more
+places. Small fixes and big ones are equally welcome.
 
-- **Add your agent:** [the guide](CONTRIBUTING.md#add-your-agent)
+- **Start anywhere:** [issues ready to pick up](https://github.com/HedayatFarahi/customs/contribute), or [open an issue](https://github.com/HedayatFarahi/customs/issues/new/choose) with an idea
 - **Report a mistake:** [a false alarm](https://github.com/HedayatFarahi/customs/issues/new?template=false-alarm.yml) or [a missed guess](https://github.com/HedayatFarahi/customs/issues/new?template=missed-guess.yml)
-- **Label searches** for the benchmark: [bench/](bench/)
-
-Next on the list: GitHub Copilot CLI and Cursor, more models in the benchmark, and a check for poisoned sources.
+- **Find your way around:** [CONTRIBUTING.md](CONTRIBUTING.md). customs is one Python file with no dependencies.
 
 If customs caught a guess for you, a ⭐ helps others find it.
 

@@ -1,6 +1,10 @@
 # Contributing
 
-Thanks for helping. Four ways to contribute, from easiest to hardest:
+customs grows with the people who use it, toward one goal: an agent's searches carry only what the user said
+and what its sources say. Anything that moves it toward that goal is welcome, including ideas nobody has listed
+yet. For a big change, open an issue first so we can talk it through.
+
+A few ways to start, from easiest to hardest:
 
 1. **Share your score.** Run `customs report --share` after a week of normal use. It opens an issue with three numbers and nothing else; once a maintainer has looked at it, they go on the [community leaderboard](https://hedayatfarahi.github.io/customs/community.html).
 2. **Report a wrong call.** If customs [caught something it shouldn't](../../issues/new?template=false-alarm.yml), or [missed a guess](../../issues/new?template=missed-guess.yml), the issue form asks for the search and what you asked. Each report becomes a regression test.
