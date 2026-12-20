@@ -9,8 +9,9 @@ or plugins. Copy everything between the lines. The search is a quote with the pr
 **I made customs, a free open source tool that stops your AI agent from searching for prices you never gave.**
 Works in OpenCode (as a plugin), Claude Code, Codex, Gemini CLI and Grok Build.
 
-I asked Claude Code (Fable 5.2) for budget noise-cancelling headphones, then looked at what it **searched for**:
-> best cheap noise cancelling headphones **under $100** 2026 tested review
+I tested Claude Code (Fable 5.2):
+> **I asked:** What are good budget noise-cancelling headphones right now? Research it on the web.
+> **It searched:** best cheap noise cancelling headphones __**under $100**__ 2026 tested review
 
 **I never said $100.** All 16 of my runs on this question, across four Claude models, did the same. Dan Shapiro found it in 579 of 1,075 runs across 11 models from OpenAI, Anthropic and Google: <https://www.danshapiro.com/blog/2026/12/search-smuggling/>
 
