@@ -114,3 +114,28 @@ class PluginStepsAside(unittest.TestCase):
     def test_beside_the_installed_hook_it_steps_aside(self):
         hook = '{"hooks": {"PreToolUse": [{"hooks": [{"command": "python ~/.customs/customs.py hook"}]}]}}'
         self.assertEqual(self.run_plugin_hook(hook).strip(), "")
+
+
+class OldPluginCopies(unittest.TestCase):
+    """A customs plugin from before 0.4.7 doesn't step aside for customs' own hook: customs names it."""
+
+    def copies(self, version):
+        import sys, tempfile  # noqa: E401
+        from unittest import mock
+        sys.path.insert(0, ROOT)
+        import customs
+        with tempfile.TemporaryDirectory() as home:
+            meta = os.path.join(home, ".claude", "plugins", "synced", "abc_def", "customs", ".claude-plugin")
+            os.makedirs(meta)
+            with open(os.path.join(meta, "plugin.json"), "w", encoding="utf-8") as f:
+                json.dump({"name": "customs", "version": version}, f)
+            with mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
+                return customs._customs_plugins(), customs._old_plugins()
+
+    def test_an_old_synced_copy_is_named(self):
+        found, old = self.copies("0.4.3")
+        self.assertEqual(found, [("customs@synced", "0.4.3")])
+        self.assertEqual(old, [("customs@synced", "0.4.3")])
+
+    def test_a_current_copy_is_fine(self):
+        self.assertEqual(self.copies("0.4.11")[1], [])

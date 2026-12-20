@@ -2,6 +2,10 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- `customs install` and `customs doctor` spot a customs plugin from before 0.4.7, such as one claude.ai synced into Claude Code and hasn't updated, which shows each catch twice (the second one saying "sent on retry"), and give the command to turn it off.
+
 ## 0.4.11 — 2026-12-20
 
 - The customs note at the end of an answer is a heading and one line per guess, with the search shown as code and what happened to it:

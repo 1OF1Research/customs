@@ -3917,9 +3917,37 @@ def _plugin_installed():
     plugins = os.path.join(os.path.expanduser("~"), ".claude", "plugins", "installed_plugins.json")
     try:
         with open(plugins, encoding="utf-8") as f:
-            return '"customs@' in f.read()
+            if '"customs@' in f.read():
+                return True
     except OSError:
-        return False
+        pass
+    return bool(_customs_plugins())
+
+
+def _customs_plugins():
+    """(plugin id, version) of each copy of the customs plugin Claude Code keeps: installed from a
+    marketplace, or synced from claude.ai (added there, it turns on in Claude Code too)."""
+    import glob
+    root = os.path.join(os.path.expanduser("~"), ".claude", "plugins")
+    found = []
+    for pattern, market in ((os.path.join(root, "synced", "*", "customs"), lambda d: "synced"),
+                            (os.path.join(root, "cache", "*", "customs", "*"), lambda d: d.split(os.sep)[-3])):
+        for d in glob.glob(pattern):
+            meta = read_json(os.path.join(d, ".claude-plugin", "plugin.json"), {})
+            if isinstance(meta, dict) and meta.get("name") == "customs":
+                found.append(("customs@" + market(d), str(meta.get("version") or "")))
+    return found
+
+
+def _old_plugins():
+    """Copies from before 0.4.7, which don't step aside for customs' own hook: with both, each
+    catch shows twice, and the second one says "sent on retry"."""
+    def ver(v):
+        try:
+            return tuple(int(x) for x in v.split(".")[:3])
+        except ValueError:
+            return (0,)
+    return [(pid, v) for pid, v in _customs_plugins() if ver(v) < (0, 4, 7)]
 
 
 def _agent_files():
@@ -4187,7 +4215,12 @@ def install(project=None, uninstall=False, command=None, everything=False, dry_r
         target = os.path.realpath(script or __file__)
         if not command and not os.path.normcase(target).startswith(os.path.normcase(os.path.realpath(home_dir()))):
             out.append("  " + s.dim("the hook runs %s: keep that file where it is" % _shown(target)))
-        if _plugin_installed():
+        old = _old_plugins()
+        if old:
+            pid, v = old[0]
+            out += ["  " + s.bold("!") + "     an old customs plugin (%s, %s) also runs, so each catch shows twice" % (v, pid),
+                    "        turn it off:  " + s.bold("claude plugin disable %s" % pid)]
+        elif _plugin_installed():
             out.append("  " + s.dim("note") + "  the customs plugin is installed too; it steps aside for this hook, "
                        "so each search is checked once")
         out += note
@@ -4527,9 +4560,13 @@ def doctor():
                 row(ok, label, "on, and it caught a test guess" + (s.dim(where) if len(setups) > 1 else ""))
     if plugin:
         wired += 1
-        if any(c[1] for c in checks if c[0] == "claude-code"):
-            row(warn_, "plugin", "customs is set up twice in Claude Code (settings and the plugin)",
-                "%s uninstall, or: claude plugin uninstall customs@customs" % name)
+        old = _old_plugins()
+        if old and any(c[1] for c in checks if c[0] == "claude-code"):
+            pid, v = old[0]
+            row(warn_, "plugin", "an old copy (%s, %s) also runs, so each catch shows twice" % (v, pid),
+                "claude plugin disable %s" % pid)
+        elif any(c[1] for c in checks if c[0] == "claude-code"):
+            row(ok, "plugin", "installed too; it steps aside for the hook, so each search is checked once")
         else:
             row(ok, "plugin", "installed in Claude Code")
     if not wired and not broken:
