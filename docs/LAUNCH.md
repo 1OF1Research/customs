@@ -31,6 +31,7 @@ way to submit; skipped. Changelog News takes submissions after you sign in: http
 24 Pull Requests (Dec 20), customs suggested as a project and listed: https://24pullrequests.com/projects
 Up for Grabs (Dec 20), pull request adding customs: https://github.com/up-for-grabs/up-for-grabs.net/pull/6750.
 Delete the HedayatFarahi/up-for-grabs.net fork once it is merged or closed.
+CodeTriage (Dec 20), customs added; developers who subscribe get one of its open issues a day: https://www.codetriage.com/HedayatFarahi/customs
 Later, once customs qualifies: goodfirstissue.dev (needs 10 contributors) and awesome-for-beginners (needs an
 established repo).
 OpenCode Discord conversations (Dec 20): burhan (opc-compact) replied with feedback and suggested Open WebUI; you
