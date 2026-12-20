@@ -6,7 +6,7 @@ around both links stops Discord's preview cards, which made the end of the post 
 
 ---
 
-**customs: stops your AI agent from searching for prices you never gave**
+**I made customs, a free, open-source tool that stops your AI agent from searching for prices you never gave.**
 Works in OpenCode (as a plugin), Claude Code, Codex, Gemini CLI and Grok Build.
 
 I asked Claude Code (Fable 5.2) for budget noise-cancelling headphones, then looked at what it **searched for**:
