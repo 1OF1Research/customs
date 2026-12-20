@@ -1,7 +1,8 @@
 # OpenCode Discord post (ready to paste)
 
-Join at https://opencode.ai/discord, read the pinned rules, and post once in the channel for sharing projects
-or plugins. Copy everything between the lines. The search is a quote with the price in bold, which reads well on phones too
+Join at https://opencode.ai/discord and post once in #community-projects (the rules say personal projects go
+there). Copy everything between the lines, and attach `docs/launch/session.gif` to the same message: Discord shows it
+under the text. The search is a quote with the price in bold, which reads well on phones too
 (Discord's phone app doesn't colour `diff` boxes). The `<...>` around both links stops Discord's preview cards, which made the end of the post look like an ad.
 
 ---
@@ -26,5 +27,7 @@ It's a pilot (evals so far on Claude models only), so misses and false alarms fr
 
 **Want to help grow it?** I'm looking for contributors. Jump in, whether that's an idea, a fix or support for a new agent.
 Repo: [github.com/HedayatFarahi/customs](<https://github.com/HedayatFarahi/customs>)
+
+Here it is catching a guess live, in a real Claude Code session 👇
 
 ---
