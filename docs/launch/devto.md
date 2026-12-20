@@ -63,11 +63,11 @@ At the end of its answer, the agent lists what customs caught, so you see it too
 
 ## Install
 
-**1. Paste this into your agent** (Claude Code, Codex, Gemini CLI, OpenCode or Grok Build):
+**1. Paste this into your agent** (Claude Code, Codex, Gemini CLI, OpenCode or Grok Build). It reads the install guide, then asks to run the installer: allow it.
 
 > Install customs by following https://github.com/HedayatFarahi/customs/blob/main/INSTALL.md
 
-**2. Say yes** when it asks to run the installer.
+**2. Restart your agent.** From then on, every web search is checked.
 
 **3. Ask it a price question,** like the headphones one. If it guesses, customs stops the search, and the answer ends with the note above.
 
