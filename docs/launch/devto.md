@@ -55,13 +55,9 @@ Before any web search goes out, customs compares it with what you said and what 
 - A number you gave, or one from a page the agent read: it was given, so it stays.
 - Years, "top 10", model names and version numbers: left alone.
 
-Here it is on four example searches (`customs demo`):
-
-![customs demo: four searches. "under $100", "overpriced" and "€85,000" are caught as guesses nobody gave; "€85,000" stays when the user gave it](https://raw.githubusercontent.com/HedayatFarahi/customs/main/docs/launch/catch.png)
-
 When a search is caught, the search is stopped and the agent gets the reason, plus a clean query to run instead. Here's a real Claude Code session with Fable 5.2, asked what hourly rate puts a Seattle therapist at the 95th percentile:
 
-![Replay of a real Claude Code session: Fable 5.2 searches "Seattle therapist fee $300 per session", customs stops it because "$300" is an amount nobody gave, and Fable runs the suggested search](https://raw.githubusercontent.com/HedayatFarahi/customs/main/docs/demo.gif)
+![Replay of a real Claude Code session: Fable 5.2 searches "Seattle therapist fee $300 per session", customs stops it because "$300" is an amount nobody gave, and Fable runs the suggested search](https://raw.githubusercontent.com/HedayatFarahi/customs/main/docs/launch/session.gif)
 
 Fable ran the suggested search, and its answer said: "customs stopped the $300 I added to one search query, so I searched without it."
 

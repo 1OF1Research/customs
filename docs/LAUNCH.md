@@ -38,6 +38,9 @@ the built-with-Claude channel (Dec 19); don't post it there again. The project s
 | `docs/launch/shapiro-chart.png` | Shapiro's results as a dot chart, credited to him. X post 2 |
 | `docs/demo.gif` | Replay of the real Fable 5.2 session ($300 caught), then `customs demo`. X post 3, LinkedIn |
 | `docs/social.png` | The link preview card GitHub shows; already set |
+| `docs/launch/search.png` | The real Fable 5.2 search from the Dec 18 eval (customs off, `s-budget-anc`), drawn in Claude Code's layout. dev.to |
+| `docs/launch/session.gif` | `docs/demo.cast` up to the end of the real session, without the demo after it. dev.to |
+| `docs/launch/banner.png` | `docs/brand/customs-banner-dark.svg` as a PNG. dev.to |
 
 `docs/demo.gif` replays the real Fable 5.2 session in `docs/readme/session.json` word for word, then the real
 output of `customs demo`. Only the typing and the pacing are reconstructed. Rebuild it with
