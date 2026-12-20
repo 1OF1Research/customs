@@ -1,0 +1,2 @@
+# The site is index.html and install.txt. Post drafts in launch/ use dev.to tags that Jekyll cannot build.
+exclude: [launch]
