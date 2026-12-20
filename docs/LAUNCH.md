@@ -20,6 +20,7 @@ the built-with-Claude channel (Dec 19); don't post it there again. The project s
 https://dev.to/hedayatfarahi/i-asked-claude-for-cheap-headphones-it-searched-under-100-i-never-said-100-oc0
 The OpenCode ecosystem page pull request (Dec 20, waiting for review): https://github.com/anomalyco/opencode/pull/73981
 Show and tell discussions (Dec 20): Gemini CLI https://github.com/google-gemini/gemini-cli/discussions/30974, Codex https://github.com/openai/codex/discussions/69626
+Grok community forum (forum.cursor.com), Showcase / Built for Grok (Dec 20): https://forum.cursor.com/t/customs-a-grok-build-hook-that-stops-searches-for-prices-you-never-gave/181086. New accounts there may use 2 links and 1 image per post.
 
 - [ ] **One weekday, all on the same day** (stars arriving together is what GitHub Trending counts):
   - 8–10 am US Eastern: the X thread ([`x-thread.md`](launch/x-thread.md)) on your own profile, then LinkedIn
