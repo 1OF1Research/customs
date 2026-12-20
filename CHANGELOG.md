@@ -2,6 +2,10 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- The skill adds the customs note only when it kept a guess out of a search, as the hook does. Before, a clean answer ended with "customs: no guesses in my searches", which said nothing most of the time.
+
 ## 0.4.12 — 2026-12-20
 
 - The message under a caught search starts with what customs did ("customs stopped this search", "flagged", "rewrote"), then the guess, then what happens next ("Searching instead: …").
