@@ -171,6 +171,18 @@ class GrokInstall(unittest.TestCase):
         self.assertFalse(os.path.exists(self.hooks))
         self.assertTrue(os.path.exists(theirs))
 
+    def test_uninstall_removes_the_grok_folder_customs_made(self):
+        bin_dir = os.path.join(self.home, "bin")  # Grok on PATH, no ~/.grok yet
+        os.makedirs(bin_dir)
+        exe = os.path.join(bin_dir, "grok.cmd" if os.name == "nt" else "grok")
+        with open(exe, "w") as f:
+            f.write("@echo off\n" if os.name == "nt" else "#!/bin/sh\n")
+        os.chmod(exe, 0o755)
+        self.env["PATH"] = bin_dir + os.pathsep + self.env["PATH"]
+        self.run_customs("install")
+        self.assertTrue(os.path.exists(self.hooks))
+        self.run_customs("uninstall", "--all")
+        self.assertFalse(os.path.exists(os.path.join(self.home, ".grok")))
 
 if __name__ == "__main__":
     unittest.main()

@@ -3522,7 +3522,10 @@ def _grok_hook_installed():
 
 def grok_install(uninstall=False, dry_run=False, script=None):
     """Add (or remove) customs' hooks in ~/.grok/hooks/customs.json. Returns what happened, or None."""
-    return _json_hooks_install("grok", grok_hooks_path(), lambda: grok_hooks(script), uninstall, dry_run)
+    result = _json_hooks_install("grok", grok_hooks_path(), lambda: grok_hooks(script), uninstall, dry_run)
+    if uninstall and not dry_run:
+        _rmdir(os.path.dirname(os.path.dirname(grok_hooks_path())))  # ~/.grok, only if empty: customs made it
+    return result
 
 
 def codex_home():
