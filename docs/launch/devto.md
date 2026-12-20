@@ -4,7 +4,7 @@ On dev.to: Create Post. Paste the title into the title field, the tags into the 
 under "Article" into the body. The pictures load from the GitHub repo, so nothing needs uploading. Check every
 number against docs/LAUNCH.md ("Facts") on the day.
 
-**Title:** Your AI agent is searching for prices you never gave it
+**Title:** I asked Claude for cheap headphones. It searched "under $100". I never said $100.
 
 **Tags:** ai, opensource, claude, programming
 
