@@ -17,13 +17,12 @@ Works with any agent.
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-0A0A0A?style=flat-square" alt="License: Apache-2.0"></a>
 </p>
 
-<p>
-  <a href="#install"><img src="https://cdn.simpleicons.org/claude" height="20" align="top" alt=""></a>&nbsp;<b>Claude Code</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/codex-logo-dark.svg"><img src="docs/readme/codex-logo-light.svg" height="20" align="top" alt=""></picture></a>&nbsp;<b>Codex</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#install"><img src="https://cdn.simpleicons.org/googlegemini" height="20" align="top" alt=""></a>&nbsp;<b>Gemini CLI</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.simpleicons.org/opencode/FFFFFF"><img src="https://cdn.simpleicons.org/opencode" height="20" align="top" alt=""></picture></a>&nbsp;<b>OpenCode</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/grok-logo-dark.svg"><img src="docs/readme/grok-logo-light.svg" height="20" align="top" alt=""></picture></a>&nbsp;<b>Grok Build</b>
-</p>
+<a href="#install"><picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/agents-mobile-dark.svg">
+    <source media="(max-width: 600px)" srcset="docs/readme/agents-mobile-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/agents-dark.svg">
+    <img src="docs/readme/agents-light.svg" width="632" alt="Claude Code, Codex, Gemini CLI, OpenCode, Grok Build">
+</picture></a>
 
 Sets itself up in each of them: **[install in one line](#install)**.<br>
 <sub>Any other agent: <a href="#use-it-in-your-own-agent">add one line of code</a>. Claude, Gemini and Grok chats: <a href="#claude-chat">the customs skill</a>.</sub>
