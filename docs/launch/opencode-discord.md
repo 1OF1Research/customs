@@ -22,6 +22,8 @@ I asked Claude Code (Fable 5.2) for budget noise-cancelling headphones, then loo
 `Install customs by following https://github.com/HedayatFarahi/customs/blob/main/INSTALL.md`
 
 It's a pilot (evals so far on Claude models only), so misses and false alarms from OpenCode users are the most useful feedback.
+
+**Want to help build it?** I'm looking for contributors. There are issues ready to pick up: new agents, catching loaded words in other languages, and hand-labeling real searches to check the numbers: <https://github.com/HedayatFarahi/customs/contribute>
 Repo: https://github.com/HedayatFarahi/customs
 
 ---
