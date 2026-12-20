@@ -4,9 +4,9 @@ On dev.to: Create Post. Paste the title into the title field, the tags into the 
 under "Article" into the body. The pictures load from the GitHub repo, so nothing needs uploading. Check every
 number against docs/LAUNCH.md ("Facts") on the day.
 
-**Title:** Your AI agent searches for its own guesses. Here's how to catch it
+**Title:** Your AI agent is searching for prices you never gave it
 
-**Tags:** ai, opensource, claude, llm
+**Tags:** ai, opensource, claude, programming
 
 **Cover image (optional):** https://raw.githubusercontent.com/HedayatFarahi/customs/main/docs/social.png
 
