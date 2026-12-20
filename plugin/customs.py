@@ -1982,6 +1982,111 @@ CODEX_HANDLERS = {
 }
 
 
+# ---- Grok Build: Claude Code's events and reply format (docs.x.ai/build/features/hooks). Grok sends
+# Claude's field names (tool_name, session_id) beside its own camelCase ones. Web search is web_search
+# {"query"}, fetch is web_fetch {"url"}, an MCP tool is <server>__<tool>. Its transcript holds no tool
+# results, so the results that ground a number come from PostToolUse.
+GROK_TOOLS = {"web_search": "WebSearch", "web_fetch": "WebFetch"}
+
+
+def _from_grok(inp):
+    return isinstance(inp.get("hookEventName"), str) and "sessionId" in inp
+
+
+def _grok_tool(tool):
+    if tool in GROK_TOOLS:
+        return GROK_TOOLS[tool]
+    mcp = tool if tool.startswith("mcp__") else "mcp__" + tool if "__" in tool else ""
+    return mcp if mcp and re.match(HOOK_MATCHER, mcp) else None
+
+
+def _grok_event(inp):
+    """Grok's event in Claude's field names. Its transcript is in another format: not read."""
+    return dict(inp, tool_name=inp.get("tool_name") or inp.get("toolName") or "",
+                tool_input=inp.get("tool_input") or inp.get("toolInput") or {},
+                session_id=inp.get("session_id") or inp.get("sessionId"), transcript_path=None)
+
+
+def handle_grok_pretooluse(inp, cfg):
+    inp = _grok_event(inp)
+    tool = inp["tool_name"]
+    name = _grok_tool(tool)
+    if not name:
+        return None
+    out = handle_pretooluse(dict(inp, tool_name=name, tool_label="web search" if name == "WebSearch" else tool),
+                            cfg, agent="Grok")
+    if not out:
+        return None
+    if out.get("systemMessage"):
+        out["systemMessage"] = re.sub(r"\033\[[0-9;]*m", "", out["systemMessage"]).strip()
+    h = out.get("hookSpecificOutput") or {}
+    if h.get("permissionDecision") == "deny":
+        # Grok drops additionalContext on a deny and cuts the reason the model reads at about 250
+        # characters (live run, Dec 20, 2026): the short form there, and the whole note, with the
+        # closing line, rides on the next search result (PostToolUse).
+        note = h.pop("additionalContext", "")
+        h["permissionDecisionReason"] = short_instruction(note or h.get("permissionDecisionReason", ""))
+        st = load_state(inp["session_id"])
+        st.setdefault("pending", {})["grok"] = "About your earlier search: " + note
+        save_state(inp["session_id"], st)
+    return out
+
+
+def handle_grok_posttooluse(inp, cfg):
+    inp = _grok_event(inp)
+    if not _grok_tool(inp["tool_name"]):
+        return None
+    text = " ".join(t for t in _strings(inp.get("toolResult") or inp.get("tool_response")) if t)[:200000]
+    st = load_state(inp["session_id"])
+    note = (st.get("pending") or {}).pop("grok", None)
+    if text:
+        ev = state_evidence(st)
+        ev.add(text, "tool")
+        store_evidence(st, ev)
+    if text or note:
+        save_state(inp["session_id"], st)
+    if note:
+        return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}
+    return None
+
+
+def _grok_session(handler):
+    return lambda inp, cfg: handler(_grok_event(inp), cfg)
+
+
+GROK_EVIDENCE = ("evidence", "words", "user_words", "user_numbers", "choice", "share")
+
+
+def handle_grok_prompt(inp, cfg):
+    """A subagent's prompt is the parent model's text, not the user's: in a live run it carried the
+    parent's own guess ("under about $100-150"). A subagent starts from what its parent session knew."""
+    inp = _grok_event(inp)
+    import hashlib
+    ws = str(inp.get("workspaceRoot") or inp.get("cwd") or "")
+    last = path("state", "grok-main-%s.json" % hashlib.sha1(ws.encode("utf-8", "replace")).hexdigest()[:16])
+    if not (inp.get("subagentType") or inp.get("agent_type")):
+        try:
+            write_json(last, {"session": inp["session_id"]})
+        except (OSError, ValueError):
+            pass
+        return handle_userpromptsubmit(inp, cfg)
+    parent = read_json(last, {})
+    parent = load_state(parent.get("session")) if isinstance(parent, dict) and parent.get("session") else {}
+    st = load_state(inp["session_id"])
+    st.update({k: parent[k] for k in GROK_EVIDENCE if k in parent})
+    st["turn_guesses"] = []
+    save_state(inp["session_id"], st)
+    return None
+
+
+GROK_HANDLERS = {
+    "PreToolUse": handle_grok_pretooluse,
+    "PostToolUse": handle_grok_posttooluse,
+    "UserPromptSubmit": handle_grok_prompt,
+    "SessionEnd": _grok_session(handle_sessionend),
+}
+
+
 HANDLERS = {
     "PreToolUse": handle_pretooluse,
     "UserPromptSubmit": handle_userpromptsubmit,
@@ -2014,10 +2119,17 @@ def run_hook(agent=None):
         raw = sys.stdin.buffer.read() if hasattr(sys.stdin, "buffer") else sys.stdin.read()
         # -sig: an event piped through PowerShell 5.1 starts with a BOM, and must still be checked.
         inp = json.loads(raw.decode("utf-8-sig", "replace") if isinstance(raw, bytes) else raw.lstrip("\ufeff"))
+        if agent != "grok" and isinstance(inp, dict) and _from_grok(inp):
+            # Grok Build also runs Claude Code's hooks from ~/.claude/settings.json: that copy checks
+            # Grok's searches only while Grok has no customs hook of its own, so each is checked once.
+            if _grok_hook_installed():
+                return 0
+            agent = "grok"
         cfg = load_config()
         if cfg["mode"] == "off":
             return 0
-        handler = (CODEX_HANDLERS if agent == "codex" else HANDLERS).get(inp.get("hook_event_name"))
+        handlers = {"codex": CODEX_HANDLERS, "grok": GROK_HANDLERS}.get(agent, HANDLERS)
+        handler = handlers.get(inp.get("hook_event_name"))
         out = handler(inp, cfg) if handler else None
         if out:
             data = json.dumps(out).encode("utf-8")  # ASCII-escaped JSON: safe on any console
@@ -3167,6 +3279,9 @@ AGENTS = (
     {"id": "opencode", "name": "OpenCode", "status": "hook", "detect": "command:opencode|dir:~/.config/opencode",
      "setup": "the same install line, when OpenCode is installed",
      "checked": "Yes, by a plugin: `websearch` and `webfetch`"},
+    {"id": "grok", "name": "Grok Build", "status": "hook", "detect": "command:grok|dir:~/.grok",
+     "setup": "the same install line, then trust the folder when Grok Build asks",
+     "checked": "Yes, by a hook: `web_search`, `web_fetch` and MCP search tools"},
     {"id": "claude-plugin", "name": "Claude Code plugin", "status": "plugin", "detect": "",
      "setup": "`claude plugin marketplace add HedayatFarahi/customs && claude plugin install customs@customs`",
      "checked": "Yes, the same hook"},
@@ -3317,6 +3432,37 @@ def gemini_hooks(script=None):
 def gemini_install(uninstall=False, dry_run=False, script=None):
     """Add (or remove) customs' hooks in Gemini CLI's user settings. Returns what happened, or None."""
     return _json_hooks_install("gemini", gemini_settings_path(), lambda: gemini_hooks(script), uninstall, dry_run)
+
+
+def grok_hooks_path():
+    """customs' own hook file in Grok Build's user hooks folder (GROK_HOME, by default ~/.grok)."""
+    home = os.environ.get("GROK_HOME") or os.path.join(os.path.expanduser("~"), ".grok")
+    return os.path.join(home, "hooks", "customs.json")
+
+
+GROK_MATCHER = HOOK_MATCHER.replace("^(WebSearch|", "^(web_search|web_fetch|WebSearch|", 1)
+
+
+def grok_hooks(script=None):
+    """Grok runs a hook with "args" as one program, no shell, like Claude Code; timeouts are in seconds."""
+    h = exec_handler(script=script, agent="grok")
+    one = lambda t: [dict(h, type="command", timeout=t)]  # noqa: E731
+    return {
+        "PreToolUse": [{"matcher": GROK_MATCHER, "hooks": one(10)}],
+        "PostToolUse": [{"matcher": GROK_MATCHER, "hooks": one(10)}],
+        "UserPromptSubmit": [{"hooks": one(10)}],
+        "SessionEnd": [{"hooks": one(5)}],
+    }
+
+
+def _grok_hook_installed():
+    data = read_json(grok_hooks_path(), None)
+    return bool(_our_hooks(data, "PreToolUse")) if isinstance(data, dict) else False
+
+
+def grok_install(uninstall=False, dry_run=False, script=None):
+    """Add (or remove) customs' hooks in ~/.grok/hooks/customs.json. Returns what happened, or None."""
+    return _json_hooks_install("grok", grok_hooks_path(), lambda: grok_hooks(script), uninstall, dry_run)
 
 
 def codex_home():
@@ -3764,7 +3910,8 @@ def _agent_files():
     """(agent id, name, its file, installer) for the agents set up beside Claude Code."""
     return (("codex", "Codex CLI", os.path.join(codex_home(), "hooks.json"), codex_install),
             ("gemini", "Gemini CLI", gemini_settings_path(), gemini_install),
-            ("opencode", "OpenCode", opencode_plugin_path(), opencode_install))
+            ("opencode", "OpenCode", opencode_plugin_path(), opencode_install),
+            ("grok", "Grok Build", grok_hooks_path(), grok_install))
 
 
 def _failure_fix(result, cmd):
@@ -3787,7 +3934,7 @@ def install(project=None, uninstall=False, command=None, everything=False, dry_r
     here = project and os.path.abspath(project) == os.path.abspath(os.getcwd())
     shown = os.path.join(".", ".claude", "settings.json") if here else _shown(sp)
     brand = s.bold("[█] ") if s.color else ""
-    others = not project  # Codex, Gemini CLI and OpenCode are set up by the user-level install only
+    others = not project  # Codex, Gemini CLI, OpenCode and Grok Build are set up by the user-level install only
 
     def emit(lines):
         text = "\n".join(lines)
@@ -4005,7 +4152,7 @@ def install(project=None, uninstall=False, command=None, everything=False, dry_r
             rows.append(("off", "Claude Code", s.dim("not found; its hook is ready for when you install it"), None))
         later = "hook on, %s mode " % mode + s.dim("· takes effect in new sessions")
         ok_text = {"codex": "hook on, %s mode " % mode + s.dim("· approve it once in Codex: /hooks"),
-                   "gemini": later, "opencode": later}
+                   "gemini": later, "opencode": later, "grok": later}
         for aid, name, _, _ in (_agent_files() if others else ()):
             r = results.get(aid)
             off = hooks_off(aid) if r and not _failed(r) else None
@@ -4256,6 +4403,15 @@ def _agent_checks():
         pass
     out.append(("opencode", oc, {"hook_event_name": "BeforeTool", "tool_name": "websearch",
                                  "tool_input": {"query": DOCTOR_QUERY}, "agent_name": "OpenCode"}))
+    sp, gk = grok_hooks_path(), []
+    for h in _our_hooks(read_json(sp, None), "PreToolUse"):
+        args = h.get("args")
+        gk.append({"sp": sp, "argv": [str(h.get("command", ""))] + [str(a) for a in args]} if isinstance(args, list)
+                  else {"sp": sp, "argv": None, "ours": True, "err": "an old-style customs hook in %s" % _shown(sp),
+                        "fix": "%s install" % cli_name()})
+    out.append(("grok", gk, {"hook_event_name": "PreToolUse", "hookEventName": "pre_tool_use",
+                             "sessionId": "customs-doctor", "tool_name": "web_search",
+                             "tool_input": {"query": DOCTOR_QUERY}}))
     return out
 
 
@@ -4479,8 +4635,8 @@ COMMAND_HELP = {
         "",
         "  --md                as the Markdown table in the README"]),
     "install": ("install [--project DIR] [--dry-run]", [
-        "Sets customs up for every agent it finds: Claude Code, Codex CLI, Gemini CLI",
-        "and OpenCode. Running it again updates it.",
+        "Sets customs up for every agent it finds: Claude Code, Codex CLI, Gemini CLI,",
+        "OpenCode and Grok Build. Running it again updates it.",
         "",
         "  --project DIR       only this project's .claude/settings.json (Claude Code)",
         "  --dry-run           show every file it would change, and change nothing",

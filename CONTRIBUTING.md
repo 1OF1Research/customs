@@ -9,7 +9,7 @@ Thanks for helping. Four ways to contribute, from easiest to hardest:
 
 ## Add your agent
 
-customs works with any agent through `customs check`, but some agents can run it automatically, before every search, through a hook or plugin. Claude Code, Codex CLI, Gemini CLI and OpenCode do today. If your agent has a hook that runs **before a tool call** and can stop it or change its arguments, it can join them.
+customs works with any agent through `customs check`, but some agents can run it automatically, before every search, through a hook or plugin. Claude Code, Codex CLI, Gemini CLI, OpenCode and Grok Build do today. If your agent has a hook that runs **before a tool call** and can stop it or change its arguments, it can join them.
 
 An adapter is small: it translates your agent's hook into one of the event shapes customs already understands, and back. Look at the existing ones in `customs.py`:
 
@@ -19,6 +19,7 @@ An adapter is small: it translates your agent's hook into one of the event shape
 | Codex CLI | `PreToolUse` (web search is the `webrun` tool), `UserPromptSubmit` | `handle_codex_pretooluse`, `codex_install` |
 | Gemini CLI | `BeforeTool`, `AfterTool`, `BeforeAgent` | `handle_gemini_beforetool`, `gemini_install` |
 | OpenCode | a plugin file that sends Gemini's event names | `OPENCODE_PLUGIN`, `opencode_install` |
+| Grok Build | Claude Code's events, its own field names beside Claude's (`web_search`, `web_fetch`) | `handle_grok_pretooluse`, `grok_install` |
 
 To add one:
 

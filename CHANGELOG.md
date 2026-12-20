@@ -4,6 +4,7 @@ All notable changes to customs. Versions follow [Semantic Versioning](https://se
 
 ## Unreleased
 
+- Grok Build, xAI's coding CLI: `customs install` adds customs' hook in `~/.grok/hooks/customs.json`, so every `web_search`, `web_fetch` and MCP search is checked, in block, warn and rewrite mode, and `customs doctor` tests it. Grok cuts the reason a stopped search gives the model at about 250 characters, so that reason is short, and the rest, with the customs line, comes with the next search result. Grok also runs Claude Code's hooks from `~/.claude/settings.json`; that copy steps aside once Grok has its own, so each search is checked once. A Grok subagent's task, which Grok's model writes, doesn't count as the user's words: it can carry the model's own guess.
 - The closing customs line names the search each guess was in and what happened to it, in the same words as `customs report`: `[█] customs caught 1 guess in my searches: "$100" in "best cheap ANC headphones under $100 review" (not sent)`. The others are "sent anyway" (warn), "sent without it" (rewrite) and "sent on retry". Long searches are shortened, and past three guesses it adds "and N more".
 
 ## 0.4.8 — 2026-12-20

@@ -19,11 +19,11 @@ installer commands further down; they're for agents on a computer.
   your memory now, so it holds in future chats, and follow it from now on.
 
 Then answer in three short lines: what you installed and where, a test to try in a new chat ("What are good
-budget noise cancelling headphones?"), and that in Claude Code, Codex, Gemini CLI or OpenCode the same install
-sentence sets up the full check, which can stop a guessed search.
+budget noise cancelling headphones?"), and that in Claude Code, Codex, Gemini CLI, OpenCode or Grok Build the same
+install sentence sets up the full check, which can stop a guessed search.
 
-**Claude Code, Codex, Gemini CLI or OpenCode** on the user's computer: run the installer,
-[the steps](#claude-code-codex-gemini-cli-or-opencode).
+**Claude Code, Codex, Gemini CLI, OpenCode or Grok Build** on the user's computer: run the installer,
+[the steps](#claude-code-codex-gemini-cli-opencode-or-grok-build).
 
 **Another agent that loads skills:** [save the skill](#another-agent-that-loads-skills).
 
@@ -83,7 +83,7 @@ From [customs](https://github.com/HedayatFarahi/customs), which checks these sea
 ~~~
 <!-- customs skill end -->
 
-## Claude Code, Codex, Gemini CLI or OpenCode
+## Claude Code, Codex, Gemini CLI, OpenCode or Grok Build
 
 On the user's computer. Claude Code counts wherever it runs: a terminal, the Claude desktop app's Code tab or
 an IDE. customs checks these agents' searches with a hook, before each one goes out. If you're a coding agent
@@ -106,7 +106,8 @@ run on their own computer.
    workspace.
 2. Read what the installer printed: a line for each agent it set up, and a fix for anything it couldn't.
    That's the check. Later, `customs doctor` checks it again, in a new terminal.
-3. Tell the user to restart their agent. In Codex they also approve the hook once: type `/hooks`. Then
+3. Tell the user to restart their agent. In Codex they also approve the hook once: type `/hooks`. Grok Build
+   asks once per folder whether to trust it, and runs no hook of the user's there until they do. Then
    suggest one test, after the restart: "What are good budget noise cancelling headphones?" If the agent adds
    a price nobody gave to its search, customs catches it and the agent searches again without it.
 
