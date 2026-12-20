@@ -55,21 +55,25 @@ At the end of its answer, the agent lists what customs caught, so you see it too
 
 ```text
 [█] customs caught 1 guess in my searches
-- I added "$100", an amount nobody gave: `best budget noise cancelling headphones under $100`
-  Not sent. Searched instead: `best budget noise cancelling headphones`
+- I added "$100", an amount nobody gave: `best budget headphones under $100`
+  Not sent. Searched instead: `best budget headphones`
 ```
 
 `customs line off` hides that note.
 
 ## Install
 
-Paste this into Claude Code, Codex, Gemini CLI, OpenCode or Grok Build:
+**1. Paste this into your agent** (Claude Code, Codex, Gemini CLI, OpenCode or Grok Build):
 
-```text
-Install customs by following https://github.com/HedayatFarahi/customs/blob/main/INSTALL.md
-```
+> Install customs by following https://github.com/HedayatFarahi/customs/blob/main/INSTALL.md
 
-The agent reads the install guide and asks to run the installer. In Codex, approve the hook once with `/hooks`; in Grok Build, trust the folder when it asks. Any other agent can call `customs check --json` before each search, or `from customs import check` in Python. It's one Python file with no dependencies, no model calls and no network: nothing leaves your machine.
+**2. Say yes** when it asks to run the installer.
+
+**3. Ask it a price question,** like the headphones one. If it guesses, customs stops the search, and the answer ends with the note above.
+
+That's it: one Python file, no dependencies, no model calls and no network. Nothing leaves your machine.
+
+In Codex, approve the hook once with `/hooks`. In Grok Build, trust the folder when it asks. Building your own agent? Call `customs check --json` before each search, or `from customs import check` in Python.
 
 Chat apps like claude.ai, Gemini and Grok can't run hooks, so there customs is a skill instead: the same rule, as instructions the model follows. It can't stop a search the way the hook does, but in a small pilot in Claude Code (4 questions, 4 runs each for Haiku and Sonnet), runs with a guessed amount in a search went from 27 of 32 without the skill to 0 of 32 with it. The install guide covers each chat app.
 
