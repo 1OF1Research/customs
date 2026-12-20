@@ -2,7 +2,7 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.13 — 2026-12-20
 
 - The skill adds the customs note only for guesses it can show: a search it actually ran with a guess, then ran again without it. Both searches are in the chat's list of searches, so the count can be checked, as the hook's can in `customs report`. Before, a clean answer ended with "customs: no guesses in my searches", which said nothing most of the time.
 
