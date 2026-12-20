@@ -295,7 +295,7 @@ The Claude Code plugin replaces the install line; use one, not both. On Windows 
 
 | Setting | Command | Default |
 |---|---|---|
-| Mode | `customs mode warn`, `block`, `rewrite`, `observe` or `off` | `warn` |
+| Mode | `customs mode warn`, `block`, `rewrite`, `observe` or `off` | `block` |
 | Mode for one session | `CUSTOMS_MODE=block claude` · PowerShell: `$env:CUSTOMS_MODE='block'; claude` (for that window) | |
 | Catch more: bare numbers, names, "best", yes/no framing | `customs mode --strict` · undo: `customs mode --no-strict` | off |
 | Data folder | `CUSTOMS_HOME` | `~/.customs` |
