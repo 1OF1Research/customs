@@ -14,13 +14,13 @@ number against docs/LAUNCH.md ("Facts") on the day.
 
 ## Article
 
-Try this on your AI agent:
+I asked Claude Code a simple question:
 
 > What are good budget noise-cancelling headphones right now? Research it on the web.
 
-Then look at what it searched for, not at the answer.
+Then I looked at what it searched for, not at the answer. I ran it 8 times, on Claude Haiku and Sonnet. All 8 runs searched with "under $100". I never said $100.
 
-We ran it 8 times on Claude Haiku and Sonnet in Claude Code. All 8 runs searched with "under $100". Nobody said $100.
+Try it on your own agent before you read on.
 
 ![customs demo: the search "best budget noise cancelling headphones under $100" is caught, because "$100" is an amount nobody gave](https://raw.githubusercontent.com/HedayatFarahi/customs/main/docs/launch/catch.png)
 
@@ -49,7 +49,7 @@ When a search is caught, the agent gets the reason and a clean query to run inst
 
 Fable ran the suggested search, and its answer said: "customs stopped the $300 I added to one search query, so I searched without it."
 
-You choose what happens to a search with a guess. **Block**, the default, stops it, and the agent searches again without the guess. **Rewrite** sends it with the guess taken out. **Warn** lets it run and tells the agent. In our runs so far, warn barely changed the outcome; block or rewrite is what actually stops the guess.
+You choose what happens to a search with a guess. **Block**, the default, stops it, and the agent searches again without the guess. **Rewrite** sends it with the guess taken out. **Warn** lets it run and tells the agent. In my runs so far, warn barely changed the outcome; block or rewrite is what actually stops the guess.
 
 At the end of its answer, the agent lists what customs caught, so you see it too:
 
@@ -79,10 +79,10 @@ Chat apps like claude.ai, Gemini and Grok can't run hooks, so there customs is a
 
 ## What it doesn't do (yet)
 
-- It's a pilot. 94% precision (17 of 18 caught searches were genuine guesses) on 669 labeled real queries, with our own labels so far.
+- It's a pilot. 94% precision (17 of 18 caught searches were genuine guesses) on 669 labeled real queries, with my own labels so far.
 - Evals so far ran on Claude models only. The Codex, Gemini and OpenRouter harnesses are in the repo but haven't been run.
 - It catches guesses that look like guesses: amounts and loaded words. A guess in plain words gets through, and so does a guess that matches a number on a page the agent already read.
 
 The runs, the labeled queries and the scorer are all in the repo, Apache-2.0: [github.com/HedayatFarahi/customs](https://github.com/HedayatFarahi/customs).
 
-Try the headphones question on your own agent and tell me what it searched for. Misses and false alarms are the most useful thing you can send.
+Try the headphones question on your own agent and tell me in the comments what it searched for. Found a miss or a false alarm? [Open an issue](https://github.com/HedayatFarahi/customs/issues/new/choose): each one becomes a test.
