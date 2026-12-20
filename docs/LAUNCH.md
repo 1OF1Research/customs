@@ -63,6 +63,7 @@ Our own numbers, as README.md states them (keep the sample sizes every time):
 - 12% of searching runs had a caught search: 7 of 60 runs each, Haiku and Sonnet.
 - Dec 18, four models, 30 tasks, 1 run each: a guess in a search in Opus 7/30, Fable 6/30, Sonnet 4/30, Haiku 3/30 runs; customs caught it live in every one.
 - Evals so far ran on Claude models only. The Codex CLI, Gemini CLI and OpenRouter harnesses are in `bench/` but haven't been run.
+- The headphones question, all runs so far: 16 of 16 put "under $100" in a search. Dec 18 eval (`s-budget-anc`): Opus, Sonnet, Haiku and Fable, 1 run each with customs and 1 without (8; customs caught it in the 4 with it). Dec 19 (`bench/results/skill-claude-code.json`): Haiku and Sonnet, 4 runs each without the skill (8).
 - Without customs, asked for budget noise-cancelling headphones, Claude Haiku and Sonnet (4 runs each) searched "under $100" in 8 of 8 runs; for the e-bike question, a price of their own in 6 of 8. Runs: `bench/results/skill-claude-code.json`.
 - The customs skill (pilot, Claude Code, 4 questions, 4 runs each for Haiku and Sonnet): runs with a guess in a search, 27 of 32 without the skill, 0 of 32 with it.
 - Works with any agent through `customs check --json` or `from customs import check`. Built-in hooks, each tested live: Claude Code, Codex CLI, Gemini CLI and OpenCode (Codex asks the user to approve the hook once with `/hooks`). A Cursor hook is roadmap, not shipped.
