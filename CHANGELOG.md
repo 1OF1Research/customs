@@ -2,7 +2,7 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.12 — 2026-12-20
 
 - The message under a caught search starts with what customs did ("customs stopped this search", "flagged", "rewrote"), then the guess, then what happens next ("Searching instead: …").
 - The customs note at the end of an answer says, for each guess, what was added and why it is a guess, the search it was in, what happened, and the search run instead: ``- I added "$100", an amount nobody gave: `best cheap ANC headphones under $100` ``, then ``Not sent. Searched instead: `best cheap ANC headphones` ``. The skill writes it the same way.
