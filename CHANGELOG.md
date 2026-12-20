@@ -2,7 +2,7 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.10 — 2026-12-20
 
 - The closing customs line lists web searches only, not the questions an agent asks a page (customs never stops those), and says "sent with a warning" instead of "sent anyway" in warn mode.
 - A length limit is not a guess: "keep quotes under 125 characters" or "in under 200 words", which Claude Code writes into its questions to a page, no longer count as amounts.
