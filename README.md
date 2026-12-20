@@ -163,7 +163,7 @@ customs mode warn      # the search runs, and the agent is told it guessed
 customs mode rewrite   # the guess is taken out, and the search runs
 ```
 
-<sub>Answers end with a short customs note, such as <code>[█] customs caught 1 guess in my searches</code> and <code>- "$100" in `best laptop under $100` (not sent)</code>. To hide it: <code>customs line off</code>. In a chat with the skill, say "stop showing the customs line", or put that in your preferences or custom instructions.</sub>
+<sub>Answers end with a short customs note, such as <code>[█] customs caught 1 guess in my searches</code>, then <code>- I added "$100", an amount nobody gave: `best laptop under $100`</code> and what happened to the search. To hide it: <code>customs line off</code>. In a chat with the skill, say "stop showing the customs line", or put that in your preferences or custom instructions.</sub>
 
 <sub>See the current mode with <code>customs mode</code>. For one session only, start your agent with <code>CUSTOMS_MODE=block</code>. In block mode, if the agent sends the same search again after reading why it was stopped, customs lets that one through with a warning, so a false alarm can't leave the agent stuck; the same search sent twice at once is stopped both times.</sub>
 
