@@ -21,7 +21,8 @@ Works with any agent.
   <a href="#install"><img src="https://cdn.simpleicons.org/claude" height="20" align="top" alt=""></a>&nbsp;<b>Claude Code</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/codex-logo-dark.svg"><img src="docs/readme/codex-logo-light.svg" height="20" align="top" alt=""></picture></a>&nbsp;<b>Codex</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="#install"><img src="https://cdn.simpleicons.org/googlegemini" height="20" align="top" alt=""></a>&nbsp;<b>Gemini CLI</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.simpleicons.org/opencode/FFFFFF"><img src="https://cdn.simpleicons.org/opencode" height="20" align="top" alt=""></picture></a>&nbsp;<b>OpenCode</b>
+  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.simpleicons.org/opencode/FFFFFF"><img src="https://cdn.simpleicons.org/opencode" height="20" align="top" alt=""></picture></a>&nbsp;<b>OpenCode</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/grok-logo-dark.svg"><img src="docs/readme/grok-logo-light.svg" height="20" align="top" alt=""></picture></a>&nbsp;<b>Grok Build</b>
 </p>
 
 Sets itself up in each of them: **[install in one line](#install)**.<br>
@@ -95,7 +96,7 @@ Install customs by following https://github.com/HedayatFarahi/customs/blob/main/
 ```
 
 **3. Restart your agent.** That's it: every web search is now checked.<br>
-<sub>Using Codex? Type <code>/hooks</code> in Codex and approve customs once.</sub>
+<sub>Using Codex? Type <code>/hooks</code> in Codex and approve customs once. Grok Build runs no hook in a folder you haven't trusted: say yes when it asks.</sub>
 
 <a name="claude-chat"></a>**Using a regular Claude chat** (claude.ai, or a chat in the Claude app)? A chat can't run customs' check, but it can use the customs skill: the same rule, as instructions Claude follows. In Claude, click **Plugins** in the sidebar, then **Add → Add marketplace**, type `HedayatFarahi/customs` and install **Customs** (in a chat it adds the skill; the hook part runs only in Claude Code). Skills need code execution on in Settings (**Code execution and file creation**, or **Create and edit files**). Or upload [customs-skill.zip](https://github.com/HedayatFarahi/customs/releases/latest/download/customs-skill.zip) under **Plugins → Add → Upload plugin**.
 
@@ -275,6 +276,7 @@ A pilot on Claude models, not a ranking. Labels were made with Claude; human lab
 | Codex CLI | the same install line, then approve the hook once in Codex: `/hooks` | Yes, by a hook: web search (`webrun`) and MCP search tools |
 | Gemini CLI | the same install line, when Gemini CLI is installed | Yes, by a hook: `google_web_search`, `web_fetch` and MCP search tools |
 | OpenCode | the same install line, when OpenCode is installed | Yes, by a plugin: `websearch` and `webfetch` |
+| Grok Build | the same install line, then trust the folder when Grok Build asks | Yes, by a hook: `web_search`, `web_fetch` and MCP search tools |
 | Claude Code plugin | `claude plugin marketplace add HedayatFarahi/customs && claude plugin install customs@customs` | Yes, the same hook |
 | Your own agent (Python) | `from customs import check` before each search | Yes, wherever your code calls it |
 | Any language (Node, shell, PowerShell) | `customs check --json "<query>" -c "<context>"` | Yes, wherever your code calls it |

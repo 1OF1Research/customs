@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>customs: catches guesses in your AI agent's web searches</title>
-<meta name="description" content="customs catches guesses in your AI agent's web searches before they go out. Works with Claude Code, Codex, Gemini CLI, OpenCode and any agent. Open source, runs locally.">
+<meta name="description" content="customs catches guesses in your AI agent's web searches before they go out. Works with Claude Code, Codex, Gemini CLI, OpenCode, Grok Build and any agent. Open source, runs locally.">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)">
 <meta property="og:title" content="customs: catches guesses in your AI agent's web searches">
-<meta property="og:description" content="Works with Claude Code, Codex, Gemini CLI, OpenCode and any agent. Open source, runs locally.">
+<meta property="og:description" content="Works with Claude Code, Codex, Gemini CLI, OpenCode, Grok Build and any agent. Open source, runs locally.">
 <meta property="og:image" content="https://hedayatfarahi.github.io/customs/social.png">
 <meta property="og:image:width" content="1280"><meta property="og:image:height" content="640"><meta property="og:image:alt" content="customs catches guesses in your AI agent's web searches.">
 <meta name="twitter:image" content="https://hedayatfarahi.github.io/customs/social.png">
@@ -206,7 +206,7 @@ footer img{height:18px;width:auto}
         </button>
         </div>
       </div>
-      <p class="hint" id="hint">Paste it into Claude Code, Codex, Gemini CLI or OpenCode (in the Claude app, use its Code tab), and allow it to run the installer. Then restart your agent.</p>
+      <p class="hint" id="hint">Paste it into Claude Code, Codex, Gemini CLI, OpenCode or Grok Build (in the Claude app, use its Code tab), and allow it to run the installer. Then restart your agent.</p>
     </div>
 
     <div class="agents" aria-label="Sets itself up in">
@@ -214,6 +214,7 @@ footer img{height:18px;width:auto}
       <span><picture><source media="(prefers-color-scheme: dark)" srcset="readme/codex-logo-dark.svg"><img src="readme/codex-logo-light.svg" alt=""></picture>Codex</span>
       <span><img src="https://cdn.simpleicons.org/googlegemini" alt="">Gemini CLI</span>
       <span><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.simpleicons.org/opencode/FFFFFF"><img src="https://cdn.simpleicons.org/opencode" alt=""></picture>OpenCode</span>
+      <span><picture><source media="(prefers-color-scheme: dark)" srcset="readme/grok-logo-dark.svg"><img src="readme/grok-logo-light.svg" alt=""></picture>Grok Build</span>
     </div>
 
     <div class="demo" aria-label="Example: a search with a guess, caught">
@@ -308,7 +309,7 @@ footer img{height:18px;width:auto}
   var RAW = "https://raw.githubusercontent.com/HedayatFarahi/customs/main/";
   var TABS = {
     agent: { rows: [["", "Install customs by following https://github.com/HedayatFarahi/customs/blob/main/INSTALL.md"]],
-             hint: "Paste it into Claude Code, Codex, Gemini CLI or OpenCode (in the Claude app, use its Code tab), and allow it to run the installer. Then restart your agent." },
+             hint: "Paste it into Claude Code, Codex, Gemini CLI, OpenCode or Grok Build (in the Claude app, use its Code tab), and allow it to run the installer. Then restart your agent." },
     unix: { rows: [["$ ", "curl -fsSL " + RAW + "install.sh | sh"]],
             hint: "Paste it into your terminal and press Enter. It sets customs up in every agent it finds." },
     win: { rows: [["PS> ", "irm " + RAW + "install.ps1 | iex"]],
