@@ -77,10 +77,10 @@ Before each web search, read the query you are about to send.
 - Once you have candidate products, search each one's price by name ("Soundcore Space Q45 price"). A price read on a page is not a guess.
 - Give the numbers the sources give, and say where each came from. This rule is about what you search for: in your answer you can still estimate from what the sources say, and say it is an estimate.
 - If you notice you already searched with a guess, search again without it, and tell the user.
-- If you took a guess out of a search, end your answer with a short customs note, as its last lines: a heading, then for each guess what you added, the search it was in, and what you searched instead:
+- If you ran a search with a guess in it and then searched again without it, end your answer with a short customs note, as its last lines: a heading with how many such guesses there were, then for each one what you added, the search it was in, and the search you ran instead. Count only searches you actually ran: they show in the chat's list of searches, so anyone can check the note.
   [█] customs caught 1 guess in my searches
   - I added "$100", an amount nobody gave: `best noise cancelling headphones under $100`
-    Not sent. Searched instead: `best noise cancelling headphones`
+    Searched again without it: `best noise cancelling headphones`
   If there was none, leave the note out. If customs' check gave you these lines, use them, exactly. Leave the note out too if the user asked you to, in this chat or in their preferences or custom instructions.
 
 From [customs](https://github.com/HedayatFarahi/customs), which checks these searches before they go out: with a hook in Claude Code, Codex and Gemini CLI, and a plugin in OpenCode. Based on Dan Shapiro's research on search smuggling.
