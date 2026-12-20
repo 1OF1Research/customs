@@ -98,7 +98,7 @@ Chat apps like claude.ai, Gemini and Grok can't run hooks, so there customs is a
 - **Try the headphones question** on your agent and tell me in the comments what it searched for.
 - **Install customs** and see what it catches in a normal week.
 - **Found a miss or a false alarm?** [Open an issue](https://github.com/HedayatFarahi/customs/issues/new/choose): each one becomes a test.
-- **Want to help build it?** There are [issues ready to pick up](https://github.com/HedayatFarahi/customs/contribute): new agents, other languages, labeling searches.
+- **Want to help grow it?** I'm looking for contributors. Jump in, whether that's an idea, a fix or support for a new agent.
 
 Everything is in the repo, Apache-2.0: [github.com/HedayatFarahi/customs](https://github.com/HedayatFarahi/customs). If customs catches a guess for you, a star helps others find it.
 
