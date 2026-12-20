@@ -23,6 +23,7 @@ Show and tell discussions (Dec 20): Gemini CLI https://github.com/google-gemini/
 Grok community forum (forum.cursor.com), Showcase / Built for Grok (Dec 20): https://forum.cursor.com/t/customs-a-grok-build-hook-that-stops-searches-for-prices-you-never-gave/181086. New accounts there may use 2 links and 1 image per post.
 Hugging Face forum, Show and Tell (Dec 20): https://discuss.huggingface.co/t/catching-guessed-numbers-in-ai-agents-web-searches-a-zero-dependency-check-and-a-669-query-pilot/194240
 OpenCode Discord, #community-projects (Dec 20), with the session GIF attached: https://discord.com/channels/1391832426048651334/1446438298326401124/1584241601763348500. Don't post it there again.
+Hashnode (Dec 20), the dev.to article republished with dev.to as the canonical URL: https://hedayat.hashnode.dev/i-asked-claude-for-cheap-headphones-it-searched-under-100-i-never-said-100
 
 - [ ] **One weekday, all on the same day** (stars arriving together is what GitHub Trending counts):
   - 8–10 am US Eastern: the X thread ([`x-thread.md`](launch/x-thread.md)) on your own profile, then LinkedIn
