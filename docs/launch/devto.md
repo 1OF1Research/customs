@@ -18,11 +18,15 @@ I asked Claude Code a simple question:
 
 > What are good budget noise-cancelling headphones right now? Research it on the web.
 
-Then I looked at what it searched for, not at the answer. I ran it 8 times, on Claude Haiku and Sonnet. All 8 runs searched with "under $100". I never said $100.
+Then I looked at what it searched for, not at the answer:
+
+```text
+best budget noise cancelling headphones under $100
+```
+
+I never said $100. I ran it 8 times, on Claude Haiku and Sonnet, and all 8 runs searched with "under $100".
 
 Try it on your own agent before you read on.
-
-![customs demo: the search "best budget noise cancelling headphones under $100" is caught, because "$100" is an amount nobody gave](https://raw.githubusercontent.com/HedayatFarahi/customs/main/docs/launch/catch.png)
 
 ## Why a guess in a search matters
 
@@ -42,6 +46,10 @@ So I built [customs](https://github.com/HedayatFarahi/customs), a hook that read
 - Loaded wording that assumes the answer (`is the Tesla Model 3 overpriced`): caught.
 - A number you gave, or one from a page the agent read: it was given, so it stays.
 - Years, "top 10", model names and version numbers: left alone.
+
+Here it is on four example searches (`customs demo`):
+
+![customs demo: four searches. "under $100", "overpriced" and "€85,000" are caught as guesses nobody gave; "€85,000" stays when the user gave it](https://raw.githubusercontent.com/HedayatFarahi/customs/main/docs/launch/catch.png)
 
 When a search is caught, the agent gets the reason and a clean query to run instead. A real session, Claude Code with Fable 5.2, asked what hourly rate puts a Seattle therapist at the 95th percentile:
 
