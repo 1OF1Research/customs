@@ -6,7 +6,8 @@ turns the repo link into a GitHub card; the `<...>` around Shapiro's link stops 
 
 ---
 
-**customs: an OpenCode plugin that stops searches for prices you never gave**
+**customs: stops your AI agent from searching for prices you never gave**
+Works in OpenCode (as a plugin), Claude Code, Codex, Gemini CLI and Grok Build.
 
 I asked Claude Code (Fable 5.2) for budget noise-cancelling headphones, then looked at what it **searched for**:
 ```diff
