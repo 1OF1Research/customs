@@ -18,7 +18,7 @@ I asked Claude Code a simple question:
 
 > What are good budget noise-cancelling headphones right now? Research it on the web.
 
-I'd just read Dan Shapiro's post on search smuggling, so this time I looked at the search, not the answer:
+Then I looked at what it actually searched for, not at the answer:
 
 ![Claude Code with Fable 5.2: asked for budget noise-cancelling headphones, it searches "best cheap noise cancelling headphones under $100 2026 tested review"](https://raw.githubusercontent.com/HedayatFarahi/customs/feb78fc/docs/launch/search.png)
 
@@ -28,7 +28,7 @@ The sources it found were real. But the search was already leaning toward a numb
 
 Try it on your own agent before you read on. It takes 30 seconds.
 
-**This isn't one odd run.** Dan Shapiro tested 11 models from OpenAI, Anthropic and Google. In **579 of 1,075 runs**, the agent searched with a price it had guessed.
+**This isn't one odd run.** I checked because I'd just read Dan Shapiro's research. He tested 11 models from OpenAI, Anthropic and Google, and in **579 of 1,075 runs**, the agent searched with a price it had guessed.
 
 {% embed https://www.danshapiro.com/blog/2026/12/search-smuggling/ %}
 
