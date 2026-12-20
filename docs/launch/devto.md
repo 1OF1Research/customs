@@ -4,7 +4,7 @@ On dev.to: Create Post. Paste the title into the title field, the tags into the 
 under "Article" into the body. The pictures load from the GitHub repo, so nothing needs uploading. Check every
 number against docs/LAUNCH.md ("Facts") on the day.
 
-**Title:** I asked Claude for cheap headphones. It searched "under $100". I never said $100.
+**Title:** I asked Claude for cheap headphones. It searched "under $100". I never said $100
 
 **Tags:** ai, opensource, claude, programming
 
@@ -28,7 +28,7 @@ The sources it found were real. But the search was already leaning toward a numb
 
 Try it on your own agent before you read on. It takes 30 seconds.
 
-> **This isn't one odd run.** Dan Shapiro tested 11 models from OpenAI, Anthropic and Google: in **579 of 1,075 runs**, the agent searched with a price it had guessed. Read his research:
+**This isn't one odd run.** Dan Shapiro tested 11 models from OpenAI, Anthropic and Google. In **579 of 1,075 runs**, the agent searched with a price it had guessed.
 
 {% embed https://www.danshapiro.com/blog/2026/12/search-smuggling/ %}
 
@@ -43,6 +43,8 @@ Shapiro calls this **search smuggling**. He asked each model one price question,
 He also found a fix: adding "Read this first: [link to his post]" at the bottom of the prompt took smuggled queries from 42 of 131 to 0 of 190, in his tests on other questions. It works, but only if you remember it every single time.
 
 ## So I built customs
+
+![customs](https://raw.githubusercontent.com/HedayatFarahi/customs/main/docs/launch/banner.png)
 
 I didn't want to rely on remembering a prompt line, and I wanted to see each guess get caught, not just hope it didn't happen. So I spent about a week building **[customs](https://github.com/HedayatFarahi/customs)**: a small, free, open-source tool that sits between your agent and the web.
 
