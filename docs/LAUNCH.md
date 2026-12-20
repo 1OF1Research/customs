@@ -22,6 +22,7 @@ The OpenCode ecosystem page pull request (Dec 20, waiting for review): https://g
 Show and tell discussions (Dec 20): Gemini CLI https://github.com/google-gemini/gemini-cli/discussions/30974, Codex https://github.com/openai/codex/discussions/69626
 Grok community forum (forum.cursor.com), Showcase / Built for Grok (Dec 20): https://forum.cursor.com/t/customs-a-grok-build-hook-that-stops-searches-for-prices-you-never-gave/181086. New accounts there may use 2 links and 1 image per post.
 Hugging Face forum, Show and Tell (Dec 20): https://discuss.huggingface.co/t/catching-guessed-numbers-in-ai-agents-web-searches-a-zero-dependency-check-and-a-669-query-pilot/194240
+OpenCode Discord, #community-projects (Dec 20), with the session GIF attached: https://discord.com/channels/1391832426048651334/1446438298326401124/1584241601763348500. Don't post it there again.
 
 - [ ] **One weekday, all on the same day** (stars arriving together is what GitHub Trending counts):
   - 8–10 am US Eastern: the X thread ([`x-thread.md`](launch/x-thread.md)) on your own profile, then LinkedIn
