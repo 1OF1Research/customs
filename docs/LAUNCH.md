@@ -18,6 +18,7 @@ Done: the X thread, pinned on your profile (Dec 19, 9 views by Dec 20), and a re
 with the repo link (Dec 19, 2 views, no answer yet). Don't contact Shapiro again. The Claude Discord post, in
 the built-with-Claude channel (Dec 19); don't post it there again. The project submitted to Anthropic (Dec 19). The dev.to article, marked AI-assisted (Dec 20):
 https://dev.to/hedayatfarahi/i-asked-claude-for-cheap-headphones-it-searched-under-100-i-never-said-100-oc0
+The OpenCode ecosystem page pull request (Dec 20, waiting for review): https://github.com/anomalyco/opencode/pull/73981
 
 - [ ] **One weekday, all on the same day** (stars arriving together is what GitHub Trending counts):
   - 8–10 am US Eastern: the X thread ([`x-thread.md`](launch/x-thread.md)) on your own profile, then LinkedIn
