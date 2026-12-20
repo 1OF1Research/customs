@@ -23,3 +23,7 @@ erase them (with the plugin gone, nothing points at it any more).
 
 Use the plugin or the install line from the main README, not both. Full documentation:
 https://github.com/HedayatFarahi/customs
+
+Why this folder has its own `customs.py`: Claude Code installs a plugin by copying only the plugin's folder,
+so the plugin can't use the `customs.py` at the top of the repo. The copy here is the same file, and the word
+list is the same words split into smaller files. A test fails if they ever differ.

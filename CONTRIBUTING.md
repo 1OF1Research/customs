@@ -37,7 +37,7 @@ An agent whose web search runs entirely on the vendor's servers can't be checked
 
 ## Code
 
-- customs is one Python file, `customs.py`, with no dependencies. Please keep it that way. `plugin/customs.py` is a copy for the Claude Code plugin: after changing `customs.py`, copy it there (a test checks they match).
+- customs is one Python file, `customs.py`, with no dependencies. Please keep it that way. `plugin/customs.py` is a copy for the Claude Code plugin, which needs its own because Claude Code installs a plugin by copying only the plugin's folder: after changing `customs.py`, copy it there (a test checks they match).
 - Run the tests before you open a pull request:
 
 ```bash
