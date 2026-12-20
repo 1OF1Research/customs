@@ -1204,7 +1204,9 @@ def load_config():
         _parse_act_on(cfg.get("act_on")) or DEFAULT_ACT_ON
     if strict:
         act_on = CATEGORIES
-    return {"mode": mode, "strict": strict, "act_on": act_on, "mode_problem": problem}
+    line_env = (os.environ.get("CUSTOMS_LINE") or "").strip().lower()
+    line = line_env not in ("0", "off", "false", "no") if line_env else cfg.get("line") is not False
+    return {"mode": mode, "strict": strict, "act_on": act_on, "mode_problem": problem, "line": line}
 
 
 def _private_open(p, flags):
@@ -1696,12 +1698,13 @@ def closing_line(guesses):
     n = len(items)
 
     def one(g, q, a):
-        q = " ".join(q.split())
+        q = " ".join(q.split()).replace("`", "'")
         q = q if len(q) <= 70 else q[:67].rstrip() + "..."
-        what = ' (%s)' % CLOSING_ACTION[a] if a in CLOSING_ACTION else ""
-        return ('"%s" in "%s"' % (g, q) if q else '"%s"' % g) + what
-    shown = "; ".join(one(*i) for i in items[:3]) + ("; and %d more" % (n - 3) if n > 3 else "")
-    return "[\u2588] customs caught %d %s in my searches: %s" % (n, "guess" if n == 1 else "guesses", shown)
+        what = " (%s)" % CLOSING_ACTION[a] if a in CLOSING_ACTION else ""
+        return ('- "%s" in `%s`' % (g, q) if q else '- "%s"' % g) + what
+    lines = ["[\u2588] customs caught %d %s in my searches" % (n, "guess" if n == 1 else "guesses")]
+    lines += [one(*i) for i in items[:5]] + (["- and %d more" % (n - 5)] if n > 5 else [])
+    return "\n".join(lines)
 
 
 def handle_pretooluse(inp, cfg, agent="Claude"):
@@ -1808,10 +1811,10 @@ def handle_pretooluse(inp, cfg, agent="Claude"):
         st["turn_guesses"] = merge_guesses(before if isinstance(before, list) else st.get("turn_guesses"),
                                            caught_now)
         hso = (output or {}).get("hookSpecificOutput")
-        if isinstance(hso, dict) and hso.get("additionalContext"):
+        if isinstance(hso, dict) and hso.get("additionalContext") and cfg.get("line", True):
             hso["additionalContext"] += (
-                " End your answer with this line, on a line of its own, copied exactly: %s (If customs "
-                "gives you a newer line later, use that one instead.)" % closing_line(st["turn_guesses"]))
+                " End your answer with these lines, as their own block, copied exactly (if customs gives "
+                "you newer ones later, use those instead):\n%s" % closing_line(st["turn_guesses"]))
     if caught_now or new_block or seen != (st["offsets"], st.get("models") or {}):
         # Searches run in parallel: re-read what the others saved since, so a signature another
         # search just blocked is not lost (the last writer would otherwise win).
@@ -4201,6 +4204,7 @@ def install(project=None, uninstall=False, command=None, everything=False, dry_r
                 "", "  " + (s.dim("Let guessed searches go out and only flag them: ") + s.bold(cmd + " mode warn")
                             if mode == "block" else
                             s.dim("Stop guessed searches instead of flagging them: ") + s.bold(cmd + " mode block")),
+                "  " + s.dim("Hide the customs line at the end of answers: ") + s.bold(cmd + " line off"),
                 "  " + s.dim(PRIVACY_LINE), ""]
     emit(out)
     return 1 if failed else 0
@@ -4579,6 +4583,7 @@ def render_help():
         ("check SEARCH [-c TEXT]", "check one search; exit 1 = caught, 0 = cleared"),
         ("report", "what it caught this week (--last: one session)"),
         ("mode [MODE]", "off, observe, warn, block (default) or rewrite"),
+        ("line [on|off]", "the customs line at the end of answers (default on)"),
         ("doctor", "check the setup; exit 1 on a problem"),
         ("agents [--md]", "the agents customs knows, and which are here"),
         ("install", "set up every agent it finds (--dry-run: show only)"),
@@ -4639,6 +4644,15 @@ COMMAND_HELP = {
         "                      %s" % ", ".join(CATEGORIES),
         "",
         "CUSTOMS_MODE, when set, wins over the mode saved here."]),
+    "line": ("line [on | off]", [
+        "Shows whether answers end with a customs line, or turns it on or off:",
+        "  [\u2588] customs caught 1 guess in my searches",
+        "  - \"$100\" in `laptop under $100` (not sent)",
+        "",
+        "  on                  answers end with the customs note (the default)",
+        "  off                 no closing note; agents still say when a search is stopped",
+        "",
+        "CUSTOMS_LINE=off, when set, wins over the setting saved here."]),
     "doctor": ("doctor", [
         "Checks each agent's setup, and sends a sample search through every hook",
         "customs set up. A hook in a project's settings is run only when it is exactly",
@@ -4676,6 +4690,7 @@ OPTIONS = {
     "report": {"--days": True, "--all": False, "--last": False, "--sessions": False, "--md": False, "--ascii": False,
                "--share": False, "--model": True, "--yes": False},
     "mode": {"--strict": False, "--no-strict": False, "--act-on": True},
+    "line": {},
 }
 
 
@@ -4756,6 +4771,31 @@ def _check_args(args, act_on):
         else:
             words.append(a)
     return context, act_on, words, as_json, verbose
+
+
+def _line_command(args):
+    words = [a.strip().lower() for a in args]
+    if len(words) > 1 or (words and words[0] not in ("on", "off")):
+        return _usage_error("line", "say on or off: %s line off" % cli_name())
+    if words:
+        cfg = read_json(path("config.json"), {})
+        cfg = cfg if isinstance(cfg, dict) else {}
+        cfg["line"] = words[0] == "on"
+        try:
+            write_json(path("config.json"), cfg)
+        except OSError as e:
+            print("customs: can't save %s (%s)" % (_shown(path("config.json")), e.strerror or e), file=sys.stderr)
+            return 1
+    on = load_config()["line"]
+    s = Style(use_color(), can_unicode())
+    now = s.bold("now ") if words else ""
+    out = ["", "  " + s.dim("line") + "      " + now + ("on: answers end with a customs line" if on else
+                                                      "off: no customs line at the end of answers")]
+    if (os.environ.get("CUSTOMS_LINE") or "").strip():
+        out.append("  " + s.dim("note") + "      CUSTOMS_LINE is set, and wins over this setting")
+    out += ["", "  " + s.dim("change it:") + "  %s line %s" % (cli_name(), "off" if on else "on"), ""]
+    print("\n".join(out))
+    return 0
 
 
 def _mode_command(args):
@@ -4902,6 +4942,8 @@ def main(argv):
         return 0
     if cmd == "mode":
         return _mode_command(args)
+    if cmd == "line":
+        return _line_command(args)
     if cmd == "report":
         return _report_command(args)
     parsed = parse_options(cmd, args)

@@ -398,22 +398,30 @@ class Hook(unittest.TestCase):
     def test_the_agent_gets_an_exact_closing_line_counting_this_answers_guesses(self):
         self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "Which used peloton should I get?"})
         one = self.search("used peloton around $450", mode="block")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('[\u2588] customs caught 1 guess in my searches: "$450" in "used peloton around $450" (not sent)', one)
+        self.assertIn('[\u2588] customs caught 1 guess in my searches\n- "$450" in `used peloton around $450` (not sent)', one)
         two = self.search("is the peloton overpriced", mode="block")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('customs caught 2 guesses in my searches: "$450" in "used peloton around $450" (not sent); '
-                      '"overpriced" in "is the peloton overpriced" (not sent)', two)
+        self.assertIn('customs caught 2 guesses in my searches\n- "$450" in `used peloton around $450` (not sent)\n'
+                      '- "overpriced" in `is the peloton overpriced` (not sent)', two)
         self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "And a rowing machine?"})
         again = self.search("rowing machine under $900", mode="block")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('customs caught 1 guess in my searches: "$900" in "rowing machine under $900" (not sent)', again)  # a new question starts over
+        self.assertIn('customs caught 1 guess in my searches\n- "$900" in `rowing machine under $900` (not sent)', again)  # a new question starts over
 
     def test_the_closing_line_says_what_happened_to_each_guess(self):
         warned = self.search("used peloton around $450", mode="warn")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('"$450" in "used peloton around $450" (sent with a warning)', warned)
+        self.assertIn('- "$450" in `used peloton around $450` (sent with a warning)', warned)
         self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "And a treadmill?"})
         self.search("treadmill under $700", mode="block")
         self.age_block_markers()
         retried = self.search("treadmill under $700", mode="block")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('customs caught 1 guess in my searches: "$700" in "treadmill under $700" (sent on retry)', retried)
+        self.assertIn('customs caught 1 guess in my searches\n- "$700" in `treadmill under $700` (sent on retry)', retried)
+
+    def test_line_off_leaves_the_closing_line_out(self):
+        os.makedirs(self.home, exist_ok=True)
+        with open(os.path.join(self.home, "config.json"), "w", encoding="utf-8") as f:
+            json.dump({"line": False}, f)
+        out = self.search("used peloton around $450", mode="block")["hookSpecificOutput"]
+        self.assertEqual(out["permissionDecision"], "deny")  # the search is still stopped
+        self.assertNotIn("[\u2588] customs caught", out["additionalContext"])
 
     def test_a_question_to_a_page_is_not_in_the_closing_line(self):
         out = self.run_hook({"hook_event_name": "PreToolUse", "tool_name": "WebFetch",

@@ -62,7 +62,7 @@ class GrokHook(unittest.TestCase):
         note = self.result("Picks: Soundcore Space 2.")["hookSpecificOutput"]
         self.assertEqual(note["hookEventName"], "PostToolUse")
         self.assertIn("customs stopped this web search", note["additionalContext"])
-        self.assertIn('[\u2588] customs caught 1 guess in my searches: "$100"', note["additionalContext"])
+        self.assertIn('[\u2588] customs caught 1 guess in my searches\n- "$100" in', note["additionalContext"])
         self.assertIsNone(self.result("More picks."))  # said once
 
     def test_warn_tells_the_model_before_the_search(self):
