@@ -1,6 +1,6 @@
 {
   "name": "customs",
-  "version": "0.4.13",
+  "version": "0.4.14",
   "description": "Catches guesses in your AI agent's web searches: an amount nobody gave, or wording that assumes the answer. Checked before each search goes out.",
   "author": {
     "name": "Hedayat Farahi"

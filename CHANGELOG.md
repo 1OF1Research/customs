@@ -2,7 +2,7 @@
 
 All notable changes to customs. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.14 — 2026-12-20
 
 - Where customs' hook checks searches, the skill steps aside, so you see the hook catch a guess as it happens. In Claude Code and Grok Build, customs tells the model at each prompt that its hook is on (not in off or observe mode), and the skill says to step aside when it hears that. In chat apps and agents without the hook, the skill works as before.
 
