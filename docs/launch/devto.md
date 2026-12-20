@@ -14,11 +14,11 @@ number against docs/LAUNCH.md ("Facts") on the day.
 
 ## Article
 
-After reading Dan Shapiro's post on search smuggling, I went back and checked what my own agents were searching for. I'd only glanced at their searches before. This time I asked Claude Code a simple question:
+I asked Claude Code a simple question:
 
 > What are good budget noise-cancelling headphones right now? Research it on the web.
 
-And looked at the search, not the answer:
+I'd just read Dan Shapiro's post on search smuggling, so this time I looked at the search, not the answer:
 
 ![Claude Code with Fable 5.2: asked for budget noise-cancelling headphones, it searches "best cheap noise cancelling headphones under $100 2026 tested review"](https://raw.githubusercontent.com/HedayatFarahi/customs/feb78fc/docs/launch/search.png)
 
