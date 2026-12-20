@@ -14,6 +14,9 @@ second, the install sentence last.
 
 ## Checklist
 
+Done: the X thread, pinned on your profile (Dec 19, 9 views by Dec 20), and a reply to Dan Shapiro's post
+with the repo link (Dec 19, 2 views, no answer yet). Don't contact Shapiro again.
+
 - [ ] **One weekday, all on the same day** (stars arriving together is what GitHub Trending counts):
   - 8–10 am US Eastern: the X thread ([`x-thread.md`](launch/x-thread.md)) on your own profile, then LinkedIn
     ([`linkedin.md`](launch/linkedin.md)) and r/ClaudeAI ([`reddit.md`](launch/reddit.md)).
